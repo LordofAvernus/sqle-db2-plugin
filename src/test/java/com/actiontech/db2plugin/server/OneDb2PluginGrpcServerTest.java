@@ -1,0 +1,448 @@
+package com.actiontech.db2plugin.server;
+
+import com.actiontech.db2plugin.constants.RuleConstant;
+import com.actiontech.db2plugin.grpc.*;
+import com.actiontech.db2plugin.rulehandler.AbstractRuleHandler;
+import io.grpc.testing.GrpcServerRule;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang.exception.ExceptionUtils;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.rules.ExpectedException;
+import org.junit.runner.RunWith;
+import org.junit.runners.JUnit4;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.Assert.*;
+
+/***
+ * 第一条套测试用例
+ * 测试说明：1.测试成功，说明规则校验是成功的；
+ *         2.测试失败，说明不执行规则校验或规则校验失败。
+ * @author zhsy
+ * @Date 2023-04-23
+ */
+@Slf4j
+@RunWith(JUnit4.class)
+public class OneDb2PluginGrpcServerTest {
+    /**
+     * io.grpc.testing包中的Rule
+     */
+    @org.junit.Rule
+    public final GrpcServerRule grpcServerRule = new GrpcServerRule().directExecutor();
+    /***
+     * sql是否执行到数据库中，true：运行；false：不运行
+     */
+    private final boolean isExecuteDb = false;
+    @org.junit.Rule
+    public ExpectedException expectedEx = ExpectedException.none();
+    /**
+     * db2插件服务类
+     */
+    private Db2PluginGrpcServer db2PluginGrpcServer;
+
+    @Before
+    public void start() {
+        try {
+
+            // 初始参数值
+            Vo.dsn = DSN.newBuilder()
+                    .setHost("10.186.64.107")
+                    .setPort("50000")
+                    .setUser("db2inst1")
+                    .setPassword("pkslow")
+                    .setDatabase("testdb")
+                    .build();
+            db2PluginGrpcServer = new Db2PluginGrpcServer();
+            db2PluginGrpcServer.start();
+        } catch (Throwable e) {
+            log.error("invoke start() exception:{}", ExceptionUtils.getFullStackTrace(e));
+        }
+    }
+
+    @After
+    public void stop() {
+        try {
+            if (db2PluginGrpcServer != null) {
+                db2PluginGrpcServer.stop();
+            }
+        } catch (Throwable e) {
+            log.error("invoke stop() exception:{}", ExceptionUtils.getFullStackTrace(e));
+        }
+    }
+
+    /***
+     * 启动阶段：【启用插件进程】--【Metas接口】--【关闭插件进程】
+     */
+    @Test
+    public void testMetas() {
+        grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
+        DriverGrpc.DriverBlockingStub driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
+        // metas方法
+        MetasResponse response = driverBlockingStub.metas(Empty.newBuilder().build());
+        assertEquals("规则总数不正确:", AbstractRuleHandler.rules.size(), response.getRulesCount());
+        List<com.actiontech.db2plugin.grpc.Rule> rulesList = response.getRulesList();
+        // 校验规则的详细内容是否正确
+        for (com.actiontech.db2plugin.grpc.Rule rpcRule : rulesList) {
+            // 校验name是否存在
+            boolean isNameExist = false;
+            for (AbstractRuleHandler rule : AbstractRuleHandler.rules) {
+                if (rpcRule.getName().equals(rule.getName())) {
+                    isNameExist = true;
+                    break;
+                }
+            }
+            if (!isNameExist) {
+                fail(String.format("规则名:%s不存在", rpcRule.getName()));
+            }
+            // 校验同一名称规则其他信息是否一致
+            for (AbstractRuleHandler rule : AbstractRuleHandler.rules) {
+                if (rpcRule.getName().equals(rule.getName())) {
+                    // desc属性不匹配
+                    if (!rpcRule.getDesc().equals(rule.getDesc())) {
+                        fail(String.format("规则名:%s的desc属性值%s不匹配", rpcRule.getName(), rpcRule.getDesc()));
+                    }
+                    // annotation属性不匹配
+                    if (!rpcRule.getAnnotation().equals(rule.getAnnotation())) {
+                        fail(String.format("规则名:%s的annotation属性值%s不匹配", rpcRule.getName(), rpcRule.getAnnotation()));
+                    }
+                    // category属性不匹配
+                    if (!rpcRule.getCategory().equals(rule.getCategory())) {
+                        fail(String.format("规则名:%s的category属性值%s不匹配", rpcRule.getName(), rpcRule.getCategory()));
+                    }
+                    // level属性不匹配
+                    if (!rpcRule.getLevel().equals(rule.getLevel())) {
+                        fail(String.format("规则名:%s的level属性值%s不匹配", rpcRule.getName(), rpcRule.getLevel()));
+                    }
+                    // params不匹配
+                    boolean isNoMatchForParams = false;
+                    isNoMatchForParams = rpcRule.getParamsList().size() != rule.getParams().size();
+                    if (!isNoMatchForParams) {
+                        // 将grpc param列表转成服务端param列表
+                        List<com.actiontech.db2plugin.bean.Param> paramList = new ArrayList<>();
+                        rpcRule.getParamsList().forEach(q -> {
+                            com.actiontech.db2plugin.bean.Param temp = new com.actiontech.db2plugin.bean.Param();
+                            // 中文转换
+                            temp.setKey(q.getKeyBytes().toStringUtf8());
+                            temp.setValue(q.getValueBytes().toStringUtf8());
+                            temp.setDesc(q.getDescBytes().toStringUtf8());
+                            temp.setType(q.getTypeBytes().toStringUtf8());
+                            paramList.add(temp);
+                        });
+                        isNoMatchForParams = !((paramList.size() == rule.getParams().size())
+                                && paramList.containsAll(rule.getParams())
+                                && rule.getParams().containsAll(paramList));
+                    }
+                    if (isNoMatchForParams) {
+                        fail(String.format("规则名:%s的参数值%s不匹配源参数值%s", rpcRule.getName(), rpcRule.getParamsList(), rule.getParams()));
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    public void testRule1() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_001")
+                .setDesc("禁止使用 select *")
+                .setAnnotation("当表结构变更时，使用*通配符选择所有列将导致查询行为会发生更改，与业务期望不符；同时select * 中的无用字段会带来不必要的磁盘I/O，以及网络开销，且无法覆盖索引进而回表，大幅度降低查询效率")
+                .setCategory(RuleConstant.RULE_TYPE_DQL_CONVENTION)
+                .setLevel(RuleConstant.ERROR)
+                .build());
+        Vo.parseSql = "select ta.*,tb.* from ta,tb where ta.id = tb.id;insert into test values(1,'aa');";
+        Vo.auditSql = Vo.parseSql;
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDqlOperate(RuleConstant.ERROR, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+    ////////////////////////////////////////////////下面是执行接口方法的具体调用/////////////////////////////////////////////
+
+    /****
+     * 执行DML方法
+     */
+    private void execDmlOperate(String level, boolean isExecuteDb) throws Throwable {
+        DriverGrpc.DriverBlockingStub driverBlockingStub = null;
+        InitResponse initResponse = null;
+        try {
+            grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
+            driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
+            // init方法
+            initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
+            // parse方法
+            assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
+            driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
+            // audit方法
+            assertFalse("auditSql值不能为空", Vo.auditSql == null || Vo.auditSql.isEmpty());
+            AuditResponse auditRes = driverBlockingStub.audit(AuditRequest.newBuilder()
+                    .addSqls(AuditSQL.newBuilder().setQuery(Vo.auditSql)).setSession(initResponse.getSession()).build());
+            if (auditRes.getAuditResultsList().get(0) != null
+                    && CollectionUtils.isNotEmpty(auditRes.getAuditResultsList().get(0).getResultsList())) {
+                assertEquals("规则校验成功", level, auditRes.getAuditResultsList().get(0).getResults(0).getLevel());
+            }
+            // ping方法
+            driverBlockingStub.ping(PingRequest.newBuilder().setSession(initResponse.getSession()).build());
+            if (isExecuteDb) {
+                if (StringUtils.isNotEmpty(Vo.execSql)) {
+                    driverBlockingStub.exec(ExecRequest.newBuilder().setSession(initResponse.getSession())
+                            .setSql(ExecSQL.newBuilder().setQuery(Vo.execSql)).build());
+                }
+            }
+        } catch (Throwable e) {
+            log.error(ExceptionUtils.getFullStackTrace(e));
+            throw new Throwable(e);
+        } finally {
+            if (driverBlockingStub != null && initResponse != null) {
+                // close方法
+                driverBlockingStub.close(CloseRequest.newBuilder().setSession(initResponse.getSession()).build());
+            }
+        }
+    }
+
+    /****
+     * 执行DDL方法
+     */
+    private void execDdlOperate(String level, boolean isExecuteDb) throws Throwable {
+        DriverGrpc.DriverBlockingStub driverBlockingStub = null;
+        InitResponse initResponse = null;
+        try {
+            grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
+            driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
+            // init方法
+            initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
+            // parse方法
+            assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
+            driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
+            // audit方法
+            assertFalse("auditSql值不能为空", Vo.auditSql == null || Vo.auditSql.isEmpty());
+            AuditResponse auditRes = driverBlockingStub.audit(AuditRequest.newBuilder()
+                    .addSqls(AuditSQL.newBuilder().setQuery(Vo.auditSql)).setSession(initResponse.getSession()).build());
+            if (auditRes.getAuditResultsList().get(0) != null
+                    && CollectionUtils.isNotEmpty(auditRes.getAuditResultsList().get(0).getResultsList())) {
+                assertEquals("规则校验成功", level, auditRes.getAuditResultsList().get(0).getResults(0).getLevel());
+            }
+            // ping方法
+            driverBlockingStub.ping(PingRequest.newBuilder().setSession(initResponse.getSession()).build());
+            if (isExecuteDb) {
+                if (StringUtils.isNotEmpty(Vo.execSql)) {
+                    driverBlockingStub.exec(ExecRequest.newBuilder().setSession(initResponse.getSession())
+                            .setSql(ExecSQL.newBuilder().setQuery(Vo.execSql)).build());
+                }
+                if (StringUtils.isNotEmpty(Vo.rollbackSql)) {
+                    GenRollbackSQLResponse genRollbackSqlResponse = driverBlockingStub
+                            .genRollbackSQL(GenRollbackSQLRequest.newBuilder()
+                                    .setSql(NeedRollbackSQL.newBuilder().setQuery(Vo.rollbackSql).build()).build());
+                    driverBlockingStub.exec(ExecRequest.newBuilder().setSession(initResponse.getSession())
+                            .setSql(ExecSQL.newBuilder().setQuery(genRollbackSqlResponse.getSql().getQuery()).build())
+                            .build());
+                }
+            }
+        } catch (Throwable e) {
+            log.error(ExceptionUtils.getFullStackTrace(e));
+            throw new Throwable(e);
+        } finally {
+            if (driverBlockingStub != null && initResponse != null) {
+                // close方法
+                driverBlockingStub.close(CloseRequest.newBuilder().setSession(initResponse.getSession()).build());
+            }
+        }
+    }
+
+    /****
+     * 执行DQL方法，只有执行，不需要回滚操作
+     */
+    private void execDqlOperate(String level, boolean isExecuteDb) throws Throwable {
+        DriverGrpc.DriverBlockingStub driverBlockingStub = null;
+        InitResponse initResponse = null;
+        try {
+            grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
+            driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
+            // init方法
+            initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
+            // parse方法
+            assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
+            driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
+            // audit方法
+            assertFalse("auditSql值不能为空", Vo.auditSql == null || Vo.auditSql.isEmpty());
+            AuditResponse auditRes = driverBlockingStub.audit(AuditRequest.newBuilder()
+                    .addSqls(AuditSQL.newBuilder().setQuery(Vo.auditSql)).setSession(initResponse.getSession()).build());
+            if (auditRes.getAuditResultsList().get(0) != null
+                    && CollectionUtils.isNotEmpty(auditRes.getAuditResultsList().get(0).getResultsList())) {
+                assertEquals("规则校验成功", level, auditRes.getAuditResultsList().get(0).getResults(0).getLevel());
+            }
+            // ping方法
+            driverBlockingStub.ping(PingRequest.newBuilder().setSession(initResponse.getSession()).build());
+            if (isExecuteDb) {
+                if (StringUtils.isNotEmpty(Vo.execSql)) {
+                    driverBlockingStub.exec(ExecRequest.newBuilder().setSession(initResponse.getSession())
+                            .setSql(ExecSQL.newBuilder().setQuery(Vo.execSql)).build());
+                }
+            }
+        } catch (Throwable e) {
+            log.error(ExceptionUtils.getFullStackTrace(e));
+            throw new Throwable(e);
+        } finally {
+            if (driverBlockingStub != null && initResponse != null) {
+                // close方法
+                driverBlockingStub.close(CloseRequest.newBuilder().setSession(initResponse.getSession()).build());
+            }
+        }
+    }
+
+    /****
+     * 执行suggestion方法
+     */
+    private void execSuggestionOperate(String level, boolean isExecuteDb) throws Throwable {
+        DriverGrpc.DriverBlockingStub driverBlockingStub = null;
+        InitResponse initResponse = null;
+        try {
+            grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
+            driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
+            // init方法
+            initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
+            // parse方法
+            assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
+            driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
+            // audit方法
+            assertFalse("auditSql值不能为空", Vo.auditSql == null || Vo.auditSql.isEmpty());
+            AuditResponse auditRes = driverBlockingStub.audit(AuditRequest.newBuilder()
+                    .addSqls(AuditSQL.newBuilder().setQuery(Vo.auditSql)).setSession(initResponse.getSession()).build());
+            if (auditRes.getAuditResultsList().get(0) != null
+                    && CollectionUtils.isNotEmpty(auditRes.getAuditResultsList().get(0).getResultsList())) {
+                assertEquals("规则校验成功", level, auditRes.getAuditResultsList().get(0).getResults(0).getLevel());
+            }
+            // ping方法
+            driverBlockingStub.ping(PingRequest.newBuilder().setSession(initResponse.getSession()).build());
+            if (isExecuteDb) {
+                // tx方法
+                if (CollectionUtils.isNotEmpty(Vo.txSqlList)) {
+                    driverBlockingStub.tx(TxRequest.newBuilder().setSession(initResponse.getSession())
+                            .addSqls(ExecSQL.newBuilder().setQuery(StringUtils.join(Vo.txSqlList, ";")).build())
+                            .build());
+                }
+            }
+        } catch (Throwable e) {
+            log.error(ExceptionUtils.getFullStackTrace(e));
+            throw new Throwable(e);
+        } finally {
+            if (driverBlockingStub != null && initResponse != null) {
+                // close方法
+                driverBlockingStub.close(CloseRequest.newBuilder().setSession(initResponse.getSession()).build());
+            }
+        }
+    }
+
+    /****
+     * 执行namingConvention方法
+     */
+    private void execNamingConvention(String level, boolean isExecuteDb) throws Throwable {
+        DriverGrpc.DriverBlockingStub driverBlockingStub = null;
+        InitResponse initResponse = null;
+        try {
+            grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
+            driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
+            // init方法
+            initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
+            // parse方法
+            assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
+            driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
+            // audit方法
+            assertFalse("auditSql值不能为空", Vo.auditSql == null || Vo.auditSql.isEmpty());
+            AuditResponse auditRes = driverBlockingStub.audit(AuditRequest.newBuilder()
+                    .addSqls(AuditSQL.newBuilder().setQuery(Vo.auditSql)).setSession(initResponse.getSession()).build());
+            if (auditRes.getAuditResultsList().get(0) != null
+                    && CollectionUtils.isNotEmpty(auditRes.getAuditResultsList().get(0).getResultsList())) {
+                assertEquals("规则校验成功", level, auditRes.getAuditResultsList().get(0).getResults(0).getLevel());
+            }
+            // ping方法
+            driverBlockingStub.ping(PingRequest.newBuilder().setSession(initResponse.getSession()).build());
+            if (isExecuteDb) {
+                // tx方法
+                if (CollectionUtils.isNotEmpty(Vo.txSqlList)) {
+                    driverBlockingStub.tx(TxRequest.newBuilder().setSession(initResponse.getSession())
+                            .addSqls(ExecSQL.newBuilder().setQuery(StringUtils.join(Vo.txSqlList, ";"))
+                                    .build()).build());
+                }
+            }
+        } catch (Throwable e) {
+            log.error(ExceptionUtils.getFullStackTrace(e));
+            throw new Throwable(e);
+        } finally {
+            if (driverBlockingStub != null && initResponse != null) {
+                // close方法
+                driverBlockingStub.close(CloseRequest.newBuilder().setSession(initResponse.getSession()).build());
+            }
+        }
+    }
+
+    /****
+     * 执行executePlan方法
+     */
+    private void execExecutePlan(String level, boolean isExecuteDb) throws Throwable {
+        DriverGrpc.DriverBlockingStub driverBlockingStub = null;
+        InitResponse initResponse = null;
+        try {
+            grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
+            driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
+            // init方法
+            initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
+            // parse方法
+            assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
+            driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
+            // audit方法
+            assertFalse("auditSql值不能为空", Vo.auditSql == null || Vo.auditSql.isEmpty());
+            AuditResponse auditRes = driverBlockingStub.audit(AuditRequest.newBuilder()
+                    .addSqls(AuditSQL.newBuilder().setQuery(Vo.auditSql)).setSession(initResponse.getSession()).build());
+            if (auditRes.getAuditResultsList().get(0) != null
+                    && CollectionUtils.isNotEmpty(auditRes.getAuditResultsList().get(0).getResultsList())) {
+                assertEquals("规则校验成功", level, auditRes.getAuditResultsList().get(0).getResults(0).getLevel());
+            }
+            // ping方法
+            driverBlockingStub.ping(PingRequest.newBuilder().setSession(initResponse.getSession()).build());
+            if (isExecuteDb) {
+                // exec方法
+                if (StringUtils.isNotEmpty(Vo.execSql)) {
+                    driverBlockingStub.exec(ExecRequest.newBuilder().setSession(initResponse.getSession())
+                            .setSql(ExecSQL.newBuilder().setQuery(Vo.execSql)).build());
+                }
+            }
+        } catch (Throwable e) {
+            log.error(ExceptionUtils.getFullStackTrace(e));
+            throw new Throwable(e);
+        } finally {
+            if (driverBlockingStub != null && initResponse != null) {
+                // close方法
+                driverBlockingStub.close(CloseRequest.newBuilder().setSession(initResponse.getSession()).build());
+            }
+        }
+    }
+
+    /***
+     * 参数类
+     */
+    static class Vo {
+        static DSN dsn;
+        static List<com.actiontech.db2plugin.grpc.Rule> ruleList;
+        static String parseSql = "";
+        static String auditSql = "";
+        static String execSql = "";
+        static List<String> txSqlList;
+        static String rollbackSql = "";
+    }
+}

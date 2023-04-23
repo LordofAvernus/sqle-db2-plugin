@@ -1,0 +1,136 @@
+package com.actiontech.db2plugin.constants;
+
+import com.alibaba.druid.DbType;
+
+/**
+ * 规则常量类
+ *
+ * @author zhsy
+ * @Date 2023-03-03
+ */
+public class RuleConstant {
+    public final static String DEFAULT_SINGLE_PARAM_KEY_NAME = "first_key";
+    public final static String PARAM_TYPE_STRING = "string";
+    public final static String PARAM_TYPE_INT = "int";
+    public final static String PARAM_TYPE_BOOL = "bool";
+    public final static String INDEX_COUNT = "index_count";
+    public final static String LIKE_LEFT = " like '%";
+    public final static String HINT = "/*+";
+    public static final String HINT_STR = "--+";
+    public static final String UNION = "union";
+    public static final String BITMAP_AND = "BITMAP AND";
+    public static final String PARALLEL = "parallel";
+    public static final String SELECT_FOR_UPDATE = "select .* for +update";
+    public static final String ROWNUM = "rownum";
+    public static final String CHAR = "char";
+    public static final String ONE_EQUAL_ONE = " 1 = 1";
+    public static final String DBA = "dba";
+    public static final String GRANT = "grant ";
+
+    /**
+     * 审核规则等级
+     */
+    public static final String NORMAL = "normal";
+    public static final String NOTICE = "notice";
+    public static final String WARN = "warn";
+    public static final String ERROR = "error";
+    /**
+     * 审核规则类型
+     */
+    public static final String RULE_TYPE_GLOBAL_CONFIG = "全局配置";
+    public static final String RULE_TYPE_NAMING_CONVENTION = "命名规范";
+    public static final String RULE_TYPE_INDEXING_CONVENTION = "索引规范";
+    public static final String RULE_TYPE_DDL_CONVENTION = "DDL规范";
+    public static final String RULE_TYPE_DML_CONVENTION = "DML规范";
+    public static final String RULE_TYPE_DQL_CONVENTION = "DQL规范";
+    public static final String RULE_TYPE_USAGE_SUGGESTION = "使用建议";
+    public static final String RULE_TYPE_INDEX_OPTIMIZATION = "索引优化";
+    public static final String RULE_TYPE_EXECUTE_PLAN = "执行计划";
+    public static final String MERGE_JOIN_TABLES_WITHOUT_ANY_CONDITIONS = "CARTESIAN";
+    public static final String MERGE_JOIN_TABLES_NEST_LOOP = "NESTED LOOPS";
+    public static final String TABLE_ACCESS_OPERATION = "TABLE ACCESS";
+    public static final String INTERNAL_FUNCTION = "INTERNAL_FUNCTION";
+    public static final String FILTER_OPERATION = "FILTER";
+    public static final String TABLE_ACCESS_FULL_OPTION = "FULL";
+    public static final String INDEX_OPERATION = "INDEX";
+    public static final String INDEX_SKIP_SCAN_OPTION = "SKIP SCAN";
+    public static final String INDEX_FULL_SCAN_OPTION = "FULL SCAN";
+    public static final String INDEX_FAST_FULL_SCAN_OPTION = "FAST FULL SCAN";
+
+    public static final DbType DB_TYPE = DbType.valueOf("db2");
+    /**
+     * 规则长度，目前为1
+     */
+    public static final int RULE_LENGTH = 1;
+    /**
+     * SQL语句类型
+     */
+    public static final String SQL_TYPE_DML = "dml";
+    public static final String SQL_TYPE_DDL = "ddl";
+    public static final String SQL_TYPE_DQL = "dql";
+    /**
+     * 英文;
+     */
+    public static final String SEMICOLON = ";";
+    public static final String COMMA = ",";
+    public static final String NEW_LINE_KEY = "\n";
+    public static final String TAB_KEY = "\t";
+    public static final String BLANK_SPACE = " ";
+    public static final String BLANK = "";
+    public static final String STRIKE_THROUGH = "-";
+    public static final String UNDERLINE = "_";
+    public static final String PRE_RULE = "com.actiontech.db2plugin.rulehandler.Rule";
+
+    /**
+     * 字符串常量
+     */
+    public static final String FIELD_ON = "on";
+    public static final String FIELD_TYPE = "type";
+    public static final String FIELD_NUMBER = "number";
+    public static final String CONSTANT_TABLE = "TABLE";
+    public static final String CONSTANT_COLUMN = "COLUMN";
+    public static final String CONSTANT_UNIQUE = "UNIQUE";
+    public static final String CONSTANT_BITMAP = "BITMAP";
+    public static final String CONSTANT_SQL_LENGTH = "sql_length";
+    public static final String CONSTANT_INDEX_COUNT = "index_count";
+    public static final String CONSTANT_TIMESTAMP = "timestamp";
+    public static final String CONSTANT_SQL_IS_EMPTY = "sql为空";
+    public static final String SELECT = "SELECT";
+    public static final String NOT_IN = "NOT IN";
+    public static final String NOT_LIKE = "NOT LIKE";
+    public static final String NOT_EXISTS = "NOT EXISTS";
+    public static final String SPECIAL_CHARACTER = "<>";
+
+
+    /**
+     * 整型常量
+     */
+    public static final int CONST_1 = 1;
+    public static final int CONST_3 = 3;
+    public static final int DB2_DEFAULT_PORT = 50000;
+
+    /**
+     * 执行计划
+     */
+    public static final String OPERATION = "OPERATION";
+    public static final String COST = "COST";
+    public static final String CARDINALITY = "CARDINALITY";
+    public static final String BYTES = "BYTES";
+    public static final String OTHER = "OTHER";
+    public static final String EXPLAIN_PLAN_FOR = "explain plan for ";
+
+    /**
+     * 规则校验语法不支持
+     */
+    public static final String NOT_SUPPORT_SQL = "不支持的SQL：语法错误或者解析器不支持，请人工确认SQL正确性";
+
+    /**
+     * Db2连接相关
+     */
+    public static final String PLUGIN_NAME = "Db2";
+    public static final String SERVICE_NAME = "service_name";
+    public static final String SERVICE_NAME_DEFAULT_VALUE = "SAMPLE";
+    public static final String SERVICE_DESC = "service name";
+    public static final String SERVICE_TYPE = "string";
+
+}
