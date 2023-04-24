@@ -2,20 +2,19 @@ package com.actiontech.db2plugin.rulehandler;
 
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
+import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
-import com.alibaba.druid.sql.ast.statement.SQLSelectStatement;
-import com.alibaba.druid.sql.dialect.oracle.visitor.OracleSchemaStatVisitor;
-import com.alibaba.druid.stat.TableStat;
+import com.alibaba.druid.sql.ast.statement.SQLCreateTriggerStatement;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 
-import java.util.Collection;
+import java.util.Arrays;
 import java.util.List;
 
 /**
- * 审核规则1
+ * 审核规则6
  *
  * @author zhsy
  * @Date 2023-04-23
@@ -24,10 +23,15 @@ import java.util.List;
 @Slf4j
 @EqualsAndHashCode(callSuper = false)
 public class Rule6 extends AbstractRuleHandler {
-    String name = "Db2_001";
-    String desc = "禁止使用 select *";
-    String annotation = "当表结构变更时，使用*通配符选择所有列将导致查询行为会发生更改，与业务期望不符；同时select * 中的无用字段会带来不必要的磁盘I/O，以及网络开销，且无法覆盖索引进而回表，大幅度降低查询效率";
-    String category = RuleConstant.RULE_TYPE_DQL_CONVENTION;
+    /**
+     * 支持的SQL类型列表
+     */
+    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DDL);
+
+    String name = "Db2_006";
+    String desc = "禁止使用触发器";
+    String annotation = "触发器难以开发和维护，不能高效移植，且在复杂的逻辑以及高并发下，容易出现死锁影响业务";
+    String category = RuleConstant.RULE_TYPE_USAGE_SUGGESTION;
     String level = RuleConstant.ERROR;
 
     @Override
@@ -40,18 +44,10 @@ public class Rule6 extends AbstractRuleHandler {
         response.setMessage(desc);
         List<SQLStatement> list = SQLUtils.parseStatements(sql, RuleConstant.DB_TYPE);
         for (SQLStatement sqlStatement : list) {
-            if (sqlStatement instanceof SQLSelectStatement) {
-                SQLSelectStatement sqlSelectStatement = (SQLSelectStatement) sqlStatement;
-                OracleSchemaStatVisitor visitor = new OracleSchemaStatVisitor();
-                sqlSelectStatement.accept(visitor);
-                Collection<TableStat.Column> columns = visitor.getColumns();
-                for (TableStat.Column column : columns) {
-                    if ("*".equals(column.getName())) {
-                        response.setLevel(level);
-                        response.setMessage(desc);
-                        return response;
-                    }
-                }
+            if (sqlStatement instanceof SQLCreateTriggerStatement) {
+                response.setLevel(level);
+                response.setMessage(desc);
+                return response;
             }
         }
         return response;

@@ -2,6 +2,7 @@ package com.actiontech.db2plugin.rulehandler;
 
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
+import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.ast.statement.SQLSelectStatement;
@@ -11,6 +12,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 
@@ -24,11 +26,15 @@ import java.util.List;
 @Slf4j
 @EqualsAndHashCode(callSuper = false)
 public class Rule8 extends AbstractRuleHandler {
-    String name = "Db2_001";
-    String desc = "禁止使用 select *";
-    String annotation = "当表结构变更时，使用*通配符选择所有列将导致查询行为会发生更改，与业务期望不符；同时select * 中的无用字段会带来不必要的磁盘I/O，以及网络开销，且无法覆盖索引进而回表，大幅度降低查询效率";
-    String category = RuleConstant.RULE_TYPE_DQL_CONVENTION;
-    String level = RuleConstant.ERROR;
+    /**
+     * 支持的SQL类型列表
+     */
+    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DDL);
+    String name = "Db2_008";
+    String desc = "表不建议使用外键";
+    String annotation = "外键在高并发场景下性能较差，容易造成死锁，同时不利于后期维护（拆分、迁移）";
+    String category = RuleConstant.RULE_TYPE_DDL_CONVENTION;
+    String level = RuleConstant.WARN;
 
     @Override
     public void maintenanceParams() {
@@ -38,21 +44,11 @@ public class Rule8 extends AbstractRuleHandler {
     public Response handle(String sql, List<String> sqlList) throws Throwable {
         Response response = new Response();
         response.setMessage(desc);
-        List<SQLStatement> list = SQLUtils.parseStatements(sql, RuleConstant.DB_TYPE);
-        for (SQLStatement sqlStatement : list) {
-            if (sqlStatement instanceof SQLSelectStatement) {
-                SQLSelectStatement sqlSelectStatement = (SQLSelectStatement) sqlStatement;
-                OracleSchemaStatVisitor visitor = new OracleSchemaStatVisitor();
-                sqlSelectStatement.accept(visitor);
-                Collection<TableStat.Column> columns = visitor.getColumns();
-                for (TableStat.Column column : columns) {
-                    if ("*".equals(column.getName())) {
-                        response.setLevel(level);
-                        response.setMessage(desc);
-                        return response;
-                    }
-                }
-            }
+        boolean match = sql.toLowerCase().contains("foreign key");
+        boolean matchRefer = sql.toLowerCase().contains("references");
+        if (matchRefer || match) {
+            response.setLevel(level);
+            response.setMessage(desc);
         }
         return response;
     }
