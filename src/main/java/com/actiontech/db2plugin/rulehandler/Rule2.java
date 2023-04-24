@@ -2,6 +2,7 @@ package com.actiontech.db2plugin.rulehandler;
 
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
+import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.ast.statement.SQLDeleteStatement;
@@ -11,6 +12,8 @@ import com.alibaba.druid.stat.TableStat;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
+
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -23,6 +26,12 @@ import java.util.List;
 @Slf4j
 @EqualsAndHashCode(callSuper = false)
 public class Rule2 extends AbstractRuleHandler {
+
+    /**
+     * 支持的SQL类型列表
+     */
+    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DML);
+
     String name = "Db2_002";
     String desc = "delete 和 update 语句，必须带where条件";
     String annotation = "update、delete语句缺少where条件，存在错误更新全表数据的风险";

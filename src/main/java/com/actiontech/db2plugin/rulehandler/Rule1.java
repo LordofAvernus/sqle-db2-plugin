@@ -25,8 +25,8 @@ import java.util.List;
 @EqualsAndHashCode(callSuper = false)
 public class Rule1 extends AbstractRuleHandler {
     String name = "Db2_001";
-    String desc = "禁止使用 select *";
-    String annotation = "当表结构变更时，使用*通配符选择所有列将导致查询行为会发生更改，与业务期望不符；同时select * 中的无用字段会带来不必要的磁盘I/O，以及网络开销，且无法覆盖索引进而回表，大幅度降低查询效率";
+    String desc = "避免查询所有的列";
+    String annotation = "当表结构变更时，使用*通配符选择所有列将导致查询行为会发生更改，与业务期望不符，同时select * 中的无用字段会带来不必要的磁盘I/O，以及网络开销";
     String category = RuleConstant.RULE_TYPE_DQL_CONVENTION;
     String level = RuleConstant.ERROR;
 
