@@ -4,14 +4,13 @@ import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
-import com.alibaba.druid.sql.ast.statement.SQLSelectStatement;
+import com.alibaba.druid.sql.ast.statement.SQLDeleteStatement;
+import com.alibaba.druid.sql.ast.statement.SQLUpdateStatement;
 import com.alibaba.druid.sql.dialect.oracle.visitor.OracleSchemaStatVisitor;
 import com.alibaba.druid.stat.TableStat;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
-
-import java.util.Collection;
 import java.util.List;
 
 /**
@@ -24,9 +23,9 @@ import java.util.List;
 @Slf4j
 @EqualsAndHashCode(callSuper = false)
 public class Rule2 extends AbstractRuleHandler {
-    String name = "Db2_001";
-    String desc = "禁止使用 select *";
-    String annotation = "当表结构变更时，使用*通配符选择所有列将导致查询行为会发生更改，与业务期望不符；同时select * 中的无用字段会带来不必要的磁盘I/O，以及网络开销，且无法覆盖索引进而回表，大幅度降低查询效率";
+    String name = "Db2_002";
+    String desc = "delete 和 update 语句，必须带where条件";
+    String annotation = "update、delete语句缺少where条件，存在错误更新全表数据的风险";
     String category = RuleConstant.RULE_TYPE_DQL_CONVENTION;
     String level = RuleConstant.ERROR;
 
@@ -39,18 +38,24 @@ public class Rule2 extends AbstractRuleHandler {
         Response response = new Response();
         response.setMessage(desc);
         List<SQLStatement> list = SQLUtils.parseStatements(sql, RuleConstant.DB_TYPE);
+        OracleSchemaStatVisitor visitor = new OracleSchemaStatVisitor();
         for (SQLStatement sqlStatement : list) {
-            if (sqlStatement instanceof SQLSelectStatement) {
-                SQLSelectStatement sqlSelectStatement = (SQLSelectStatement) sqlStatement;
-                OracleSchemaStatVisitor visitor = new OracleSchemaStatVisitor();
-                sqlSelectStatement.accept(visitor);
-                Collection<TableStat.Column> columns = visitor.getColumns();
-                for (TableStat.Column column : columns) {
-                    if ("*".equals(column.getName())) {
-                        response.setLevel(level);
-                        response.setMessage(desc);
-                        return response;
-                    }
+            if (sqlStatement instanceof SQLDeleteStatement) {
+                SQLDeleteStatement sqlDeleteStatement = (SQLDeleteStatement) sqlStatement;
+                sqlDeleteStatement.accept(visitor);
+                List<TableStat.Condition> conditions = visitor.getConditions();
+                if (conditions.isEmpty()) {
+                    response.setLevel(level);
+                    response.setMessage(desc);
+                }
+            }
+            if (sqlStatement instanceof SQLUpdateStatement) {
+                SQLUpdateStatement sqlUpdateStatement = (SQLUpdateStatement) sqlStatement;
+                sqlUpdateStatement.accept(visitor);
+                List<TableStat.Condition> conditions = visitor.getConditions();
+                if (conditions.isEmpty()) {
+                    response.setLevel(level);
+                    response.setMessage(desc);
                 }
             }
         }

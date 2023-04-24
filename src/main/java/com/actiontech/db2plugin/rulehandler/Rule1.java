@@ -46,7 +46,7 @@ public class Rule1 extends AbstractRuleHandler {
                 sqlSelectStatement.accept(visitor);
                 Collection<TableStat.Column> columns = visitor.getColumns();
                 for (TableStat.Column column : columns) {
-                    if ("*".equals(column.getName())) {
+                    if (RuleConstant.ASTERISK.equals(column.getName())) {
                         response.setLevel(level);
                         response.setMessage(desc);
                         return response;

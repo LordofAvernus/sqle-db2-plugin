@@ -77,6 +77,7 @@ public class RuleConstant {
     public static final String TAB_KEY = "\t";
     public static final String BLANK_SPACE = " ";
     public static final String BLANK = "";
+    public static final String ASTERISK = "*";
     public static final String STRIKE_THROUGH = "-";
     public static final String UNDERLINE = "_";
     public static final String PRE_RULE = "com.actiontech.db2plugin.rulehandler.Rule";
