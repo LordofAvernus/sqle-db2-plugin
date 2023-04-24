@@ -281,6 +281,91 @@ public class OneDb2PluginGrpcServerTest {
         }
     }
 
+    @Test
+    public void testRule6() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_006")
+                .setDesc("禁止使用触发器")
+                .setAnnotation("触发器难以开发和维护，不能高效移植，且在复杂的逻辑以及高并发下，容易出现死锁影响业务")
+                .setCategory(RuleConstant.RULE_TYPE_USAGE_SUGGESTION)
+                .setLevel(RuleConstant.ERROR)
+                .build());
+        Vo.parseSql = "CREATE TRIGGER table6_trigger no cascade before insert on table7 referencing new as obj for each row set obj.id=nextval for sales1_seq;";
+        Vo.auditSql = Vo.parseSql;
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = "drop TRIGGER table6_trigger;";
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execSuggestionOperate(RuleConstant.ERROR, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
+    @Test
+    public void testRule7() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_007")
+                .setDesc("表建议使用主键")
+                .setAnnotation("主键有利于后期数据维护，且可提高SQL的执行效率")
+                .setCategory(RuleConstant.RULE_TYPE_DDL_CONVENTION)
+                .setLevel(RuleConstant.ERROR)
+                .build());
+        Vo.parseSql = "create table table7 (id char(8) not null primary key, name char(8));";
+        Vo.auditSql = Vo.parseSql;
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDdlOperate(RuleConstant.ERROR, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
+    @Test
+    public void testRule8() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_008")
+                .setDesc("表不建议使用外键")
+                .setAnnotation("外键在高并发场景下性能较差，容易造成死锁，同时不利于后期维护（拆分、迁移）")
+                .setCategory(RuleConstant.RULE_TYPE_DDL_CONVENTION)
+                .setLevel(RuleConstant.WARN)
+                .build());
+        Vo.parseSql = "create table table8 (\n" +
+                "    bookid number(10) not null primary key,\n" +
+                "    bookName varchar2(20) not null,\n" +
+                "    price number(10,2),\n" +
+                "    categoryId number(10) not null references Category(id) \n" +
+                ");";
+        Vo.auditSql = Vo.parseSql;
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = "drop table table8;";
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDdlOperate(RuleConstant.WARN, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
 
     ////////////////////////////////////////////////下面是执行接口方法的具体调用/////////////////////////////////////////////
 
