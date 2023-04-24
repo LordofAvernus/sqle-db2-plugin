@@ -46,7 +46,7 @@ public class Rule3 extends AbstractRuleHandler {
                     SQLSelectQueryBlock queryBlock = (SQLSelectQueryBlock) query;
                     SQLSelectGroupByClause groupBy = queryBlock.getGroupBy();
                     if (groupBy != null) {
-                        if (groupBy.getHaving() != null){
+                        if (groupBy.getHaving() != null) {
                             response.setLevel(level);
                             response.setMessage(desc);
                             return response;
