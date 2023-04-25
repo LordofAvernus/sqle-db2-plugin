@@ -265,14 +265,14 @@ public class Db2PluginGrpcServer {
                     }
                     conn = Db2Util.newConn(dsn);
                 } catch (Throwable e) {
-                    throw new RuntimeException(e + String.format("ip=%s,port=%s,user=%s,password=%s",
-                            dsn.getHost(),dsn.getPort(),dsn.getUser(),"******"));
+                    responseObserver.onError(new RuntimeException(e + String.format("ip=%s,port=%s,user=%s,password=%s",
+                            dsn.getHost(), dsn.getPort(), dsn.getUser(), "******")));
                 } finally {
                     if (preparedStatement != null) {
                         try {
                             preparedStatement.close();
                         } catch (SQLException ex) {
-                            throw new RuntimeException(ex);
+                            responseObserver.onError(ex);
                         }
                     }
                 }
