@@ -5,7 +5,7 @@ import com.actiontech.db2plugin.constants.RuleConstant;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.ast.statement.SQLSelectStatement;
-import com.alibaba.druid.sql.dialect.oracle.visitor.OracleSchemaStatVisitor;
+import com.alibaba.druid.sql.dialect.db2.visitor.DB2SchemaStatVisitor;
 import com.alibaba.druid.stat.TableStat;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -42,7 +42,7 @@ public class Rule1 extends AbstractRuleHandler {
         for (SQLStatement sqlStatement : list) {
             if (sqlStatement instanceof SQLSelectStatement) {
                 SQLSelectStatement sqlSelectStatement = (SQLSelectStatement) sqlStatement;
-                OracleSchemaStatVisitor visitor = new OracleSchemaStatVisitor();
+                DB2SchemaStatVisitor visitor = new DB2SchemaStatVisitor();
                 sqlSelectStatement.accept(visitor);
                 Collection<TableStat.Column> columns = visitor.getColumns();
                 for (TableStat.Column column : columns) {
