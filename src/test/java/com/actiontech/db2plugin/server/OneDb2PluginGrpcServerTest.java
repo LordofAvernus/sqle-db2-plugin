@@ -291,7 +291,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_USAGE_SUGGESTION)
                 .setLevel(RuleConstant.ERROR)
                 .build());
-        Vo.parseSql = "CREATE TRIGGER table6_trigger no cascade before insert on table7 referencing new as obj for each row set obj.id=nextval for sales1_seq;";
+        Vo.parseSql = "CREATE TRIGGER table6_trigger no cascade before insert on table6 referencing new as obj for each row set obj.id=nextval for sales1_seq;";
         Vo.auditSql = Vo.parseSql;
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = "drop TRIGGER table6_trigger;";
@@ -448,6 +448,118 @@ public class OneDb2PluginGrpcServerTest {
         }
     }
 
+    @Test
+    public void testRule9() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_009")
+                .setDesc("不推荐使用子查询")
+                .setAnnotation("有些情况下，子查询并不能使用到索引，同时对于返回结果集比较大的子查询，会产生大量的临时表，消耗过多的CPU和IO资源，产生大量的慢查询")
+                .setCategory(RuleConstant.RULE_TYPE_DQL_CONVENTION)
+                .setLevel(RuleConstant.WARN)
+                .build());
+        Vo.parseSql = "select name from (select name from table9);";
+        Vo.auditSql = Vo.parseSql;
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDqlOperate(RuleConstant.WARN, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
+    @Test
+    public void testRule10() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_010")
+                .setDesc("单条SQL不建议过长")
+                .setAnnotation("过长的sql可读性较差，难以维护，且容易引发性能问题，默认长度：1024")
+                .setCategory(RuleConstant.RULE_TYPE_USAGE_SUGGESTION)
+                .setLevel(RuleConstant.WARN)
+                .addParams(com.actiontech.db2plugin.grpc.Param.newBuilder()
+                        .setKey(RuleConstant.CONSTANT_SQL_LENGTH)
+                        .setValue("10")
+                        .setDesc("SQL长度")
+                        .setType(RuleConstant.PARAM_TYPE_INT).build())
+                .build());
+        Vo.parseSql = "select id,name,hobby from table10;";
+        Vo.auditSql = Vo.parseSql;
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execSuggestionOperate(RuleConstant.WARN, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
+    @Test
+    public void testRule24() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_024")
+                .setDesc("表连接时缺少连接条件")
+                .setAnnotation("缺少连接条件，会导致SQL使用笛卡尔积的方式进行处理，影响性能")
+                .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
+                .setLevel(RuleConstant.WARN)
+                .build());
+        Vo.parseSql = "SELECT t.ID,t2.ID FROM TABLE24 t ,TABLE24_1 t2;";
+        Vo.auditSql = Vo.parseSql;
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDmlOperate(RuleConstant.WARN, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
+    @Test
+    public void testRule25() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_025")
+                .setDesc("查询语句禁止使用union")
+                .setAnnotation("union需要对数据排序去重，对性能会产生一定的影响")
+                .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
+                .setLevel(RuleConstant.WARN)
+                .build());
+        Vo.parseSql = "select name from table25 union select name from table25_1;";
+        Vo.auditSql = Vo.parseSql;
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDmlOperate(RuleConstant.WARN, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
     ////////////////////////////////////////////////下面是执行接口方法的具体调用/////////////////////////////////////////////
 
     /****
