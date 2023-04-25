@@ -7,7 +7,7 @@ import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.ast.statement.SQLDeleteStatement;
 import com.alibaba.druid.sql.ast.statement.SQLUpdateStatement;
-import com.alibaba.druid.sql.dialect.oracle.visitor.OracleSchemaStatVisitor;
+import com.alibaba.druid.sql.dialect.db2.visitor.DB2SchemaStatVisitor;
 import com.alibaba.druid.stat.TableStat;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -47,7 +47,7 @@ public class Rule2 extends AbstractRuleHandler {
         Response response = new Response();
         response.setMessage(desc);
         List<SQLStatement> list = SQLUtils.parseStatements(sql, RuleConstant.DB_TYPE);
-        OracleSchemaStatVisitor visitor = new OracleSchemaStatVisitor();
+        DB2SchemaStatVisitor visitor = new DB2SchemaStatVisitor();
         for (SQLStatement sqlStatement : list) {
             if (sqlStatement instanceof SQLDeleteStatement) {
                 SQLDeleteStatement sqlDeleteStatement = (SQLDeleteStatement) sqlStatement;
