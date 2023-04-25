@@ -394,6 +394,60 @@ public class OneDb2PluginGrpcServerTest {
         }
     }
 
+    @Test
+    public void testRule12() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_012")
+                .setDesc("列缺少注释")
+                .setAnnotation("列添加注释能够使列的意义更明确，方便日后的维护")
+                .setCategory(RuleConstant.RULE_TYPE_DDL_CONVENTION)
+                .setLevel(RuleConstant.NOTICE)
+                .build());
+        Vo.parseSql = "CREATE TABLE TABLE12 (ID INT);";
+        Vo.auditSql = Vo.parseSql;
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDdlOperate(RuleConstant.NOTICE, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
+    @Test
+    public void testRule13() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_013")
+                .setDesc("禁止where条件中出现1=1")
+                .setAnnotation("SQL缺少where条件在执行时会进行全表扫描产生额外开销，建议在大数据量高并发环境下开启，避免影响数据库查询性能")
+                .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
+                .setLevel(RuleConstant.ERROR)
+                .build());
+        Vo.parseSql = "select id from table13 where id > 4 and 1=1 ";
+        Vo.auditSql = Vo.parseSql;
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDqlOperate(RuleConstant.ERROR, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
     ////////////////////////////////////////////////下面是执行接口方法的具体调用/////////////////////////////////////////////
 
     /****
