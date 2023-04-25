@@ -95,7 +95,7 @@ public class Db2PluginGrpcServer {
         if (OsTypeUtil.isWindows()) {
             // 端口号为0，生成随机端口号
             server = NettyServerBuilder.forPort(9012)
-                    .intercept(new EnterpriseCheckGrpcInterceptor())
+                    //.intercept(new EnterpriseCheckGrpcInterceptor())
                     .addService(new DriverImpl())
                     .addService(new HealthCheckImpl())
                     .addService(new GrpcControllerImpl())
