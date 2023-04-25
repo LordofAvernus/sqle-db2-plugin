@@ -8,6 +8,7 @@ import com.actiontech.db2plugin.bean.SqlParserResult;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.grpc.*;
+import com.actiontech.db2plugin.interceptor.EnterpriseCheckGrpcInterceptor;
 import com.actiontech.db2plugin.rulehandler.AbstractRuleHandler;
 import com.actiontech.db2plugin.util.Db2Util;
 import com.actiontech.db2plugin.util.OsTypeUtil;
@@ -76,6 +77,13 @@ public class Db2PluginGrpcServer {
     public static void main(String[] args) {
         try {
             start();
+
+            // 在需要关闭server时调用Server.shutdown()方法
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                server.shutdown();
+                log.info("Server is down.");
+            }));
+
             server.awaitTermination();
         } catch (Throwable e) {
             log.error("start oracle plugin exception:{}", ExceptionUtils.getFullStackTrace(e));
@@ -87,6 +95,7 @@ public class Db2PluginGrpcServer {
         if (OsTypeUtil.isWindows()) {
             // 端口号为0，生成随机端口号
             server = NettyServerBuilder.forPort(9012)
+                    .intercept(new EnterpriseCheckGrpcInterceptor())
                     .addService(new DriverImpl())
                     .addService(new HealthCheckImpl())
                     .addService(new GrpcControllerImpl())
@@ -108,6 +117,7 @@ public class Db2PluginGrpcServer {
                     .channelType(EpollServerDomainSocketChannel.class)
                     .workerEventLoopGroup(group)
                     .bossEventLoopGroup(group)
+                    .intercept(new EnterpriseCheckGrpcInterceptor())
                     .addService(new DriverImpl())
                     .addService(new HealthCheckImpl())
                     .addService(new GrpcControllerImpl())
