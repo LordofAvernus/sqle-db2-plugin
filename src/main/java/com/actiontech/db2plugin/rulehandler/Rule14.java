@@ -2,16 +2,18 @@ package com.actiontech.db2plugin.rulehandler;
 
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
+import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.alibaba.druid.sql.SQLUtils;
+import com.alibaba.druid.sql.ast.SQLExpr;
 import com.alibaba.druid.sql.ast.SQLStatement;
+import com.alibaba.druid.sql.ast.statement.SQLSelectQuery;
+import com.alibaba.druid.sql.ast.statement.SQLSelectQueryBlock;
 import com.alibaba.druid.sql.ast.statement.SQLSelectStatement;
-import com.alibaba.druid.sql.dialect.oracle.visitor.OracleSchemaStatVisitor;
-import com.alibaba.druid.stat.TableStat;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 
-import java.util.Collection;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -24,10 +26,14 @@ import java.util.List;
 @Slf4j
 @EqualsAndHashCode(callSuper = false)
 public class Rule14 extends AbstractRuleHandler {
-    String name = "Db2_001";
-    String desc = "禁止使用 select *";
-    String annotation = "当表结构变更时，使用*通配符选择所有列将导致查询行为会发生更改，与业务期望不符；同时select * 中的无用字段会带来不必要的磁盘I/O，以及网络开销，且无法覆盖索引进而回表，大幅度降低查询效率";
-    String category = RuleConstant.RULE_TYPE_DQL_CONVENTION;
+    /**
+     * 支持的SQL类型列表
+     */
+    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DML);
+    String name = "Db2_014";
+    String desc = "执行计划中存在全表扫描";
+    String annotation = "全表扫描通常需要遍历大量数据，因此它可能导致查询性能变得非常低。";
+    String category = RuleConstant.RULE_TYPE_DML_CONVENTION;
     String level = RuleConstant.ERROR;
 
     @Override
@@ -42,11 +48,11 @@ public class Rule14 extends AbstractRuleHandler {
         for (SQLStatement sqlStatement : list) {
             if (sqlStatement instanceof SQLSelectStatement) {
                 SQLSelectStatement sqlSelectStatement = (SQLSelectStatement) sqlStatement;
-                OracleSchemaStatVisitor visitor = new OracleSchemaStatVisitor();
-                sqlSelectStatement.accept(visitor);
-                Collection<TableStat.Column> columns = visitor.getColumns();
-                for (TableStat.Column column : columns) {
-                    if ("*".equals(column.getName())) {
+                SQLSelectQuery query = sqlSelectStatement.getSelect().getQuery();
+                if (query instanceof SQLSelectQueryBlock) {
+                    SQLSelectQueryBlock queryBlock = (SQLSelectQueryBlock) query;
+                    SQLExpr where = queryBlock.getWhere();
+                    if (where != null) {
                         response.setLevel(level);
                         response.setMessage(desc);
                         return response;
@@ -56,4 +62,5 @@ public class Rule14 extends AbstractRuleHandler {
         }
         return response;
     }
+
 }
