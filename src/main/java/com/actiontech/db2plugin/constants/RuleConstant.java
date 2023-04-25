@@ -23,7 +23,7 @@ public class RuleConstant {
     public static final String SELECT_FOR_UPDATE = "select .* for +update";
     public static final String ROWNUM = "rownum";
     public static final String CHAR = "char";
-    public static final String ONE_EQUAL_ONE = " 1 = 1";
+    public static final String ONE_EQUAL_ONE = "1 = 1";
     public static final String DBA = "dba";
     public static final String GRANT = "grant ";
 
