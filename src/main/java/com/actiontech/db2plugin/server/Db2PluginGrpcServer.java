@@ -8,7 +8,6 @@ import com.actiontech.db2plugin.bean.SqlParserResult;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.grpc.*;
-import com.actiontech.db2plugin.interceptor.EnterpriseCheckGrpcInterceptor;
 import com.actiontech.db2plugin.rulehandler.AbstractRuleHandler;
 import com.actiontech.db2plugin.util.Db2Util;
 import com.actiontech.db2plugin.util.OsTypeUtil;
@@ -117,7 +116,7 @@ public class Db2PluginGrpcServer {
                     .channelType(EpollServerDomainSocketChannel.class)
                     .workerEventLoopGroup(group)
                     .bossEventLoopGroup(group)
-                    .intercept(new EnterpriseCheckGrpcInterceptor())
+                    //.intercept(new EnterpriseCheckGrpcInterceptor())
                     .addService(new DriverImpl())
                     .addService(new HealthCheckImpl())
                     .addService(new GrpcControllerImpl())
@@ -265,14 +264,6 @@ public class Db2PluginGrpcServer {
                     DriverImpl.dsn.user = dsn.getUser();
                     DriverImpl.dsn.password = dsn.getPassword();
                     DriverImpl.dsn.databaseName = dsn.getDatabase();
-                    List<Param> additionalParamsList = request.getDsn().getAdditionalParamsList();
-                    if (CollectionUtils.isNotEmpty(additionalParamsList)) {
-                        for (Param param : additionalParamsList) {
-                            if (RuleConstant.SERVICE_NAME.equals(param.getKey())) {
-                                DriverImpl.dsn.serviceName = param.getValue();
-                            }
-                        }
-                    }
                     conn = Db2Util.newConn(dsn);
                 } catch (Throwable e) {
                     responseObserver.onError(new RuntimeException(e + String.format("ip=%s,port=%s,user=%s,password=%s",
