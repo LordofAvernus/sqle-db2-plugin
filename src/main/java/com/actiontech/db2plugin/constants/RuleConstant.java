@@ -17,6 +17,7 @@ public class RuleConstant {
     public final static String LIKE_LEFT = " like '%";
     public final static String HINT = "/*+";
     public static final String HINT_STR = "--+";
+    public static final String PERCENT_SIGN = "%";
     public static final String UNION = "union";
     public static final String BITMAP_AND = "BITMAP AND";
     public static final String PARALLEL = "parallel";
@@ -98,6 +99,8 @@ public class RuleConstant {
     public static final String CONSTANT_SQL_IS_EMPTY = "sql为空";
     public static final String SELECT = "SELECT";
     public static final String NOT_IN = "NOT IN";
+    public static final String NOT_EQUAL = "!=";
+    public static final String NOT = "NOT";
     public static final String NOT_LIKE = "NOT LIKE";
     public static final String NOT_EXISTS = "NOT EXISTS";
     public static final String SPECIAL_CHARACTER = "<>";
