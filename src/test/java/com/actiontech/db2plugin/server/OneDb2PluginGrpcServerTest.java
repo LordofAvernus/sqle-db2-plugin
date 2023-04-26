@@ -676,11 +676,9 @@ public class OneDb2PluginGrpcServerTest {
                         .setDesc("最大连接表数")
                         .setType(RuleConstant.PARAM_TYPE_INT).build())
                 .build());
-//        Vo.parseSql = "UPDATE table1, table2,table3,table4\n" +
-//                "SET table1.col1 = 'new value 1', table2.col2 = 'new value 2',table3.col3 = 'new value 3',table4.col4 = 'new value 4'\n" +
-//                "WHERE table1.id = table2.id and table1.id = table3.id and table1.id = table4.id ;";
-
-        Vo.parseSql = "DELETE  FROM  table1, table2,table3, table4 WHERE  condition;";
+        Vo.parseSql = "UPDATE table1, table2,table3,table4\n" +
+                "SET table1.col1 = 'new value 1', table2.col2 = 'new value 2',table3.col3 = 'new value 3',table4.col4 = 'new value 4'\n" +
+                "WHERE table1.id = table2.id and table1.id = table3.id and table1.id = table4.id ;";
         Vo.auditSql = Vo.parseSql;
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;

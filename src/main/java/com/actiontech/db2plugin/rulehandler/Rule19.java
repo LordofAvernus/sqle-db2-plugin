@@ -7,15 +7,14 @@ import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.util.CommonUtil;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
-import com.alibaba.druid.sql.ast.statement.SQLTableSource;
-import com.alibaba.druid.sql.ast.statement.SQLUpdateStatement;
+import com.alibaba.druid.sql.dialect.db2.visitor.DB2SchemaStatVisitor;
+import com.alibaba.druid.stat.TableStat;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang.StringUtils;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import java.util.*;
 
 /**
  * 审核规则1
@@ -53,21 +52,23 @@ public class Rule19 extends AbstractRuleHandler {
     public Response handle(String sql, List<String> sqlList) throws Throwable {
         Response response = new Response();
         response.setMessage(desc);
+        List<String> tableNameList = new ArrayList<>();
+        int maxValue = CommonUtil.getRuleValue(params, RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME, 3);
         List<SQLStatement> list = SQLUtils.parseStatements(sql, RuleConstant.DB_TYPE);
         for (SQLStatement sqlStatement : list) {
-            if (sqlStatement instanceof SQLUpdateStatement) {
-                SQLUpdateStatement sqlUpdateStatement = (SQLUpdateStatement) sqlStatement;
-                SQLTableSource tableSource = sqlUpdateStatement.getTableSource();
-                if (tableSource != null) {
-                    String tableSources = tableSource.toString();
-                    String[] split = tableSources.split(",");
-                    if(split.length > CommonUtil.getRuleValue(params, RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME, 3)){
-                        response.setLevel(level);
-                        response.setMessage(desc);
-                        return response;
-                    }
+            DB2SchemaStatVisitor visitor = new DB2SchemaStatVisitor();
+            sqlStatement.accept(visitor);
+            Map<TableStat.Name, TableStat> tables = visitor.getTables();
+            Set<TableStat.Name> tablenameSet = tables.keySet();
+            for (TableStat.Name name : tablenameSet) {
+                String tableName = name.getName();
+                if (StringUtils.isNotEmpty(tableName)) {
+                    tableNameList.add(tableName);
                 }
             }
+        }
+        if (tableNameList.size() > maxValue) {
+            return new Response(level, desc);
         }
         return response;
     }
