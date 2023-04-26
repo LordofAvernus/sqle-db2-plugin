@@ -31,7 +31,7 @@ public class Rule4 extends AbstractRuleHandler {
     /**
      * 支持的SQL类型列表
      */
-    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DDL, SqlTypeEnum.DML, SqlTypeEnum.DQL, SqlTypeEnum.DCL);
+    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DDL);
 
     String name = "Db2_004";
     String desc = "禁止除索引外的drop操作";

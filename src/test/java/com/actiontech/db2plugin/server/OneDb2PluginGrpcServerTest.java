@@ -695,6 +695,39 @@ public class OneDb2PluginGrpcServerTest {
         }
     }
 
+    @Test
+    public void testRule20() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_020")
+                .setDesc("多个条件OR查询")
+                .setAnnotation("多个条件OR查询可能会导致SQL无法使用正确的索引")
+                .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
+                .setLevel(RuleConstant.NOTICE)
+                .addParams(com.actiontech.db2plugin.grpc.Param.newBuilder()
+                        .setKey(RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME)
+                        .setValue("2")
+                        .setDesc("最大OR连接数")
+                        .setType(RuleConstant.PARAM_TYPE_INT).build())
+                .build());
+        Vo.parseSql = "delete from table20 where id > 10 or age > 20 or age < 10 or name = '测试20';";
+//        Vo.parseSql = "UPDATE table20 SET col1 = 'new value 1' WHERE  id > 10 or age > 20 or age < 10 or name = '测试20'; ";
+//        Vo.parseSql = "insert into table20(id) select id from table20_1 where id > 10 or age < 10 or name = '测试20';";
+        Vo.auditSql = Vo.parseSql;
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execSuggestionOperate(RuleConstant.NOTICE, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
 
 
 

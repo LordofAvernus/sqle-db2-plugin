@@ -86,6 +86,7 @@ public class RuleConstant {
      * 字符串常量
      */
     public static final String FIELD_ON = "on";
+    public static final String FIELD_OR = "or";
     public static final String FIELD_TYPE = "type";
     public static final String FIELD_NUMBER = "number";
     public static final String CONSTANT_TABLE = "TABLE";
