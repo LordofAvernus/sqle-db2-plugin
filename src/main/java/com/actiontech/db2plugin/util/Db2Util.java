@@ -166,9 +166,23 @@ public class Db2Util {
 
         Connection conn;
         try {
+            // 这里的service name是数据库名
+            String serviceName = RuleConstant.SERVICE_NAME_DEFAULT_VALUE;
+            List<Param> additionalParamsList = dsn.getAdditionalParamsList();
+            if (CollectionUtils.isNotEmpty(additionalParamsList)) {
+                for (Param param : additionalParamsList) {
+                    if (RuleConstant.SERVICE_NAME.equals(param.getKey())) {
+                        if (StringUtils.isEmpty(param.getValue())) {
+                            serviceName = RuleConstant.SERVICE_NAME_DEFAULT_VALUE;
+                        } else {
+                            serviceName = param.getValue();
+                        }
+                    }
+                }
+            }
             Class.forName("com.ibm.db2.jcc.DB2Driver");
             // example:jdbc:db2://localhost:50000/SAMPLE
-            String url = String.format("jdbc:db2://%s:%s/%s", dsn.getHost(), dsn.getPort(), dsn.getDatabase());
+            String url = String.format("jdbc:db2://%s:%s/%s", dsn.getHost(), dsn.getPort(), serviceName);
             conn = DriverManager.getConnection(url, dsn.getUser(), dsn.getPassword());
         } catch (Throwable e) {
             log.error("create db2 connection failed:" + ExceptionUtils.getFullStackTrace(e));

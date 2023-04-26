@@ -50,12 +50,18 @@ public class TwoDb2PluginGrpcServerTest {
     public void start() {
         try {
             // 初始参数值
-            Vo.dsn = DSN.newBuilder()
-                    .setHost("localhost")
-                    .setPort("1521")
-                    .setUser("system")
-                    .setPassword("123456")
-                    .setDatabase("SYSTEM")
+            OneDb2PluginGrpcServerTest.Vo.dsn = DSN.newBuilder()
+                    .setHost("10.186.64.107")
+                    .setPort("50000")
+                    .setUser("db2inst1")
+                    .setPassword("pkslow")
+                    .setDatabase("testdb")
+                    .addAdditionalParams(Param.newBuilder()
+                            .setKey(RuleConstant.SERVICE_NAME)
+                            .setValue("testdb")
+                            .setDesc(RuleConstant.SERVICE_DESC)
+                            .setType(RuleConstant.SERVICE_TYPE)
+                            .build())
                     .build();
             db2PluginGrpcServer = new Db2PluginGrpcServer();
             db2PluginGrpcServer.start();
