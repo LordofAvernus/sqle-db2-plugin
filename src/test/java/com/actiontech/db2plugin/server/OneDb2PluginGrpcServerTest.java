@@ -495,7 +495,8 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
                 .setLevel(RuleConstant.ERROR)
                 .build());
-        Vo.parseSql = "select id from table13 where id > 4 and 1=1 ";
+//        Vo.parseSql = "select id from table13 where id > 4 and 1=1 ";
+        Vo.parseSql = "insert into table13(id) select id from table13_1  where  1 = 1;";
         Vo.auditSql = Vo.parseSql;
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -745,7 +746,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.NOTICE)
                 .build());
 //        Vo.parseSql = "UPDATE table20 SET col1 = select column1 * column2 AS sum from table20_1;";
-//        Vo.parseSql = "insert into table20(id) select id,name from table20_1;";
+//        Vo.parseSql = "insert into table20(id) select id from table20_1;";
         Vo.parseSql = "select column1 + column2 AS sum,id from table20;";
         Vo.auditSql = Vo.parseSql;
         Vo.execSql = Vo.parseSql;
@@ -774,7 +775,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.NOTICE)
                 .build());
 //        Vo.parseSql = "select id from table22 where id not like 1;";
-//        Vo.parseSql = "insert into table20(id) select id,name from table20_1  where id <> 1;";
+//        Vo.parseSql = "insert into table20(id) select id  from table20_1  where id <> 1;";
 //        Vo.parseSql = "UPDATE table20 SET col1 = select id from table20_1 where id not in (1);";
         Vo.parseSql = "delete from table20 where id not in (1);";
         Vo.auditSql = Vo.parseSql;
@@ -785,6 +786,40 @@ public class OneDb2PluginGrpcServerTest {
         try {
             // 执行校验规则
             execDqlOperate(RuleConstant.NOTICE, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
+    @Test
+    public void testRule23() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_023")
+                .setDesc("from子句中存在多层次嵌套")
+                .setAnnotation("from 子句中存在多层次嵌套，可能会导致查询性能降低和增加理解难度")
+                .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
+                .setLevel(RuleConstant.WARN)
+                .addParams(com.actiontech.db2plugin.grpc.Param.newBuilder()
+                        .setKey(RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME)
+                        .setValue("3")
+                        .setDesc("最大嵌套数")
+                        .setType(RuleConstant.PARAM_TYPE_INT).build())
+                .build());
+        Vo.parseSql = "select * from table23 where age < (select min(age) from table23_1 where age < (select min(age) from table23_2 where age < (select min(age) from table23_3 where age < (select min(age) from table23_4 ))));";
+//        Vo.parseSql = "insert into table23(id) select id from table23_1 where age < (select min(age) from table23_1 where age < (select min(age) from table23_2 where age < (select min(age) from table23_3 where age < (select min(age) from table23_4 ))));";
+//        Vo.parseSql = "UPDATE table23 SET col1 = select id from table23_1 where age < (select min(age) from table23_1 where age < (select min(age) from table23_2 where age < (select min(age) from table23_3 where age < (select min(age) from table23_4 ))));";
+        Vo.auditSql = Vo.parseSql;
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDqlOperate(RuleConstant.WARN, isExecuteDb);
         } catch (Throwable e) {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息

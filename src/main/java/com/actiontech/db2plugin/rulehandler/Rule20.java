@@ -4,6 +4,7 @@ import com.actiontech.db2plugin.bean.Param;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
+import com.actiontech.db2plugin.util.CommonUtil;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.*;
 import com.alibaba.druid.sql.ast.statement.*;
@@ -54,7 +55,7 @@ public class Rule20 extends AbstractRuleHandler {
         Response response = new Response();
         response.setMessage(desc);
         List<SQLStatement> list = SQLUtils.parseStatements(sql, RuleConstant.DB_TYPE);
-        Integer maxValue = Integer.valueOf(params.get(0).getValue());
+        int maxValue = CommonUtil.getRuleValue(params, RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME, 3);
         for (SQLStatement sqlStatement : list) {
             if (sqlStatement instanceof SQLSelectStatement) {
                 SQLSelectStatement sqlSelectStatement = (SQLSelectStatement) sqlStatement;
