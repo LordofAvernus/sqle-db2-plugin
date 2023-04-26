@@ -549,7 +549,10 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_NAMING_CONVENTION)
                 .setLevel(RuleConstant.WARN)
                 .build());
-        Vo.parseSql = "";
+        Vo.parseSql = "CREATE TABLE table15\n" +
+                " (    id NUMBER(10) primary key NOT NULL,\n" +
+                "   \"select\" VARCHAR2(50) unique NOT NULL\n" +
+                " );";
         Vo.auditSql = Vo.parseSql;
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -557,7 +560,7 @@ public class OneDb2PluginGrpcServerTest {
 
         try {
             // 执行校验规则
-            execDqlOperate(RuleConstant.WARN, isExecuteDb);
+            execDdlOperate(RuleConstant.WARN, isExecuteDb);
         } catch (Throwable e) {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
@@ -565,6 +568,7 @@ public class OneDb2PluginGrpcServerTest {
                     String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
         }
     }
+
 
     @Test
     public void testRule16() {
@@ -710,9 +714,10 @@ public class OneDb2PluginGrpcServerTest {
                         .setDesc("最大OR连接数")
                         .setType(RuleConstant.PARAM_TYPE_INT).build())
                 .build());
-        Vo.parseSql = "delete from table20 where id > 10 or age > 20 or age < 10 or name = '测试20';";
+//        Vo.parseSql = "delete from table20 where id > 10 or age > 20 or age < 10 or name = '测试20';";
 //        Vo.parseSql = "UPDATE table20 SET col1 = 'new value 1' WHERE  id > 10 or age > 20 or age < 10 or name = '测试20'; ";
 //        Vo.parseSql = "insert into table20(id) select id from table20_1 where id > 10 or age < 10 or name = '测试20';";
+        Vo.parseSql = " select id from table20_1 where id > 10 or age > 20 or age < 10 or name = '测试20';";
         Vo.auditSql = Vo.parseSql;
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -729,7 +734,34 @@ public class OneDb2PluginGrpcServerTest {
         }
     }
 
+    @Test
+    public void testRule21() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_021")
+                .setDesc("不建议在查询列上使用表达式")
+                .setAnnotation("在查询列上使用表达式，可能会导致无法使用列上的索引，影响SQL性能")
+                .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
+                .setLevel(RuleConstant.NOTICE)
+                .build());
+//        Vo.parseSql = "UPDATE table20 SET col1 = select column1 * column2 AS sum from table20_1;";
+//        Vo.parseSql = "insert into table20(id) select id,name from table20_1;";
+        Vo.parseSql = "select column1 + column2 AS sum,id from table20;";
+        Vo.auditSql = Vo.parseSql;
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
 
+        try {
+            // 执行校验规则
+            execSuggestionOperate(RuleConstant.NOTICE, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
 
     @Test
     public void testRule24() {

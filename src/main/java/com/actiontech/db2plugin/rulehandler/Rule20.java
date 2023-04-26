@@ -30,7 +30,7 @@ public class Rule20 extends AbstractRuleHandler {
     /**
      * 支持的SQL类型列表
      */
-    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DML);
+    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DML,SqlTypeEnum.DQL);
 
     String name = "Db2_020";
     String desc = "多个条件OR查询";
@@ -56,6 +56,22 @@ public class Rule20 extends AbstractRuleHandler {
         List<SQLStatement> list = SQLUtils.parseStatements(sql, RuleConstant.DB_TYPE);
         Integer maxValue = Integer.valueOf(params.get(0).getValue());
         for (SQLStatement sqlStatement : list) {
+            if (sqlStatement instanceof SQLSelectStatement) {
+                SQLSelectStatement sqlSelectStatement = (SQLSelectStatement) sqlStatement;
+                SQLSelectQuery sqlSelectQuery = sqlSelectStatement.getSelect().getQuery();
+                if (sqlSelectQuery instanceof SQLSelectQueryBlock) {
+                    SQLSelectQueryBlock queryBlock = (SQLSelectQueryBlock) sqlSelectQuery;
+                    SQLExpr where = queryBlock.getWhere();
+                    if (where != null) {
+                        Integer count = splitStringCount(where);
+                        if(count > maxValue){
+                            response.setLevel(level);
+                            response.setMessage(desc);
+                            return response;
+                        }
+                    }
+                }
+            }
             if (sqlStatement instanceof SQLInsertStatement) {
                 SQLInsertStatement sqlInsertStatement = (SQLInsertStatement) sqlStatement;
                 if (sqlInsertStatement.getQuery() != null || sqlInsertStatement.getQuery().getQuery() != null) {
