@@ -162,7 +162,7 @@ public class TwoDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.ERROR)
                 .build());
         Vo.parseSql = "select ta.ID from ta where (ta.ID,ta.NAME,ta.AGE) in (select * from tb);";
-        Vo.auditSql = Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
@@ -193,10 +193,13 @@ public class TwoDb2PluginGrpcServerTest {
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
             driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
-            // audit方法
-            assertFalse("auditSql值不能为空", Vo.auditSql == null || Vo.auditSql.isEmpty());
+            // audit sql改成列表
+            List<AuditSQL> auditSQLList = new ArrayList<>();
+            for (String auditSql : Vo.auditSqls) {
+                auditSQLList.add(AuditSQL.newBuilder().setQuery(auditSql).build());
+            }
             AuditResponse auditRes = driverBlockingStub.audit(AuditRequest.newBuilder()
-                    .addSqls(AuditSQL.newBuilder().setQuery(Vo.auditSql)).setSession(initResponse.getSession()).build());
+                    .addAllSqls(auditSQLList).setSession(initResponse.getSession()).build());
             if (auditRes.getAuditResultsList().get(0) != null
                     && CollectionUtils.isNotEmpty(auditRes.getAuditResultsList().get(0).getResultsList())) {
                 assertEquals("规则校验成功", level, auditRes.getAuditResultsList().get(0).getResults(0).getLevel());
@@ -234,10 +237,13 @@ public class TwoDb2PluginGrpcServerTest {
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
             driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
-            // audit方法
-            assertFalse("auditSql值不能为空", Vo.auditSql == null || Vo.auditSql.isEmpty());
+            // audit sql改成列表
+            List<AuditSQL> auditSQLList = new ArrayList<>();
+            for (String auditSql : Vo.auditSqls) {
+                auditSQLList.add(AuditSQL.newBuilder().setQuery(auditSql).build());
+            }
             AuditResponse auditRes = driverBlockingStub.audit(AuditRequest.newBuilder()
-                    .addSqls(AuditSQL.newBuilder().setQuery(Vo.auditSql)).setSession(initResponse.getSession()).build());
+                    .addAllSqls(auditSQLList).setSession(initResponse.getSession()).build());
             if (auditRes.getAuditResultsList().get(0) != null
                     && CollectionUtils.isNotEmpty(auditRes.getAuditResultsList().get(0).getResultsList())) {
                 assertEquals("规则校验成功", level, auditRes.getAuditResultsList().get(0).getResults(0).getLevel());
@@ -283,10 +289,13 @@ public class TwoDb2PluginGrpcServerTest {
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
             driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
-            // audit方法
-            assertFalse("auditSql值不能为空", Vo.auditSql == null || Vo.auditSql.isEmpty());
+            // audit sql改成列表
+            List<AuditSQL> auditSQLList = new ArrayList<>();
+            for (String auditSql : Vo.auditSqls) {
+                auditSQLList.add(AuditSQL.newBuilder().setQuery(auditSql).build());
+            }
             AuditResponse auditRes = driverBlockingStub.audit(AuditRequest.newBuilder()
-                    .addSqls(AuditSQL.newBuilder().setQuery(Vo.auditSql)).setSession(initResponse.getSession()).build());
+                    .addAllSqls(auditSQLList).setSession(initResponse.getSession()).build());
             if (auditRes.getAuditResultsList().get(0) != null
                     && CollectionUtils.isNotEmpty(auditRes.getAuditResultsList().get(0).getResultsList())) {
                 assertEquals("规则校验成功", level, auditRes.getAuditResultsList().get(0).getResults(0).getLevel());
@@ -324,10 +333,13 @@ public class TwoDb2PluginGrpcServerTest {
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
             driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
-            // audit方法
-            assertFalse("auditSql值不能为空", Vo.auditSql == null || Vo.auditSql.isEmpty());
+            // audit sql改成列表
+            List<AuditSQL> auditSQLList = new ArrayList<>();
+            for (String auditSql : Vo.auditSqls) {
+                auditSQLList.add(AuditSQL.newBuilder().setQuery(auditSql).build());
+            }
             AuditResponse auditRes = driverBlockingStub.audit(AuditRequest.newBuilder()
-                    .addSqls(AuditSQL.newBuilder().setQuery(Vo.auditSql)).setSession(initResponse.getSession()).build());
+                    .addAllSqls(auditSQLList).setSession(initResponse.getSession()).build());
             if (auditRes.getAuditResultsList().get(0) != null
                     && CollectionUtils.isNotEmpty(auditRes.getAuditResultsList().get(0).getResultsList())) {
                 assertEquals("规则校验成功", level, auditRes.getAuditResultsList().get(0).getResults(0).getLevel());
@@ -367,10 +379,13 @@ public class TwoDb2PluginGrpcServerTest {
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
             driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
-            // audit方法
-            assertFalse("auditSql值不能为空", Vo.auditSql == null || Vo.auditSql.isEmpty());
+            // audit sql改成列表
+            List<AuditSQL> auditSQLList = new ArrayList<>();
+            for (String auditSql : Vo.auditSqls) {
+                auditSQLList.add(AuditSQL.newBuilder().setQuery(auditSql).build());
+            }
             AuditResponse auditRes = driverBlockingStub.audit(AuditRequest.newBuilder()
-                    .addSqls(AuditSQL.newBuilder().setQuery(Vo.auditSql)).setSession(initResponse.getSession()).build());
+                    .addAllSqls(auditSQLList).setSession(initResponse.getSession()).build());
             if (auditRes.getAuditResultsList().get(0) != null
                     && CollectionUtils.isNotEmpty(auditRes.getAuditResultsList().get(0).getResultsList())) {
                 assertEquals("规则校验成功", level, auditRes.getAuditResultsList().get(0).getResults(0).getLevel());
@@ -410,10 +425,13 @@ public class TwoDb2PluginGrpcServerTest {
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
             driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
-            // audit方法
-            assertFalse("auditSql值不能为空", Vo.auditSql == null || Vo.auditSql.isEmpty());
+            // audit sql改成列表
+            List<AuditSQL> auditSQLList = new ArrayList<>();
+            for (String auditSql : Vo.auditSqls) {
+                auditSQLList.add(AuditSQL.newBuilder().setQuery(auditSql).build());
+            }
             AuditResponse auditRes = driverBlockingStub.audit(AuditRequest.newBuilder()
-                    .addSqls(AuditSQL.newBuilder().setQuery(Vo.auditSql)).setSession(initResponse.getSession()).build());
+                    .addAllSqls(auditSQLList).setSession(initResponse.getSession()).build());
             if (auditRes.getAuditResultsList().get(0) != null
                     && CollectionUtils.isNotEmpty(auditRes.getAuditResultsList().get(0).getResultsList())) {
                 assertEquals("规则校验成功", level, auditRes.getAuditResultsList().get(0).getResults(0).getLevel());
@@ -445,7 +463,7 @@ public class TwoDb2PluginGrpcServerTest {
         static DSN dsn;
         static List<Rule> ruleList;
         static String parseSql = "";
-        static String auditSql = "";
+        static List<String> auditSqls = new ArrayList<>();
         static String execSql = "";
         static List<String> txSqlList;
         static String rollbackSql = "";

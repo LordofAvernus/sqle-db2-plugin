@@ -162,7 +162,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.ERROR)
                 .build());
         Vo.parseSql = "select ta.*,tb.* from table1 ta,table1_1 tb where ta.id = tb.id;";
-        Vo.auditSql = Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
@@ -189,7 +189,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.ERROR)
                 .build());
         Vo.parseSql = "delete from table2;";
-        Vo.auditSql = Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
@@ -216,7 +216,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.ERROR)
                 .build());
         Vo.parseSql = "select a.id from table3 a group  by a.id having count(a.id)>1;";
-        Vo.auditSql = Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
@@ -243,7 +243,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.ERROR)
                 .build());
         Vo.parseSql = "drop table table4;";
-        Vo.auditSql = Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
@@ -270,7 +270,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.ERROR)
                 .build());
         Vo.parseSql = "CREATE VIEW table5 AS SELECT id  FROM table5_1  WHERE anme = 'Brazil';";
-        Vo.auditSql = Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
@@ -297,7 +297,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.ERROR)
                 .build());
         Vo.parseSql = "CREATE TRIGGER table6_trigger no cascade before insert on table6 referencing new as obj for each row set obj.id=nextval for sales1_seq;";
-        Vo.auditSql = Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = "drop TRIGGER table6_trigger;";
         Vo.txSqlList = null;
@@ -324,7 +324,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.ERROR)
                 .build());
         Vo.parseSql = "create table table7 (id char(8) not null primary key, name char(8));";
-        Vo.auditSql = Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
@@ -356,7 +356,7 @@ public class OneDb2PluginGrpcServerTest {
                 "    price number(10,2),\n" +
                 "    categoryId number(10) not null references Category(id) \n" +
                 ");";
-        Vo.auditSql = Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = "drop table table8;";
         Vo.txSqlList = null;
@@ -383,7 +383,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.WARN)
                 .build());
         Vo.parseSql = "select name from (select name from table9);";
-        Vo.auditSql = Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
@@ -415,7 +415,7 @@ public class OneDb2PluginGrpcServerTest {
                         .setType(RuleConstant.PARAM_TYPE_INT).build())
                 .build());
         Vo.parseSql = "select id,name,hobby from table10;";
-        Vo.auditSql = Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
@@ -442,7 +442,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.NOTICE)
                 .build());
         Vo.parseSql = "create table table11 (id integer);";
-        Vo.auditSql = Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
@@ -469,7 +469,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.NOTICE)
                 .build());
         Vo.parseSql = "CREATE TABLE TABLE12 (ID INT);";
-        Vo.auditSql = Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
@@ -496,7 +496,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.ERROR)
                 .build());
         Vo.parseSql = "select id from table13 where id > 4 and 1=1 ";
-        Vo.auditSql = Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
@@ -523,7 +523,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.ERROR)
                 .build());
         Vo.parseSql = "select id from table14 ";
-        Vo.auditSql = Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
@@ -553,7 +553,7 @@ public class OneDb2PluginGrpcServerTest {
                 " (    id NUMBER(10) primary key NOT NULL,\n" +
                 "   \"select\" VARCHAR2(50) unique NOT NULL\n" +
                 " );";
-        Vo.auditSql = Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
@@ -594,7 +594,7 @@ public class OneDb2PluginGrpcServerTest {
                 "  teacher varchar2(10),\n" +
                 "  CONSTRAINT uniq_pk_uniq1 unique (teacher)\n" +
                 " );";
-        Vo.auditSql = Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
@@ -621,7 +621,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.ERROR)
                 .build());
         Vo.parseSql = "insert into table17  values(1)";
-        Vo.auditSql = Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
@@ -650,7 +650,7 @@ public class OneDb2PluginGrpcServerTest {
 //        Vo.parseSql = "create table table18 (id char(8) not null primary key, name char(8));";
 //        Vo.parseSql = "alter table table18 add id int;";
         Vo.parseSql = "drop table SYSCAT.table18,table18_1 ;";
-        Vo.auditSql = Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
@@ -683,7 +683,7 @@ public class OneDb2PluginGrpcServerTest {
         Vo.parseSql = "UPDATE table1, table2,table3,table4\n" +
                 "SET table1.col1 = 'new value 1', table2.col2 = 'new value 2',table3.col3 = 'new value 3',table4.col4 = 'new value 4'\n" +
                 "WHERE table1.id = table2.id and table1.id = table3.id and table1.id = table4.id ;";
-        Vo.auditSql = Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
@@ -718,7 +718,7 @@ public class OneDb2PluginGrpcServerTest {
 //        Vo.parseSql = "UPDATE table20 SET col1 = 'new value 1' WHERE  id > 10 or age > 20 or age < 10 or name = '测试20'; ";
 //        Vo.parseSql = "insert into table20(id) select id from table20_1 where id > 10 or age < 10 or name = '测试20';";
         Vo.parseSql = " select id from table20_1 where id > 10 or age > 20 or age < 10 or name = '测试20';";
-        Vo.auditSql = Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
@@ -747,7 +747,7 @@ public class OneDb2PluginGrpcServerTest {
 //        Vo.parseSql = "UPDATE table20 SET col1 = select column1 * column2 AS sum from table20_1;";
 //        Vo.parseSql = "insert into table20(id) select id,name from table20_1;";
         Vo.parseSql = "select column1 + column2 AS sum,id from table20;";
-        Vo.auditSql = Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
@@ -774,7 +774,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.WARN)
                 .build());
         Vo.parseSql = "SELECT t.ID,t2.ID FROM TABLE24 t ,TABLE24_1 t2;";
-        Vo.auditSql = Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
@@ -801,7 +801,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.WARN)
                 .build());
         Vo.parseSql = "select name from table25 union select name from table25_1;";
-        Vo.auditSql = Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
@@ -833,10 +833,13 @@ public class OneDb2PluginGrpcServerTest {
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
             driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
-            // audit方法
-            assertFalse("auditSql值不能为空", Vo.auditSql == null || Vo.auditSql.isEmpty());
+            // audit sql改成列表
+            List<AuditSQL> auditSQLList = new ArrayList<>();
+            for (String auditSql : Vo.auditSqls) {
+                auditSQLList.add(AuditSQL.newBuilder().setQuery(auditSql).build());
+            }
             AuditResponse auditRes = driverBlockingStub.audit(AuditRequest.newBuilder()
-                    .addSqls(AuditSQL.newBuilder().setQuery(Vo.auditSql)).setSession(initResponse.getSession()).build());
+                    .addAllSqls(auditSQLList).setSession(initResponse.getSession()).build());
             if (auditRes.getAuditResultsList().get(0) != null
                     && CollectionUtils.isNotEmpty(auditRes.getAuditResultsList().get(0).getResultsList())) {
                 assertEquals("规则校验成功", level, auditRes.getAuditResultsList().get(0).getResults(0).getLevel());
@@ -874,10 +877,13 @@ public class OneDb2PluginGrpcServerTest {
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
             driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
-            // audit方法
-            assertFalse("auditSql值不能为空", Vo.auditSql == null || Vo.auditSql.isEmpty());
+            // audit sql改成列表
+            List<AuditSQL> auditSQLList = new ArrayList<>();
+            for (String auditSql : Vo.auditSqls) {
+                auditSQLList.add(AuditSQL.newBuilder().setQuery(auditSql).build());
+            }
             AuditResponse auditRes = driverBlockingStub.audit(AuditRequest.newBuilder()
-                    .addSqls(AuditSQL.newBuilder().setQuery(Vo.auditSql)).setSession(initResponse.getSession()).build());
+                    .addAllSqls(auditSQLList).setSession(initResponse.getSession()).build());
             if (auditRes.getAuditResultsList().get(0) != null
                     && CollectionUtils.isNotEmpty(auditRes.getAuditResultsList().get(0).getResultsList())) {
                 assertEquals("规则校验成功", level, auditRes.getAuditResultsList().get(0).getResults(0).getLevel());
@@ -923,10 +929,13 @@ public class OneDb2PluginGrpcServerTest {
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
             driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
-            // audit方法
-            assertFalse("auditSql值不能为空", Vo.auditSql == null || Vo.auditSql.isEmpty());
+            // audit sql改成列表
+            List<AuditSQL> auditSQLList = new ArrayList<>();
+            for (String auditSql : Vo.auditSqls) {
+                auditSQLList.add(AuditSQL.newBuilder().setQuery(auditSql).build());
+            }
             AuditResponse auditRes = driverBlockingStub.audit(AuditRequest.newBuilder()
-                    .addSqls(AuditSQL.newBuilder().setQuery(Vo.auditSql)).setSession(initResponse.getSession()).build());
+                    .addAllSqls(auditSQLList).setSession(initResponse.getSession()).build());
             if (auditRes.getAuditResultsList().get(0) != null
                     && CollectionUtils.isNotEmpty(auditRes.getAuditResultsList().get(0).getResultsList())) {
                 assertEquals("规则校验成功", level, auditRes.getAuditResultsList().get(0).getResults(0).getLevel());
@@ -964,10 +973,13 @@ public class OneDb2PluginGrpcServerTest {
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
             driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
-            // audit方法
-            assertFalse("auditSql值不能为空", Vo.auditSql == null || Vo.auditSql.isEmpty());
+            // audit sql改成列表
+            List<AuditSQL> auditSQLList = new ArrayList<>();
+            for (String auditSql : Vo.auditSqls) {
+                auditSQLList.add(AuditSQL.newBuilder().setQuery(auditSql).build());
+            }
             AuditResponse auditRes = driverBlockingStub.audit(AuditRequest.newBuilder()
-                    .addSqls(AuditSQL.newBuilder().setQuery(Vo.auditSql)).setSession(initResponse.getSession()).build());
+                    .addAllSqls(auditSQLList).setSession(initResponse.getSession()).build());
             if (auditRes.getAuditResultsList().get(0) != null
                     && CollectionUtils.isNotEmpty(auditRes.getAuditResultsList().get(0).getResultsList())) {
                 assertEquals("规则校验成功", level, auditRes.getAuditResultsList().get(0).getResults(0).getLevel());
@@ -1007,10 +1019,13 @@ public class OneDb2PluginGrpcServerTest {
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
             driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
-            // audit方法
-            assertFalse("auditSql值不能为空", Vo.auditSql == null || Vo.auditSql.isEmpty());
+            // audit sql改成列表
+            List<AuditSQL> auditSQLList = new ArrayList<>();
+            for (String auditSql : Vo.auditSqls) {
+                auditSQLList.add(AuditSQL.newBuilder().setQuery(auditSql).build());
+            }
             AuditResponse auditRes = driverBlockingStub.audit(AuditRequest.newBuilder()
-                    .addSqls(AuditSQL.newBuilder().setQuery(Vo.auditSql)).setSession(initResponse.getSession()).build());
+                    .addAllSqls(auditSQLList).setSession(initResponse.getSession()).build());
             if (auditRes.getAuditResultsList().get(0) != null
                     && CollectionUtils.isNotEmpty(auditRes.getAuditResultsList().get(0).getResultsList())) {
                 assertEquals("规则校验成功", level, auditRes.getAuditResultsList().get(0).getResults(0).getLevel());
@@ -1050,10 +1065,13 @@ public class OneDb2PluginGrpcServerTest {
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
             driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
-            // audit方法
-            assertFalse("auditSql值不能为空", Vo.auditSql == null || Vo.auditSql.isEmpty());
+            // audit sql改成列表
+            List<AuditSQL> auditSQLList = new ArrayList<>();
+            for (String auditSql : Vo.auditSqls) {
+                auditSQLList.add(AuditSQL.newBuilder().setQuery(auditSql).build());
+            }
             AuditResponse auditRes = driverBlockingStub.audit(AuditRequest.newBuilder()
-                    .addSqls(AuditSQL.newBuilder().setQuery(Vo.auditSql)).setSession(initResponse.getSession()).build());
+                    .addAllSqls(auditSQLList).setSession(initResponse.getSession()).build());
             if (auditRes.getAuditResultsList().get(0) != null
                     && CollectionUtils.isNotEmpty(auditRes.getAuditResultsList().get(0).getResultsList())) {
                 assertEquals("规则校验成功", level, auditRes.getAuditResultsList().get(0).getResults(0).getLevel());
@@ -1085,11 +1103,9 @@ public class OneDb2PluginGrpcServerTest {
         static DSN dsn;
         static List<com.actiontech.db2plugin.grpc.Rule> ruleList;
         static String parseSql = "";
-        static String auditSql = "";
+        static List<String> auditSqls = new ArrayList<>();
         static String execSql = "";
         static List<String> txSqlList;
         static String rollbackSql = "";
     }
-
-
 }
