@@ -68,7 +68,9 @@ public class Rule19 extends AbstractRuleHandler {
             }
         }
         if (tableNameList.size() > maxValue) {
-            return new Response(level, desc);
+            response.setLevel(level);
+            response.setMessage(desc);
+            return response;
         }
         return response;
     }

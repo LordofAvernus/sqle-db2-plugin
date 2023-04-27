@@ -6,6 +6,7 @@ import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.ast.statement.*;
+import com.alibaba.druid.sql.dialect.db2.ast.stmt.DB2SelectQueryBlock;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
@@ -45,18 +46,6 @@ public class Rule13 extends AbstractRuleHandler {
         response.setMessage(desc);
         List<SQLStatement> list = SQLUtils.parseStatements(sql, RuleConstant.DB_TYPE);
         for (SQLStatement sqlStatement : list) {
-            if (sqlStatement instanceof SQLUpdateStatement) {
-                SQLUpdateStatement sqlUpdateStatement = (SQLUpdateStatement) sqlStatement;
-                if (sqlUpdateStatement.getWhere() == null) {
-                    continue;
-                }
-                String queryWhere = sqlUpdateStatement.getWhere().toString();
-                if (queryWhere.contains(RuleConstant.ONE_EQUAL_ONE)) {
-                    response.setLevel(level);
-                    response.setMessage(desc);
-                    return response;
-                }
-            }
             if (sqlStatement instanceof SQLSelectStatement) {
                 SQLSelectStatement sqlSelectStatement = (SQLSelectStatement) sqlStatement;
                 if (sqlSelectStatement.getSelect() == null) {
@@ -74,6 +63,31 @@ public class Rule13 extends AbstractRuleHandler {
                         response.setMessage(desc);
                         return response;
                     }
+                }
+            }
+            if (sqlStatement instanceof SQLInsertStatement) {
+                SQLInsertStatement sqlInsertStatement = (SQLInsertStatement) sqlStatement;
+                if (sqlInsertStatement.getQuery() != null || sqlInsertStatement.getQuery().getQuery() != null) {
+                    SQLSelectQuery query = sqlInsertStatement.getQuery().getQuery();
+                    DB2SelectQueryBlock queryBlock = (DB2SelectQueryBlock) query;
+                    String queryWhere = queryBlock.getWhere().toString();
+                    if (queryWhere.contains(RuleConstant.ONE_EQUAL_ONE)) {
+                        response.setLevel(level);
+                        response.setMessage(desc);
+                        return response;
+                    }
+                }
+            }
+            if (sqlStatement instanceof SQLUpdateStatement) {
+                SQLUpdateStatement sqlUpdateStatement = (SQLUpdateStatement) sqlStatement;
+                if (sqlUpdateStatement.getWhere() == null) {
+                    continue;
+                }
+                String queryWhere = sqlUpdateStatement.getWhere().toString();
+                if (queryWhere.contains(RuleConstant.ONE_EQUAL_ONE)) {
+                    response.setLevel(level);
+                    response.setMessage(desc);
+                    return response;
                 }
             }
             if (sqlStatement instanceof SQLDeleteStatement) {
