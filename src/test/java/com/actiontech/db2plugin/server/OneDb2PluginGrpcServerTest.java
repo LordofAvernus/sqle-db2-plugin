@@ -776,8 +776,8 @@ public class OneDb2PluginGrpcServerTest {
                 .build());
 //        Vo.parseSql = "select id from table22 where id not like 1;";
 //        Vo.parseSql = "insert into table20(id) select id  from table20_1  where id <> 1;";
-//        Vo.parseSql = "UPDATE table20 SET col1 = select id from table20_1 where id not in (1);";
-        Vo.parseSql = "delete from table20 where id not in (1);";
+        Vo.parseSql = "UPDATE table20 SET col1 = select id from table20_1 where id not in (1);";
+//        Vo.parseSql = "delete from table20 where id not in (1);";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -809,10 +809,10 @@ public class OneDb2PluginGrpcServerTest {
                         .setDesc("最大嵌套数")
                         .setType(RuleConstant.PARAM_TYPE_INT).build())
                 .build());
-        Vo.parseSql = "select * from table23 where age < (select min(age) from table23_1 where age < (select min(age) from table23_2 where age < (select min(age) from table23_3 where age < (select min(age) from table23_4 ))));";
+//        Vo.parseSql = "select * from table23 where age < (select min(age) from table23_1 where age < (select min(age) from table23_2 where age < (select min(age) from table23_3 where age < (select min(age) from table23_4 ))));";
 //        Vo.parseSql = "insert into table23(id) select id from table23_1 where age < (select min(age) from table23_1 where age < (select min(age) from table23_2 where age < (select min(age) from table23_3 where age < (select min(age) from table23_4 ))));";
-//        Vo.parseSql = "UPDATE table23 SET col1 = select id from table23_1 where age < (select min(age) from table23_1 where age < (select min(age) from table23_2 where age < (select min(age) from table23_3 where age < (select min(age) from table23_4 ))));";
-        Vo.auditSql = Vo.parseSql;
+        Vo.parseSql = "UPDATE table23 SET col1 = select id from table23_1 where age < (select min(age) from table23_1 where age < (select min(age) from table23_2 where age < (select min(age) from table23_3 where age < (select min(age) from table23_4 ))));";
+        Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
