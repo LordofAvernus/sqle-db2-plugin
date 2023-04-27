@@ -111,7 +111,7 @@ public class Rule15 extends AbstractRuleHandler {
             }
         }
         for (String name : nameList) {
-            if (CommonUtil.isOracleKeywords(name)) {
+            if (CommonUtil.isDb2Keywords(name)) {
                 response.setLevel(level);
                 response.setMessage(desc);
                 return response;

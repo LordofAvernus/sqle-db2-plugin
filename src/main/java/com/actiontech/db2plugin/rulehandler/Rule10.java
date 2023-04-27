@@ -26,7 +26,7 @@ public class Rule10 extends AbstractRuleHandler {
     /**
      * 支持的SQL类型列表
      */
-    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DDL, SqlTypeEnum.DML, SqlTypeEnum.DQL, SqlTypeEnum.DCL);
+    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DDL, SqlTypeEnum.DML, SqlTypeEnum.DCL);
     String name = "Db2_010";
     String desc = "单条SQL不建议过长";
     String annotation = "过长的sql可读性较差，难以维护，且容易引发性能问题，默认长度：1024";

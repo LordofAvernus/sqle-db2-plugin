@@ -196,7 +196,7 @@ public class SqlParserUtil {
 
     private static SqlParserResult antlrParserSql(String sql) throws Throwable {
         // TODO
-        return new SqlParserResult(ParserTypeEnum.ANTLR,SqlTypeEnum.DQL);
+        return new SqlParserResult(ParserTypeEnum.ANTLR,SqlTypeEnum.DML);
     }
 
     private static SqlParserResult druidParserSql(String sql) throws Throwable {
@@ -206,25 +206,24 @@ public class SqlParserUtil {
         if (CollectionUtils.isNotEmpty(list)) {
             sqlParserResult.setParserTypeEnum(ParserTypeEnum.DRUID);
             for (SQLStatement sqlStatement : list) {
-                if (sqlStatement instanceof SQLSelectStatement) {
-                    sqlParserResult.setSqlTypeEnum(SqlTypeEnum.DQL);
-                    return sqlParserResult;
-                }
                 if (sqlStatement instanceof SQLCreateStatement || sqlStatement instanceof SQLAlterStatement
                         || sqlStatement instanceof SQLDropStatement) {
                     sqlParserResult.setSqlTypeEnum(SqlTypeEnum.DDL);
-                    return sqlParserResult;
-                }
-                if (sqlStatement instanceof SQLInsertStatement || sqlStatement instanceof SQLUpdateStatement
-                        || sqlStatement instanceof SQLDeleteStatement
-                        || sqlStatement instanceof OracleMultiInsertStatement) {
-                    sqlParserResult.setSqlTypeEnum(SqlTypeEnum.DML);
                     return sqlParserResult;
                 }
                 if (sqlStatement instanceof SQLGrantStatement) {
                     sqlParserResult.setSqlTypeEnum(SqlTypeEnum.DCL);
                     return sqlParserResult;
                 }
+                if (sqlStatement instanceof SQLInsertStatement || sqlStatement instanceof SQLUpdateStatement
+                        || sqlStatement instanceof SQLDeleteStatement
+                        || sqlStatement instanceof OracleMultiInsertStatement
+                        || sqlStatement instanceof SQLSelectStatement) {
+                    sqlParserResult.setSqlTypeEnum(SqlTypeEnum.DML);
+                    return sqlParserResult;
+                }
+                sqlParserResult.setSqlTypeEnum(SqlTypeEnum.DML);
+                return sqlParserResult;
             }
         }
         return sqlParserResult;

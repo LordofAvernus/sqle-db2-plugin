@@ -7,6 +7,7 @@ import com.actiontech.db2plugin.bean.RuleCache;
 import com.actiontech.db2plugin.bean.SqlParserResult;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
+import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.grpc.*;
 import com.actiontech.db2plugin.rulehandler.AbstractRuleHandler;
 import com.actiontech.db2plugin.util.Db2Util;
@@ -267,9 +268,7 @@ public class Db2PluginGrpcServer {
                     DriverImpl.dsn.databaseName = dsn.getDatabase();
                     conn = Db2Util.newConn(dsn);
                 } catch (Throwable e) {
-                    responseObserver.onError(Status.INTERNAL.withDescription(e
-                            + String.format("ip=%s,port=%s,user=%s,password=%s",
-                            dsn.getHost(), dsn.getPort(), dsn.getUser(), "******")).asException());
+                    responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
                 } finally {
                     if (preparedStatement != null) {
                         try {
@@ -282,33 +281,8 @@ public class Db2PluginGrpcServer {
             }
             DriverImpl.rules.clear();
             try {
-                for (com.actiontech.db2plugin.grpc.Rule rule : request.getRulesList()) {
-                    int ruleNo = Integer.valueOf(rule.getName().split(RuleConstant.UNDERLINE)[RuleConstant.CONST_1]);
-                    Class<?> aClass = Class.forName(String.format("%s%d", RuleConstant.PRE_RULE, ruleNo));
-                    com.actiontech.db2plugin.rulehandler.AbstractRuleHandler pluginRule = (AbstractRuleHandler) aClass.newInstance();
-                    pluginRule.setConnection(conn);
-                    pluginRule.setName(rule.getName());
-                    pluginRule.setDesc(rule.getDesc());
-                    pluginRule.setAnnotation(rule.getAnnotation());
-                    pluginRule.setLevel(rule.getLevel());
-                    pluginRule.setCategory(rule.getCategory());
-                    List<Param> paramsList = rule.getParamsList();
-                    if (CollectionUtils.isNotEmpty(paramsList)) {
-                        if (CollectionUtils.isNotEmpty(pluginRule.params)) {
-                            pluginRule.params.clear();
-                        }
-                        // 设置参数
-                        for (com.actiontech.db2plugin.grpc.Param param : paramsList) {
-                            com.actiontech.db2plugin.bean.Param beanParam = new com.actiontech.db2plugin.bean.Param();
-                            beanParam.setKey(param.getKey());
-                            beanParam.setValue(param.getValue());
-                            beanParam.setDesc(param.getDesc());
-                            beanParam.setType(param.getType());
-                            pluginRule.params.add(beanParam);
-                        }
-                    }
-                    rules.add(pluginRule);
-                }
+                // 添加请求中的规则到规则集合DriverImpl.rules中
+                addRequestRules(request);
                 // 使用uuid作为sessionId
                 String sessionId = UUID.randomUUID().toString().replaceAll(RuleConstant.STRIKE_THROUGH, RuleConstant.BLANK);
                 resp.setSession(Session.newBuilder().setId(sessionId).build());
@@ -316,6 +290,7 @@ public class Db2PluginGrpcServer {
                 ruleCache.setDsn(dsn);
                 ruleCache.setConn(conn);
                 ruleCache.setRules(rules);
+                ruleCache.setExplainMap(new ConcurrentHashMap<>());
                 if (sessionMap.containsKey(sessionId)) {
                     throw new RuntimeException("sessionId already exists");
                 }
@@ -333,6 +308,36 @@ public class Db2PluginGrpcServer {
             }
             responseObserver.onNext(resp.build());
             responseObserver.onCompleted();
+        }
+
+        private static void addRequestRules(InitRequest request) throws ClassNotFoundException, InstantiationException, IllegalAccessException {
+            for (Rule rule : request.getRulesList()) {
+                int ruleNo = Integer.valueOf(rule.getName().split(RuleConstant.UNDERLINE)[RuleConstant.CONST_1]);
+                Class<?> aClass = Class.forName(String.format("%s%d", RuleConstant.PRE_RULE, ruleNo));
+                AbstractRuleHandler pluginRule = (AbstractRuleHandler) aClass.newInstance();
+                pluginRule.setConnection(conn);
+                pluginRule.setName(rule.getName());
+                pluginRule.setDesc(rule.getDesc());
+                pluginRule.setAnnotation(rule.getAnnotation());
+                pluginRule.setLevel(rule.getLevel());
+                pluginRule.setCategory(rule.getCategory());
+                List<Param> paramsList = rule.getParamsList();
+                if (CollectionUtils.isNotEmpty(paramsList)) {
+                    if (CollectionUtils.isNotEmpty(pluginRule.params)) {
+                        pluginRule.params.clear();
+                    }
+                    // 设置参数
+                    for (Param param : paramsList) {
+                        com.actiontech.db2plugin.bean.Param beanParam = new com.actiontech.db2plugin.bean.Param();
+                        beanParam.setKey(param.getKey());
+                        beanParam.setValue(param.getValue());
+                        beanParam.setDesc(param.getDesc());
+                        beanParam.setType(param.getType());
+                        pluginRule.params.add(beanParam);
+                    }
+                }
+                rules.add(pluginRule);
+            }
         }
 
         @Override
@@ -411,14 +416,14 @@ public class Db2PluginGrpcServer {
                     rules = ruleCache.getRules();
                 }
                 if (CollectionUtils.isEmpty(rules)) {
-                    responseObserver.onError(new Exception("rules can not be empty"));
+                    responseObserver.onError(Status.INTERNAL.withDescription("rules can not be empty").asException());
                     responseObserver.onCompleted();
                     return;
                 }
                 // 获取校验sql列表
                 List<AuditSQL> sqlList = request.getSqlsList();
                 if (CollectionUtils.isEmpty(rules)) {
-                    responseObserver.onError(new Exception("sqls can not be empty"));
+                    responseObserver.onError(Status.INTERNAL.withDescription("sqls can not be empty").asException());
                     responseObserver.onCompleted();
                     return;
                 }
@@ -434,7 +439,8 @@ public class Db2PluginGrpcServer {
                     auditResults = AuditResults.newBuilder();
                     // 解析sql获取sql的解析类型及sql类型，不能解析的提示：不支持的SQL
                     SqlParserResult sqlParserResult = SqlParserUtil.parserSqlResult(sql, null);
-                    if (sqlParserResult == null || sqlParserResult.getParserTypeEnum() == ParserTypeEnum.UNKNOWN) {
+                    if (sqlParserResult == null || sqlParserResult.getParserTypeEnum() == ParserTypeEnum.UNKNOWN
+                            || sqlParserResult.getSqlTypeEnum() == SqlTypeEnum.UNKNOWN) {
                         builder = AuditResult.newBuilder();
                         auditResult = builder.setLevel(RuleConstant.WARN)
                                 .setMessage(RuleConstant.NOT_SUPPORT_SQL).build();
@@ -534,12 +540,12 @@ public class Db2PluginGrpcServer {
         public void ping(PingRequest request, StreamObserver<Empty> responseObserver) {
             String sessionId = request.getSession().getId();
             if (StringUtils.isEmpty(sessionId)) {
-                responseObserver.onError(new Exception("sessionId is null"));
+                responseObserver.onError(Status.INTERNAL.withDescription("sessionId is null").asException());
                 responseObserver.onCompleted();
                 return;
             }
             if (DriverImpl.dsn == null) {
-                responseObserver.onError(new Exception("dsn is null"));
+                responseObserver.onError(Status.INTERNAL.withDescription("dsn is null").asException());
                 responseObserver.onCompleted();
                 return;
             }
@@ -1004,8 +1010,8 @@ public class Db2PluginGrpcServer {
         public void extractTableFromSQL(ExtractTableFromSQLRequest request, StreamObserver<ExtractTableFromSQLResponse> responseObserver) {
             ExtractTableFromSQLResponse.Builder response = ExtractTableFromSQLResponse.newBuilder();
             String sql = request.getSql().getQuery();
-            if (sql.equals("")) {
-                responseObserver.onError(new Exception("sql is empty"));
+            if ("".equals(sql)) {
+                responseObserver.onError(Status.INVALID_ARGUMENT.withDescription("sql is empty").asException());
                 responseObserver.onCompleted();
                 return;
             }
@@ -1013,7 +1019,7 @@ public class Db2PluginGrpcServer {
                 Session session = request.getSession();
                 Connection connection = getConnection(session.getId());
                 if (connection == null) {
-                    responseObserver.onError(new Exception("dsn is empty"));
+                    responseObserver.onError(Status.INVALID_ARGUMENT.withDescription("dsn is empty").asException());
                     responseObserver.onCompleted();
                     return;
                 }
@@ -1043,8 +1049,8 @@ public class Db2PluginGrpcServer {
         public void estimateSQLAffectRows(EstimateSQLAffectRowsRequest request, StreamObserver<EstimateSQLAffectRowsResponse> responseObserver) {
             EstimateSQLAffectRowsResponse.Builder response = EstimateSQLAffectRowsResponse.newBuilder();
             String sql = request.getSql().getQuery();
-            if (sql.equals("")) {
-                responseObserver.onError(new Exception("sql is empty"));
+            if ("".equals(sql)) {
+                responseObserver.onError(Status.INVALID_ARGUMENT.withDescription("sql is empty").asException());
                 responseObserver.onCompleted();
                 return;
             }
@@ -1052,16 +1058,16 @@ public class Db2PluginGrpcServer {
                 Session session = request.getSession();
                 Connection connection = getConnection(session.getId());
                 if (connection == null) {
-                    responseObserver.onError(new Exception("dsn is empty"));
+                    responseObserver.onError(Status.INVALID_ARGUMENT.withDescription("dsn is empty").asException());
                     responseObserver.onCompleted();
                     return;
                 }
-                Integer num = Db2Util.estimateSQLAffectRows(connection, sql);
+                Integer num = Db2Util.estimateSqlAffectRows(connection, sql);
                 response.setCount(num);
                 responseObserver.onNext(response.build());
                 responseObserver.onCompleted();
 
-            } catch (Db2Util.SQLNotSupportException e) {
+            } catch (Db2Util.SqlNotSupportException e) {
                 response.setErrMessage(e.getMessage());
                 responseObserver.onNext(response.build());
                 responseObserver.onCompleted();

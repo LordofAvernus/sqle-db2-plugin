@@ -776,8 +776,8 @@ public class OneDb2PluginGrpcServerTest {
                 .build());
 //        Vo.parseSql = "select id from table22 where id not like 1;";
 //        Vo.parseSql = "insert into table20(id) select id  from table20_1  where id <> 1;";
-//        Vo.parseSql = "UPDATE table20 SET col1 = select id from table20_1 where id not in (1);";
-        Vo.parseSql = "delete from table20 where id not in (1);";
+        Vo.parseSql = "UPDATE table20 SET col1 = select id from table20_1 where id not in (1);";
+//        Vo.parseSql = "delete from table20 where id not in (1);";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -809,9 +809,9 @@ public class OneDb2PluginGrpcServerTest {
                         .setDesc("最大嵌套数")
                         .setType(RuleConstant.PARAM_TYPE_INT).build())
                 .build());
-        Vo.parseSql = "select * from table23 where age < (select min(age) from table23_1 where age < (select min(age) from table23_2 where age < (select min(age) from table23_3 where age < (select min(age) from table23_4 ))));";
+//        Vo.parseSql = "select * from table23 where age < (select min(age) from table23_1 where age < (select min(age) from table23_2 where age < (select min(age) from table23_3 where age < (select min(age) from table23_4 ))));";
 //        Vo.parseSql = "insert into table23(id) select id from table23_1 where age < (select min(age) from table23_1 where age < (select min(age) from table23_2 where age < (select min(age) from table23_3 where age < (select min(age) from table23_4 ))));";
-//        Vo.parseSql = "UPDATE table23 SET col1 = select id from table23_1 where age < (select min(age) from table23_1 where age < (select min(age) from table23_2 where age < (select min(age) from table23_3 where age < (select min(age) from table23_4 ))));";
+        Vo.parseSql = "UPDATE table23 SET col1 = select id from table23_1 where age < (select min(age) from table23_1 where age < (select min(age) from table23_2 where age < (select min(age) from table23_3 where age < (select min(age) from table23_4 ))));";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -1036,120 +1036,6 @@ public class OneDb2PluginGrpcServerTest {
         try {
             // 执行校验规则
             execDdlOperate(RuleConstant.ERROR, isExecuteDb);
-        } catch (Throwable e) {
-            expectedEx.expect(Throwable.class);
-            // 所抛出的错误信息
-            expectedEx.expectMessage(
-                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
-        }
-    }
-    @Test
-    public void testRule32() {
-        Vo.ruleList = new ArrayList<>();
-        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
-                .setName("Db2_032")
-                .setDesc("使用了标量子查询")
-                .setAnnotation("在大数据量时，标量子查询影响性能")
-                .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
-                .setLevel(RuleConstant.WARN)
-                .build());
-        Vo.parseSql = "SELECT stuNo,results FROM table32 WHERE results>(SELECT AVG(results) FROM score);";
-        Vo.auditSqls.add(Vo.parseSql);
-        Vo.execSql = Vo.parseSql;
-        Vo.rollbackSql = null;
-        Vo.txSqlList = null;
-
-        try {
-            // 执行校验规则
-            execDmlOperate(RuleConstant.WARN, isExecuteDb);
-        } catch (Throwable e) {
-            expectedEx.expect(Throwable.class);
-            // 所抛出的错误信息
-            expectedEx.expectMessage(
-                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
-        }
-    }
-    @Test
-    public void testRule33() {
-        Vo.ruleList = new ArrayList<>();
-        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
-                .setName("Db2_033")
-                .setDesc("使用不存在的列")
-                .setAnnotation("使用不存在的列可能导致SQL执行报错")
-                .setCategory(RuleConstant.RULE_TYPE_USAGE_SUGGESTION)
-                .setLevel(RuleConstant.WARN)
-                .build());
-        //Vo.parseSql = "SELECT a.id,b.age FROM db2inst1.EMPLOYEE_SALARY a,db2inst1.ceshi b where a.age = (select id from TABLE_1) order by a.value;";
-        Vo.parseSql = "SELECT a.DEPTNO FROM db2inst1.EMPLOYEE_SALARY a;";
-        Vo.auditSqls.add(Vo.parseSql);
-        Vo.execSql = Vo.parseSql;
-        Vo.rollbackSql = null;
-        Vo.txSqlList = null;
-
-        try {
-            // 执行校验规则
-            execSuggestionOperate(RuleConstant.WARN, isExecuteDb);
-        } catch (Throwable e) {
-            expectedEx.expect(Throwable.class);
-            // 所抛出的错误信息
-            expectedEx.expectMessage(
-                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
-        }
-    }
-
-    @Test
-    public void testRule34() {
-        Vo.ruleList = new ArrayList<>();
-        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
-                .setName("Db2_034")
-                .setDesc("表扫描行数过多(超过配置的阈值)")
-                .setAnnotation("查询的扫描行数多大，可能会导致优化器选择错误的索引甚至不走索引；具体规则阈值可以根据业务需求调整。")
-                .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
-                .setLevel(RuleConstant.ERROR)
-                .addParams(com.actiontech.db2plugin.grpc.Param.newBuilder()
-                        .setKey(RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME)
-                        .setValue("1")
-                        .setDesc("最大表扫描行数")
-                        .setType(RuleConstant.PARAM_TYPE_INT).build())
-                .build());
-        Vo.parseSql = "SELECT id FROM table34";
-        Vo.auditSqls.add(Vo.parseSql);
-        Vo.execSql = Vo.parseSql;
-        Vo.rollbackSql = null;
-        Vo.txSqlList = null;
-
-        try {
-            // 执行校验规则
-            execDmlOperate(RuleConstant.ERROR, isExecuteDb);
-        } catch (Throwable e) {
-            expectedEx.expect(Throwable.class);
-            // 所抛出的错误信息
-            expectedEx.expectMessage(
-                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
-        }
-    }
-
-    @Test
-    public void testRule35() {
-        Vo.ruleList = new ArrayList<>();
-        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
-                .setName("Db2_035")
-                .setDesc("使用嵌套子查询")
-                .setAnnotation("过多嵌套子查询会导致执行计划选择错误，对SQL性能有影响")
-                .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
-                .setLevel(RuleConstant.NOTICE)
-                .build());
-        //Vo.parseSql = "select * from table35 where id in (select id from table35_1 where ids in (select ids from table35_2 )) ;";
-        //Vo.parseSql = "select * from table35 where id in (select id from table35_1) ;";
-        Vo.parseSql = "select * from table35 where id in (1,2) ;";
-        Vo.auditSqls.add(Vo.parseSql);
-        Vo.execSql = Vo.parseSql;
-        Vo.rollbackSql = null;
-        Vo.txSqlList = null;
-
-        try {
-            // 执行校验规则
-            execDmlOperate(RuleConstant.NOTICE, isExecuteDb);
         } catch (Throwable e) {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息

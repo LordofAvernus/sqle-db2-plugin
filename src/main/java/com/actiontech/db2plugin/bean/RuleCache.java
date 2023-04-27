@@ -6,6 +6,7 @@ import lombok.Data;
 
 import java.sql.Connection;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 规则缓存类
@@ -18,4 +19,5 @@ public class RuleCache {
     private DSN dsn;
     private Connection conn;
     private List<AbstractRuleHandler> rules;
+    private Map<String, List<ExplainRecord>> explainMap;
 }
