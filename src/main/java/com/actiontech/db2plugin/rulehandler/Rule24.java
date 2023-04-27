@@ -1,23 +1,18 @@
 package com.actiontech.db2plugin.rulehandler;
 
-import com.actiontech.db2plugin.bean.ExplainRecord;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
-import com.actiontech.db2plugin.util.Db2Util;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.ast.statement.SQLSelectStatement;
 import com.alibaba.druid.sql.dialect.db2.visitor.DB2SchemaStatVisitor;
-import com.alibaba.druid.sql.dialect.oracle.visitor.OracleSchemaStatVisitor;
 import com.alibaba.druid.stat.TableStat;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 
-import java.util.Collection;
 import java.util.List;
 
-import static com.actiontech.db2plugin.constants.RuleConstant.MERGE_JOIN_TABLES_WITHOUT_ANY_CONDITIONS;
 
 /**
  * 审核规则24
