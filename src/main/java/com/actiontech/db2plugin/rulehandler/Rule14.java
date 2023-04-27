@@ -52,7 +52,7 @@ public class Rule14 extends AbstractRuleHandler {
                 if (query instanceof SQLSelectQueryBlock) {
                     SQLSelectQueryBlock queryBlock = (SQLSelectQueryBlock) query;
                     SQLExpr where = queryBlock.getWhere();
-                    if (where != null) {
+                    if (where == null) {
                         response.setLevel(level);
                         response.setMessage(desc);
                         return response;
