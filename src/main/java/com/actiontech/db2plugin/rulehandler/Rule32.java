@@ -3,19 +3,21 @@ package com.actiontech.db2plugin.rulehandler;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.alibaba.druid.sql.SQLUtils;
+import com.alibaba.druid.sql.ast.SQLExpr;
 import com.alibaba.druid.sql.ast.SQLStatement;
+import com.alibaba.druid.sql.ast.statement.SQLSelectItem;
+import com.alibaba.druid.sql.ast.statement.SQLSelectQuery;
+import com.alibaba.druid.sql.ast.statement.SQLSelectQueryBlock;
 import com.alibaba.druid.sql.ast.statement.SQLSelectStatement;
-import com.alibaba.druid.sql.dialect.oracle.visitor.OracleSchemaStatVisitor;
-import com.alibaba.druid.stat.TableStat;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
-
-import java.util.Collection;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang.StringUtils;
 import java.util.List;
 
 /**
- * 审核规则1
+ * 审核规则32
  *
  * @author zhsy
  * @Date 2023-04-23
@@ -24,11 +26,11 @@ import java.util.List;
 @Slf4j
 @EqualsAndHashCode(callSuper = false)
 public class Rule32 extends AbstractRuleHandler {
-    String name = "Db2_001";
-    String desc = "禁止使用 select *";
-    String annotation = "当表结构变更时，使用*通配符选择所有列将导致查询行为会发生更改，与业务期望不符；同时select * 中的无用字段会带来不必要的磁盘I/O，以及网络开销，且无法覆盖索引进而回表，大幅度降低查询效率";
-    String category = RuleConstant.RULE_TYPE_DQL_CONVENTION;
-    String level = RuleConstant.ERROR;
+    String name = "Db2_032";
+    String desc = "使用了标量子查询";
+    String annotation = "在大数据量时，标量子查询影响性能";
+    String category = RuleConstant.RULE_TYPE_DML_CONVENTION;
+    String level = RuleConstant.WARN;
 
     @Override
     public void maintenanceParams() {
@@ -37,19 +39,34 @@ public class Rule32 extends AbstractRuleHandler {
     @Override
     public Response handle(String sql, List<String> sqlList) throws Throwable {
         Response response = new Response();
-        response.setMessage(desc);
         List<SQLStatement> list = SQLUtils.parseStatements(sql, RuleConstant.DB_TYPE);
         for (SQLStatement sqlStatement : list) {
             if (sqlStatement instanceof SQLSelectStatement) {
-                SQLSelectStatement sqlSelectStatement = (SQLSelectStatement) sqlStatement;
-                OracleSchemaStatVisitor visitor = new OracleSchemaStatVisitor();
-                sqlSelectStatement.accept(visitor);
-                Collection<TableStat.Column> columns = visitor.getColumns();
-                for (TableStat.Column column : columns) {
-                    if ("*".equals(column.getName())) {
-                        response.setLevel(level);
-                        response.setMessage(desc);
-                        return response;
+                SQLSelectStatement selectStatement = (SQLSelectStatement) sqlStatement;
+                SQLSelectQuery query = selectStatement.getSelect().getQuery();
+                if (query instanceof SQLSelectQueryBlock) {
+                    SQLSelectQueryBlock queryBlock = (SQLSelectQueryBlock) query;
+                    List<SQLSelectItem> selectList = queryBlock.getSelectList();
+                    SQLExpr where = queryBlock.getWhere();
+                    if (CollectionUtils.isNotEmpty(selectList)) {
+                        for (SQLSelectItem sqlSelectItem : selectList) {
+                            String item = sqlSelectItem.toString();
+                            if (item.contains(RuleConstant.SELECT)) {
+                                response.setLevel(level);
+                                response.setMessage(desc);
+                                return response;
+                            }
+                        }
+                    }
+                    if (where != null) {
+                        String wheres = where.toString();
+                        if (StringUtils.isNotEmpty(wheres)) {
+                            while (wheres.contains(RuleConstant.SELECT)) {
+                                response.setLevel(level);
+                                response.setMessage(desc);
+                                return response;
+                            }
+                        }
                     }
                 }
             }
