@@ -31,7 +31,7 @@ public class Rule20 extends AbstractRuleHandler {
     /**
      * 支持的SQL类型列表
      */
-    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DML,SqlTypeEnum.DML);
+    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DML);
 
     String name = "Db2_020";
     String desc = "多个条件OR查询";

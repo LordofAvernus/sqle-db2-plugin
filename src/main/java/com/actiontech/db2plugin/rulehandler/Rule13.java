@@ -28,7 +28,7 @@ public class Rule13 extends AbstractRuleHandler {
     /**
      * 支持的SQL类型列表
      */
-    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DML, SqlTypeEnum.DML);
+    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DML);
 
     String name = "Db2_013";
     String desc = "禁止where条件中出现1=1";
