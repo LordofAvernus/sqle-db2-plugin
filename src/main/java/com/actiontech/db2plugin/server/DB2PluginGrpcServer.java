@@ -10,7 +10,7 @@ import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.grpc.*;
 import com.actiontech.db2plugin.rulehandler.AbstractRuleHandler;
-import com.actiontech.db2plugin.util.Db2Util;
+import com.actiontech.db2plugin.util.DB2Util;
 import com.actiontech.db2plugin.util.OsTypeUtil;
 import com.actiontech.db2plugin.util.SqlParserUtil;
 import com.alibaba.druid.DbType;
@@ -61,7 +61,7 @@ import static io.grpc.health.v1.HealthCheckResponse.ServingStatus.SERVING;
  * @author zhsy @Date 2023-04-23
  */
 @Slf4j
-public class Db2PluginGrpcServer {
+public class DB2PluginGrpcServer {
     /***
      * 会话map，存储会话对应的数据库连接
      */
@@ -258,7 +258,7 @@ public class Db2PluginGrpcServer {
             InitResponse.Builder resp = InitResponse.newBuilder();
             com.actiontech.db2plugin.grpc.DSN dsn = request.getDsn();
 
-            if (!Db2Util.isEmpty(dsn)) {
+            if (!DB2Util.isEmpty(dsn)) {
                 PreparedStatement preparedStatement = null;
                 try {
                     DriverImpl.dsn.host = dsn.getHost();
@@ -266,7 +266,12 @@ public class Db2PluginGrpcServer {
                     DriverImpl.dsn.user = dsn.getUser();
                     DriverImpl.dsn.password = dsn.getPassword();
                     DriverImpl.dsn.databaseName = dsn.getDatabase();
-                    conn = Db2Util.newConn(dsn);
+                    conn = DB2Util.newConn(dsn);
+                    // 切换数据库
+                    if (StringUtils.isNotBlank(dsn.getDatabase())) {
+                        preparedStatement = conn.prepareStatement("SET CURRENT SCHEMA = " + dsn.getDatabase());
+                        preparedStatement.executeUpdate();
+                    }
                 } catch (Throwable e) {
                     responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
                 } finally {
@@ -384,7 +389,7 @@ public class Db2PluginGrpcServer {
                         node.setText(sqlStr);
                         node.setType(SqlParserUtil.classifySQL(sql));
                         // 自己实现参数值替换为?
-                        node.setFingerprint(SqlParserUtil.parameterizeOracleSql(node.getText()));
+                        node.setFingerprint(SqlParserUtil.parameterizeDb2Sql(node.getText()));
                         nodes.add(node.build());
                     }
                     resp.addAllNodes(nodes);
@@ -817,20 +822,15 @@ public class Db2PluginGrpcServer {
             String sessionId = request.getSession().getId();
             try (Connection connection = getConnection(sessionId);
                  Statement statement = connection.createStatement();
-                 ResultSet resultSet = statement.executeQuery("SELECT username FROM all_users WHERE username NOT IN("
-                         + "'AUD_SYS','ANONYMOUS','APEX_030200','APEX_040000', 'APEX_PUBLIC_USER',"
-                         + "'APPQOSSYS', 'BI USERS', 'CTXSYS', 'DBSNMP','DIP USERS', 'EXFSYS',"
-                         + "'FLOWS_FILES', 'HR USERS', 'IX USERS', 'MDDATA', 'MDSYS', 'MGMT_VIEW',"
-                         + "'OE USERS','OLAPSYS', 'ORACLE_OCM', 'ORDDATA', 'ORDPLUGINS', 'ORDSYS',"
-                         + "'OUTLN', 'OWBSYS', 'OWBSYS_AUDIT', 'PM USERS','SCOTT', 'SH USERS',"
-                         + "'SI_INFORMTN_SCHEMA', 'SPATIAL_CSW_ADMIN_USR', 'SPATIAL_WFS_ADMIN_USR', 'SYS',"
-                         + "'SYSMAN', 'SYSTEM', 'WMSYS', 'XDB', 'XS$NULL', 'DIP', 'OJVMSYS', 'LBACSYS')"
-                         + " ORDER BY username")) {
+                 ResultSet resultSet = statement.executeQuery("SELECT NAME FROM SYSIBM.SYSSCHEMATA " +
+                         "WHERE NAME NOT LIKE 'SYS%' AND NAME NOT LIKE 'SYSC%' " +
+                         "AND NAME NOT IN('NULLID','SQLJ')"
+                 )) {
                 Database.Builder database;
                 while (resultSet.next()) {
-                    String username = resultSet.getString("username");
+                    String schemaName = resultSet.getString("NAME");
                     database = Database.newBuilder();
-                    database.setName(username);
+                    database.setName(schemaName);
                     databases.add(database.build());
                 }
             } catch (Throwable e) {
@@ -1062,12 +1062,12 @@ public class Db2PluginGrpcServer {
                     responseObserver.onCompleted();
                     return;
                 }
-                Integer num = Db2Util.estimateSqlAffectRows(connection, sql);
+                Integer num = DB2Util.estimateSqlAffectRows(connection, sql);
                 response.setCount(num);
                 responseObserver.onNext(response.build());
                 responseObserver.onCompleted();
 
-            } catch (Db2Util.SqlNotSupportException e) {
+            } catch (DB2Util.SqlNotSupportException e) {
                 response.setErrMessage(e.getMessage());
                 responseObserver.onNext(response.build());
                 responseObserver.onCompleted();

@@ -4,7 +4,8 @@ import com.actiontech.db2plugin.bean.ExplainRecord;
 import com.actiontech.db2plugin.bean.FiledsType;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.grpc.DSN;
-import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
+import com.actiontech.db2plugin.grpc.Param;
+import com.actiontech.db2plugin.server.DB2PluginGrpcServer;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.ast.statement.*;
@@ -31,7 +32,7 @@ import java.util.stream.Collectors;
  * @Date 2023-03-01
  */
 @Slf4j
-public class Db2Util {
+public class DB2Util {
     public static Map<String, List<ExplainRecord>> explainPlans = new ConcurrentHashMap<>();
 
     public static List<FiledsType> getTableFieldsType(String tableName, Connection conn) throws SQLException {
@@ -166,20 +167,20 @@ public class Db2Util {
     public static List<ExplainRecord> getExplainRecords(String sessionId, String sql) throws SQLException {
         // 先从缓存获取同一sql的执行计划，没有在执行jdbc获取
         List<ExplainRecord> explainPlanRecords = null;
-        if (!Db2PluginGrpcServer.sessionMap.containsKey(sessionId)) {
+        if (!DB2PluginGrpcServer.sessionMap.containsKey(sessionId)) {
             throw new RuntimeException(String.format("当前sessionId=%s不存在", sessionId));
         }
-        Map explainMap = Db2PluginGrpcServer.sessionMap.get(sessionId).getExplainMap();
+        Map explainMap = DB2PluginGrpcServer.sessionMap.get(sessionId).getExplainMap();
         if (explainMap.containsKey(sql)) {
             explainPlanRecords = (List<ExplainRecord>) explainMap.get(sql);
         }
         if (explainPlanRecords == null) {
-            Connection conn = Db2PluginGrpcServer.sessionMap.get(sessionId).getConn();
+            Connection conn = DB2PluginGrpcServer.sessionMap.get(sessionId).getConn();
             explainPlanRecords = explainPlan(sql, conn);
         }
         if (CollectionUtils.isNotEmpty(explainPlanRecords)) {
             // 将查询执行计划结果值放入当前会话的缓存中
-            Db2PluginGrpcServer.sessionMap.get(sessionId).getExplainMap().put(sql, explainPlanRecords);
+            DB2PluginGrpcServer.sessionMap.get(sessionId).getExplainMap().put(sql, explainPlanRecords);
         }
         return explainPlanRecords;
     }
@@ -191,9 +192,24 @@ public class Db2Util {
 
         Connection conn;
         try {
+            // 这里的service name是数据库名
+            String serviceName = RuleConstant.SERVICE_NAME_DEFAULT_VALUE;
+            List<Param> additionalParamsList = dsn.getAdditionalParamsList();
+            if (CollectionUtils.isNotEmpty(additionalParamsList)) {
+                for (Param param : additionalParamsList) {
+                    if (RuleConstant.SERVICE_NAME.equals(param.getKey())) {
+                        if (StringUtils.isNotEmpty(param.getValue())) {
+                            serviceName = param.getValue();
+                        }
+                    }
+                }
+            }
+            if (StringUtils.isEmpty(serviceName)) {
+                throw new RuntimeException("service name is empty");
+            }
             Class.forName("com.ibm.db2.jcc.DB2Driver");
-            // example:jdbc:db2://localhost:50000/
-            String url = String.format("jdbc:db2://%s:%s/%s", dsn.getHost(), dsn.getPort(),dsn.getDatabase());
+            // example:jdbc:db2://localhost:50000/SAMPLE
+            String url = String.format("jdbc:db2://%s:%s/%s", dsn.getHost(), dsn.getPort(), serviceName);
             conn = DriverManager.getConnection(url, dsn.getUser(), dsn.getPassword());
         } catch (Throwable e) {
             log.error("create db2 connection failed:" + ExceptionUtils.getFullStackTrace(e));
