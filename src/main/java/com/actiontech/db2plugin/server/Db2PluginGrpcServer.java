@@ -7,6 +7,7 @@ import com.actiontech.db2plugin.bean.RuleCache;
 import com.actiontech.db2plugin.bean.SqlParserResult;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
+import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.grpc.*;
 import com.actiontech.db2plugin.rulehandler.AbstractRuleHandler;
 import com.actiontech.db2plugin.util.Db2Util;
@@ -434,7 +435,8 @@ public class Db2PluginGrpcServer {
                     auditResults = AuditResults.newBuilder();
                     // 解析sql获取sql的解析类型及sql类型，不能解析的提示：不支持的SQL
                     SqlParserResult sqlParserResult = SqlParserUtil.parserSqlResult(sql, null);
-                    if (sqlParserResult == null || sqlParserResult.getParserTypeEnum() == ParserTypeEnum.UNKNOWN) {
+                    if (sqlParserResult == null || sqlParserResult.getParserTypeEnum() == ParserTypeEnum.UNKNOWN
+                            || sqlParserResult.getSqlTypeEnum() == SqlTypeEnum.UNKNOWN) {
                         builder = AuditResult.newBuilder();
                         auditResult = builder.setLevel(RuleConstant.WARN)
                                 .setMessage(RuleConstant.NOT_SUPPORT_SQL).build();

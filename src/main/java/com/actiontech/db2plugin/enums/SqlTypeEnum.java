@@ -9,8 +9,7 @@ package com.actiontech.db2plugin.enums;
 public enum SqlTypeEnum {
     DDL(1, "ddl"),
     DML(2, "dml"),
-    DQL(3, "dql"),
-    DCL(4, "dcl"),
+    DCL(3, "dcl"),
     UNKNOWN(5, "未知类型");
 
     private final int code;
