@@ -34,7 +34,7 @@ public class Rule3 extends AbstractRuleHandler {
     /**
      * 支持的SQL类型列表
      */
-    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DDL,SqlTypeEnum.DML,SqlTypeEnum.DQL,SqlTypeEnum.DCL);
+    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DDL,SqlTypeEnum.DML,SqlTypeEnum.DCL);
 
     String name = "Db2_003";
     String desc = "避免使用having子句";

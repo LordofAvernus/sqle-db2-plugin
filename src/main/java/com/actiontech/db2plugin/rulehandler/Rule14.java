@@ -29,7 +29,7 @@ public class Rule14 extends AbstractRuleHandler {
     /**
      * 支持的SQL类型列表
      */
-    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DML,SqlTypeEnum.DQL);
+    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DML,SqlTypeEnum.DML);
     String name = "Db2_014";
     String desc = "执行计划中存在全表扫描";
     String annotation = "全表扫描通常需要遍历大量数据，因此它可能导致查询性能变得非常低。";

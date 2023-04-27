@@ -18,10 +18,9 @@ import java.util.stream.Stream;
  */
 public class CommonUtil {
     /***
-     * 是否Oracle关键字
-     * 参考网址：https://docs.oracle.com/en/database/oracle/oracle-database/12.2/sqlrf/Oracle-SQL-Reserved-Words.html#GUID-55C49D1E-BE08-4C50-A9DD-8593EB925612
+     * 是否Db2关键字
      */
-    public static Boolean isOracleKeywords(String s) {
+    public static Boolean isDb2Keywords(String s) {
         Map<String, String> oracleKeywords = Stream.of(new String[][]{
                 {"ACCESS", ""}, {"ADD", ""}, {"ALL", ""}, {"ALTER", ""}, {"AND", ""}, {"ANY", ""}, {"AS", ""},
                 {"ASC", ""}, {"AUDIT", ""}, {"BETWEEN", ""}, {"BY", ""}, {"CHAR", ""}, {"CHECK", ""}, {"CLUSTER", ""},

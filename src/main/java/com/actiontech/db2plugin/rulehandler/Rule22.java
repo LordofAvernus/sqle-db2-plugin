@@ -31,7 +31,7 @@ public class Rule22 extends AbstractRuleHandler {
     /**
      * 支持的SQL类型列表
      */
-    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DML,SqlTypeEnum.DQL);
+    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DML,SqlTypeEnum.DML);
 
     String name = "Db2_022";
     String desc = "使用了反向查询";

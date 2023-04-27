@@ -32,7 +32,7 @@ public class Rule21 extends AbstractRuleHandler {
     /**
      * 支持的SQL类型列表
      */
-    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DML,SqlTypeEnum.DQL);
+    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DML);
 
     String name = "Db2_021";
     String desc = "不建议在查询列上使用表达式";

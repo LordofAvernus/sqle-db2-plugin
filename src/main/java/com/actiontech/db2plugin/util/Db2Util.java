@@ -4,7 +4,7 @@ import com.actiontech.db2plugin.bean.ExplainRecord;
 import com.actiontech.db2plugin.bean.FiledsType;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.grpc.DSN;
-import com.actiontech.db2plugin.grpc.Param;
+import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.ast.statement.*;
@@ -34,12 +34,12 @@ import java.util.stream.Collectors;
 public class Db2Util {
     public static Map<String, List<ExplainRecord>> explainPlans = new ConcurrentHashMap<>();
 
-    public static List<FiledsType> getTableFieldsType(String TableName, Connection conn) throws SQLException {
-        String querySQL = String.format("select COLUMN_NAME,DATA_TYPE,DATA_LENGTH,DATA_SCALE from user_tab_columns where TABLE_NAME = '%s'", TableName);
+    public static List<FiledsType> getTableFieldsType(String tableName, Connection conn) throws SQLException {
+        String querysql = String.format("select COLUMN_NAME,DATA_TYPE,DATA_LENGTH,DATA_SCALE from user_tab_columns where TABLE_NAME = '%s'", tableName);
         Statement statement = conn.createStatement();
         ResultSet resultSet;
         List<FiledsType> resultList = new ArrayList<>();
-        resultSet = statement.executeQuery(querySQL);
+        resultSet = statement.executeQuery(querysql);
         while (resultSet.next()) {
             FiledsType ft = new FiledsType();
             ft.columnName = resultSet.getString("COLUMN_NAME");
@@ -120,9 +120,6 @@ public class Db2Util {
 
     public static List<ExplainRecord> explainPlan(String rawSql, Connection conn) throws SQLException {
         CommonUtil util = new CommonUtil();
-        if (explainPlans.get(rawSql) != null) {
-            return explainPlans.get(rawSql);
-        }
         Statement statement = null;
         ResultSet resultSet = null;
         List<ExplainRecord> resultList = new ArrayList<>();
@@ -159,6 +156,34 @@ public class Db2Util {
         return resultList;
     }
 
+    /***
+     * 获取当前sessionId中的sql执行计划结果缓存
+     * @param sessionId 会话id
+     * @param sql 当前sql
+     * @return 执行计划列表
+     * @throws SQLException
+     */
+    public static List<ExplainRecord> getExplainRecords(String sessionId, String sql) throws SQLException {
+        // 先从缓存获取同一sql的执行计划，没有在执行jdbc获取
+        List<ExplainRecord> explainPlanRecords = null;
+        if (!Db2PluginGrpcServer.sessionMap.containsKey(sessionId)) {
+            throw new RuntimeException(String.format("当前sessionId=%s不存在", sessionId));
+        }
+        Map explainMap = Db2PluginGrpcServer.sessionMap.get(sessionId).getExplainMap();
+        if (explainMap.containsKey(sql)) {
+            explainPlanRecords = (List<ExplainRecord>) explainMap.get(sql);
+        }
+        if (explainPlanRecords == null) {
+            Connection conn = Db2PluginGrpcServer.sessionMap.get(sessionId).getConn();
+            explainPlanRecords = explainPlan(sql, conn);
+        }
+        if (CollectionUtils.isNotEmpty(explainPlanRecords)) {
+            // 将查询执行计划结果值放入当前会话的缓存中
+            Db2PluginGrpcServer.sessionMap.get(sessionId).getExplainMap().put(sql, explainPlanRecords);
+        }
+        return explainPlanRecords;
+    }
+
     public static Connection newConn(DSN dsn) throws Throwable {
         if (dsn == null) {
             throw new Throwable("dsn is null");
@@ -193,7 +218,7 @@ public class Db2Util {
         return Boolean.FALSE;
     }
 
-    public static Integer estimateSQLAffectRows(Connection conn, String sql) throws SQLException {
+    public static Integer estimateSqlAffectRows(Connection conn, String sql) throws SQLException {
         SQLStatement statement = SQLUtils.parseSingleStatement(sql, RuleConstant.DB_TYPE);
         // insert 语句不需要连库，基于插入的数据量判断影响行数.
         if (statement instanceof SQLInsertStatement) {
@@ -219,7 +244,7 @@ public class Db2Util {
             return estimateSelectStmtAffectRows(conn, selectStmt);
 
         } else {
-            throw new SQLNotSupportException("not support stmt");
+            throw new SqlNotSupportException("not support stmt");
         }
     }
 
@@ -240,7 +265,7 @@ public class Db2Util {
         if (checkSqlIsSelectCountStmt(s.toString())) {
             return getCount(conn, s.toString());
         }
-        throw new SQLNotSupportException("unknown update stmt");
+        throw new SqlNotSupportException("unknown update stmt");
     }
 
     public static Integer estimateDeleteStmtAffectRows(Connection conn, SQLDeleteStatement stmt) throws SQLException {
@@ -255,7 +280,7 @@ public class Db2Util {
         if (checkSqlIsSelectCountStmt(s.toString())) {
             return getCount(conn, s.toString());
         }
-        throw new SQLNotSupportException("unknown delete stmt");
+        throw new SqlNotSupportException("unknown delete stmt");
     }
 
     public static Integer estimateSelectStmtAffectRows(Connection conn, SQLSelect stmt) throws SQLException {
@@ -274,16 +299,16 @@ public class Db2Util {
         SQLSelectQuery query = stmt.getQuery();
 
         if (stmt.getWithSubQuery() != null) {
-            throw new SQLNotSupportException("not support select stmt with clause");
+            throw new SqlNotSupportException("not support select stmt with clause");
         }
         if (query instanceof SQLUnionQuery) {
-            throw new SQLNotSupportException("not support union select");
+            throw new SqlNotSupportException("not support union select");
         }
 
         if (query instanceof OracleSelectQueryBlock) {
             OracleSelectQueryBlock oq = (OracleSelectQueryBlock) query;
             if (oq.getModelClause() != null) {
-                throw new SQLNotSupportException("not support select model clause");
+                throw new SqlNotSupportException("not support select model clause");
             }
         }
 
@@ -291,7 +316,7 @@ public class Db2Util {
         if (qb != null) {
             // Oracle 不支持 SELECT ... INTO 语法，解析器能解析, 过滤不必要的执行.
             if (qb.getInto() != null) {
-                throw new SQLNotSupportException("not support select into");
+                throw new SqlNotSupportException("not support select into");
             }
             if (qb.isDistinct() || qb.getGroupBy() != null) {
                 q.setFrom(qb, "");
@@ -305,7 +330,7 @@ public class Db2Util {
         if (checkSqlIsSelectCountStmt(s.toString())) {
             return getCount(conn, s.toString());
         }
-        throw new SQLNotSupportException("unknown select stmt");
+        throw new SqlNotSupportException("unknown select stmt");
     }
 
     private static Boolean checkSqlIsSelectCountStmt(String sql) {
@@ -316,7 +341,7 @@ public class Db2Util {
             SQLSelectQueryBlock query = selectStmt.getQueryBlock();
             List<SQLSelectItem> items = query.getSelectList();
             String c = items.get(0).toString();
-            if (items.size() == 1 && c.equals("count(*)") && query.getInto() == null) {
+            if (items.size() == 1 && "count(*)".equals(c) && query.getInto() == null) {
                 return true;
             }
         }
@@ -345,8 +370,8 @@ public class Db2Util {
         return count;
     }
 
-    public static class SQLNotSupportException extends RuntimeException {
-        public SQLNotSupportException(String s) {
+    public static class SqlNotSupportException extends RuntimeException {
+        public SqlNotSupportException(String s) {
             super(s);
         }
     }

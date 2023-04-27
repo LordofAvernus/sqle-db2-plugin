@@ -317,6 +317,7 @@ public class Db2PluginGrpcServer {
                 ruleCache.setDsn(dsn);
                 ruleCache.setConn(conn);
                 ruleCache.setRules(rules);
+                ruleCache.setExplainMap(new ConcurrentHashMap<>());
                 if (sessionMap.containsKey(sessionId)) {
                     throw new RuntimeException("sessionId already exists");
                 }
@@ -1058,12 +1059,12 @@ public class Db2PluginGrpcServer {
                     responseObserver.onCompleted();
                     return;
                 }
-                Integer num = Db2Util.estimateSQLAffectRows(connection, sql);
+                Integer num = Db2Util.estimateSqlAffectRows(connection, sql);
                 response.setCount(num);
                 responseObserver.onNext(response.build());
                 responseObserver.onCompleted();
 
-            } catch (Db2Util.SQLNotSupportException e) {
+            } catch (Db2Util.SqlNotSupportException e) {
                 response.setErrMessage(e.getMessage());
                 responseObserver.onNext(response.build());
                 responseObserver.onCompleted();
