@@ -21,7 +21,7 @@ public class CommonUtil {
      * 是否Db2关键字
      */
     public static Boolean isDb2Keywords(String s) {
-        Map<String, String> oracleKeywords = Stream.of(new String[][]{
+        Map<String, String> db2Keywords = Stream.of(new String[][]{
                 {"ADD", ""},{"AFTER", ""},{"ALL", ""},{"ALLOCATE", ""},{"ALTER", ""},{"AND", ""},{"ANY", ""},{"ARE", ""},
                 {"ARRAY", ""},{"AS", ""},{"ASC", ""},{"ASENSITIVE", ""},{"ASUTIME", ""},{"AT", ""},{"ATOMIC", ""},
                 {"AUTHORIZATION", ""},{"AVG", ""},{"BEFORE", ""},{"BEGIN", ""},{"BETWEEN", ""},{"BIGINT", ""},{"BINARY", ""},
@@ -81,7 +81,7 @@ public class CommonUtil {
 
         }).collect(Collectors.collectingAndThen(Collectors.toMap(data -> data[0], data -> data[1]),
                 Collections::<String, String>unmodifiableMap));
-        return oracleKeywords.get(s.toUpperCase().replace("\"", "")) != null;
+        return db2Keywords.get(s.toUpperCase().replace("\"", "")) != null;
     }
 
     public static Boolean hasPrefixNotCaseSensitive(String s, String prefix) {
