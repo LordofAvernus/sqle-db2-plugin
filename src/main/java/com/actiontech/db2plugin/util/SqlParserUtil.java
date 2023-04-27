@@ -281,6 +281,7 @@ public class SqlParserUtil {
      * DB2值替换为?的visitor
      */
     @Data
+    @EqualsAndHashCode(callSuper = false)
     static class Db2SqlVisitor extends DB2ParserBaseVisitor<String> {
         /***
          * 返回参数处理后的sql

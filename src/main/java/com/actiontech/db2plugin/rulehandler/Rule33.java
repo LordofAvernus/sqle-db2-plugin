@@ -6,7 +6,7 @@ import com.actiontech.db2plugin.grpc.ColumnsInfo;
 import com.actiontech.db2plugin.grpc.TabularData;
 import com.actiontech.db2plugin.grpc.TabularDataHead;
 import com.actiontech.db2plugin.grpc.TabularDataRows;
-import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
+import com.actiontech.db2plugin.server.DB2PluginGrpcServer;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLName;
 import com.alibaba.druid.sql.ast.SQLStatement;
