@@ -1,7 +1,11 @@
 package com.actiontech.db2plugin.rulehandler;
 
+import com.actiontech.db2plugin.bean.Param;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
+import com.actiontech.db2plugin.enums.SqlTypeEnum;
+import com.actiontech.db2plugin.util.CommonUtil;
+import com.actiontech.db2plugin.util.Db2Util;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.ast.statement.SQLSelectStatement;
@@ -11,11 +15,14 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 
+import java.sql.PreparedStatement;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 
 /**
- * 审核规则1
+ * 审核规则34
  *
  * @author zhsy
  * @Date 2023-04-23
@@ -24,35 +31,32 @@ import java.util.List;
 @Slf4j
 @EqualsAndHashCode(callSuper = false)
 public class Rule34 extends AbstractRuleHandler {
-    String name = "Db2_001";
-    String desc = "禁止使用 select *";
-    String annotation = "当表结构变更时，使用*通配符选择所有列将导致查询行为会发生更改，与业务期望不符；同时select * 中的无用字段会带来不必要的磁盘I/O，以及网络开销，且无法覆盖索引进而回表，大幅度降低查询效率";
-    String category = RuleConstant.RULE_TYPE_DQL_CONVENTION;
+
+    String name = "Db2_034";
+    String desc = "表扫描行数过多(超过配置的阈值)";
+    String annotation = "查询的扫描行数多大，可能会导致优化器选择错误的索引甚至不走索引；具体规则阈值可以根据业务需求调整。";
+    String category = RuleConstant.RULE_TYPE_DML_CONVENTION;
     String level = RuleConstant.ERROR;
 
     @Override
     public void maintenanceParams() {
+        params = new ArrayList<>();
+        Param param = new Param();
+        param.setKey(RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME);
+        param.setValue("10000");
+        param.setDesc("最大表扫描行数");
+        param.setType(RuleConstant.PARAM_TYPE_INT);
+        params.add(param);
     }
 
     @Override
     public Response handle(String sql, List<String> sqlList) throws Throwable {
         Response response = new Response();
-        response.setMessage(desc);
-        List<SQLStatement> list = SQLUtils.parseStatements(sql, RuleConstant.DB_TYPE);
-        for (SQLStatement sqlStatement : list) {
-            if (sqlStatement instanceof SQLSelectStatement) {
-                SQLSelectStatement sqlSelectStatement = (SQLSelectStatement) sqlStatement;
-                OracleSchemaStatVisitor visitor = new OracleSchemaStatVisitor();
-                sqlSelectStatement.accept(visitor);
-                Collection<TableStat.Column> columns = visitor.getColumns();
-                for (TableStat.Column column : columns) {
-                    if ("*".equals(column.getName())) {
-                        response.setLevel(level);
-                        response.setMessage(desc);
-                        return response;
-                    }
-                }
-            }
+        int maxValue = CommonUtil.getRuleValue(params, RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME, 10000);
+        Integer integer = Db2Util.estimateSQLAffectRows(connection, sql);
+        int affectedRows = integer.intValue();
+        if (affectedRows > maxValue) {
+            return new Response(level, desc);
         }
         return response;
     }
