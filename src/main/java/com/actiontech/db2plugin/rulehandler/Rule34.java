@@ -5,6 +5,7 @@ import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.util.CommonUtil;
+
 import com.actiontech.db2plugin.util.Db2Util;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
@@ -53,7 +54,7 @@ public class Rule34 extends AbstractRuleHandler {
     public Response handle(String sql, List<String> sqlList) throws Throwable {
         Response response = new Response();
         int maxValue = CommonUtil.getRuleValue(params, RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME, 10000);
-        Integer integer = Db2Util.estimateSQLAffectRows(connection, sql);
+        Integer integer = Db2Util.estimateSqlAffectRows(connection, sql);
         int affectedRows = integer.intValue();
         if (affectedRows > maxValue) {
             return new Response(level, desc);
