@@ -2,11 +2,6 @@ package com.actiontech.db2plugin.rulehandler;
 
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
-import com.actiontech.db2plugin.grpc.ColumnsInfo;
-import com.actiontech.db2plugin.grpc.TabularData;
-import com.actiontech.db2plugin.grpc.TabularDataHead;
-import com.actiontech.db2plugin.grpc.TabularDataRows;
-import com.actiontech.db2plugin.server.DB2PluginGrpcServer;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLName;
 import com.alibaba.druid.sql.ast.SQLStatement;

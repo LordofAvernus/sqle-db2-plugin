@@ -56,6 +56,7 @@ public class Rule2 extends AbstractRuleHandler {
                 if (conditions.isEmpty()) {
                     response.setLevel(level);
                     response.setMessage(desc);
+                    return response;
                 }
             }
             if (sqlStatement instanceof SQLUpdateStatement) {
@@ -65,6 +66,7 @@ public class Rule2 extends AbstractRuleHandler {
                 if (conditions.isEmpty()) {
                     response.setLevel(level);
                     response.setMessage(desc);
+                    return response;
                 }
             }
         }
