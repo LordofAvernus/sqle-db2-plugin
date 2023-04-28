@@ -3,13 +3,18 @@ package com.actiontech.db2plugin.rulehandler;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.alibaba.druid.sql.SQLUtils;
+import com.alibaba.druid.sql.ast.SQLExpr;
 import com.alibaba.druid.sql.ast.SQLStatement;
-import com.alibaba.druid.sql.ast.statement.SQLSelectStatement;
+import com.alibaba.druid.sql.ast.expr.SQLQueryExpr;
+import com.alibaba.druid.sql.ast.statement.*;
+import com.alibaba.druid.sql.dialect.db2.ast.stmt.DB2SelectQueryBlock;
 import com.alibaba.druid.sql.dialect.db2.visitor.DB2SchemaStatVisitor;
 import com.alibaba.druid.stat.TableStat;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang.StringUtils;
 
 import java.util.List;
 
@@ -41,17 +46,96 @@ public class Rule26 extends AbstractRuleHandler {
         for (SQLStatement sqlStatement : list) {
             if (sqlStatement instanceof SQLSelectStatement) {
                 SQLSelectStatement sqlSelectStatement = (SQLSelectStatement) sqlStatement;
-                DB2SchemaStatVisitor visitor = new DB2SchemaStatVisitor();
-                sqlSelectStatement.accept(visitor);
-                List<TableStat.Condition> conditions = visitor.getConditions();
-                conditions.stream().forEach(x -> {
-                    if (RuleConstant.NOT_EQUAL.equals(x.getOperator().toString()) || RuleConstant.NOT.equals(x.getOperator().toString()) || RuleConstant.NOT_IN.equals(x.getOperator().toString()) || RuleConstant.NOT_LIKE.equals(x.getOperator().toString())) {
+                SQLSelectQuery query = sqlSelectStatement.getSelect().getQuery();
+                if (query instanceof SQLSelectQueryBlock) {
+                    SQLSelectQueryBlock queryBlock = (SQLSelectQueryBlock) query;
+                    SQLExpr where = queryBlock.getWhere();
+                    if (where == null) {
+                        continue;
+                    }
+                    Boolean isSqlExpr = sqlExprWhere(where);
+                    if (isSqlExpr) {
                         response.setLevel(level);
                         response.setMessage(desc);
+                        return response;
                     }
-                });
+                }
+            }
+            if (sqlStatement instanceof SQLInsertStatement) {
+                SQLInsertStatement sqlInsertStatement = (SQLInsertStatement) sqlStatement;
+                if (sqlInsertStatement.getQuery() == null || sqlInsertStatement.getQuery().getQuery() == null) {
+                    continue;
+                }
+                SQLSelectQuery query = sqlInsertStatement.getQuery().getQuery();
+                if (query instanceof DB2SelectQueryBlock) {
+                    DB2SelectQueryBlock queryBlock = (DB2SelectQueryBlock) query;
+                    SQLExpr where = queryBlock.getWhere();
+                    if (where == null) {
+                        continue;
+                    }
+                    Boolean isSqlExpr = sqlExprWhere(where);
+                    if (isSqlExpr) {
+                        response.setLevel(level);
+                        response.setMessage(desc);
+                        return response;
+                    }
+                }
+            }
+            if (sqlStatement instanceof SQLUpdateStatement) {
+                SQLUpdateStatement sqlUpdateStatement = (SQLUpdateStatement) sqlStatement;
+                List<SQLUpdateSetItem> items = sqlUpdateStatement.getItems();
+                if (CollectionUtils.isEmpty(items)) {
+                    continue;
+                }
+                for (SQLUpdateSetItem updateSetItem : items) {
+                    SQLExpr value = updateSetItem.getValue();
+                    if (value == null) {
+                        continue;
+                    }
+                    if (value instanceof SQLQueryExpr) {
+                        SQLQueryExpr queryExpr = (SQLQueryExpr) value;
+                        SQLSelectQuery query = queryExpr.getSubQuery().getQuery();
+                        if (query instanceof SQLSelectQueryBlock) {
+                            SQLSelectQueryBlock queryBlock = (SQLSelectQueryBlock) query;
+                            SQLExpr where = queryBlock.getWhere();
+                            if (where == null) {
+                                continue;
+                            }
+                            Boolean isSqlExpr = sqlExprWhere(where);
+                            if (isSqlExpr) {
+                                response.setLevel(level);
+                                response.setMessage(desc);
+                                return response;
+                            }
+                        }
+                    }
+                }
+            }
+            if (sqlStatement instanceof SQLDeleteStatement) {
+                SQLDeleteStatement sqlDeleteStatement = (SQLDeleteStatement) sqlStatement;
+                SQLExpr where = sqlDeleteStatement.getWhere();
+                if (where == null) {
+                    continue;
+                }
+                Boolean isSqlExpr = sqlExprWhere(where);
+                if (isSqlExpr) {
+                    response.setLevel(level);
+                    response.setMessage(desc);
+                    return response;
+                }
             }
         }
         return response;
     }
+
+    private Boolean sqlExprWhere(SQLExpr where) {
+        String wheres = where.toString();
+        if (StringUtils.isNotEmpty(wheres)) {
+            while (wheres.contains(RuleConstant.NOT_EQUAL) || wheres.contains(RuleConstant.NOT) || wheres.contains(RuleConstant.NOT_IN) || wheres.contains(RuleConstant.NOT_LIKE)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
 }

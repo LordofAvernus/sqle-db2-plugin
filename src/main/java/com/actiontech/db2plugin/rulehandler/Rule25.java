@@ -3,9 +3,11 @@ package com.actiontech.db2plugin.rulehandler;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.alibaba.druid.sql.SQLUtils;
+import com.alibaba.druid.sql.ast.SQLExpr;
 import com.alibaba.druid.sql.ast.SQLStatement;
-import com.alibaba.druid.sql.ast.statement.SQLSelectStatement;
-import com.alibaba.druid.sql.ast.statement.SQLUnionQuery;
+import com.alibaba.druid.sql.ast.expr.SQLInSubQueryExpr;
+import com.alibaba.druid.sql.ast.statement.*;
+import com.alibaba.druid.sql.dialect.db2.ast.stmt.DB2SelectQueryBlock;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
@@ -53,7 +55,62 @@ public class Rule25 extends AbstractRuleHandler {
                     }
                 }
             }
+            if (sqlStatement instanceof SQLInsertStatement) {
+                SQLInsertStatement sqlInsertStatement = (SQLInsertStatement) sqlStatement;
+                if (sqlInsertStatement.getQuery() != null || sqlInsertStatement.getQuery().getQuery() != null) {
+                    SQLSelectQuery query = sqlInsertStatement.getQuery().getQuery();
+                    DB2SelectQueryBlock queryBlock = (DB2SelectQueryBlock) query;
+                    SQLExpr where = queryBlock.getWhere();
+                    if (where != null) {
+                        Boolean isSqlExpr = splitStringCount(where);
+                        if (isSqlExpr) {
+                            response.setLevel(level);
+                            response.setMessage(desc);
+                            return response;
+                        }
+
+                    }
+                }
+            }
+            if (sqlStatement instanceof SQLUpdateStatement) {
+                SQLUpdateStatement sqlUpdateStatement = (SQLUpdateStatement) sqlStatement;
+                SQLExpr where = sqlUpdateStatement.getWhere();
+                if (where != null) {
+                    Boolean isSqlExpr = splitStringCount(where);
+                    if (isSqlExpr) {
+                        response.setLevel(level);
+                        response.setMessage(desc);
+                        return response;
+                    }
+                }
+            }
+            if (sqlStatement instanceof SQLDeleteStatement) {
+                SQLDeleteStatement sqlDeleteStatement = (SQLDeleteStatement) sqlStatement;
+                SQLExpr where = sqlDeleteStatement.getWhere();
+                if (where != null) {
+                    Boolean isSqlExpr = splitStringCount(where);
+                    if (isSqlExpr) {
+                        response.setLevel(level);
+                        response.setMessage(desc);
+                        return response;
+                    }
+                }
+            }
         }
         return response;
     }
+
+    private Boolean splitStringCount(SQLExpr where) {
+        String wheres = where.toString().replaceAll("UNION ALL", " ");
+        String replace = wheres.toString().replaceAll("[\n\t]", " ");
+        String[] split = replace.split(" ");
+        int count = 0;
+        for (int i = 0; i < split.length; i++) {
+            if (split[i].toLowerCase().equals(RuleConstant.UNION)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
 }

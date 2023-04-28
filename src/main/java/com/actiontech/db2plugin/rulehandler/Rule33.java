@@ -2,21 +2,13 @@ package com.actiontech.db2plugin.rulehandler;
 
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
-import com.actiontech.db2plugin.grpc.ColumnsInfo;
-import com.actiontech.db2plugin.grpc.TabularData;
-import com.actiontech.db2plugin.grpc.TabularDataHead;
-import com.actiontech.db2plugin.grpc.TabularDataRows;
-import com.actiontech.db2plugin.server.DB2PluginGrpcServer;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLName;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.ast.expr.SQLIdentifierExpr;
 import com.alibaba.druid.sql.ast.expr.SQLPropertyExpr;
-import com.alibaba.druid.sql.ast.statement.SQLExprTableSource;
-import com.alibaba.druid.sql.ast.statement.SQLSelectQuery;
 import com.alibaba.druid.sql.ast.statement.SQLSelectStatement;
 import com.alibaba.druid.sql.dialect.db2.visitor.DB2SchemaStatVisitor;
-import com.alibaba.druid.sql.dialect.oracle.visitor.OracleSchemaStatVisitor;
 import com.alibaba.druid.stat.TableStat;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -56,32 +48,31 @@ public class Rule33 extends AbstractRuleHandler {
         Response response = new Response();
         List<SQLStatement> list = SQLUtils.parseStatements(sql, RuleConstant.DB_TYPE);
         for (SQLStatement sqlStatement : list) {
-            if (sqlStatement instanceof SQLSelectStatement) {
-                SQLSelectStatement sqlSelectStatement = (SQLSelectStatement) sqlStatement;
-                DB2SchemaStatVisitor visitor = new DB2SchemaStatVisitor();
-                sqlSelectStatement.accept(visitor);
-                List<SQLName> sqlNames = visitor.getOriginalTables();
-                Collection<TableStat.Column> columns = visitor.getColumns();
-                List<String> columnList = new ArrayList<>();
-                sqlNames.stream().forEach(x -> {
-                    if (x instanceof SQLPropertyExpr) {
-                        SQLPropertyExpr expr = (SQLPropertyExpr) x;
-                        List<String> infoList = getColumnInfo(connection, expr.getOwnerName().toUpperCase(), expr.getName().toUpperCase());
-                        columnList.addAll(infoList);
-                    }
-                    if (x instanceof SQLIdentifierExpr) {
-                        SQLIdentifierExpr expr = (SQLIdentifierExpr) x;
-                        List<String> infoList = getColumnInfo(connection, "", expr.getName().toUpperCase());
-                        columnList.addAll(infoList);
-                    }
-                });
-                columns.stream().forEach(x -> {
+            DB2SchemaStatVisitor visitor = new DB2SchemaStatVisitor();
+            sqlStatement.accept(visitor);
+            List<SQLName> sqlNames = visitor.getOriginalTables();
+            Collection<TableStat.Column> columns = visitor.getColumns();
+            List<String> columnList = new ArrayList<>();
+            sqlNames.stream().forEach(x -> {
+                if (x instanceof SQLPropertyExpr) {
+                    SQLPropertyExpr expr = (SQLPropertyExpr) x;
+                    List<String> infoList = getColumnInfo(connection, expr.getOwnerName().toUpperCase(), expr.getName().toUpperCase());
+                    columnList.addAll(infoList);
+                }
+                if (x instanceof SQLIdentifierExpr) {
+                    SQLIdentifierExpr expr = (SQLIdentifierExpr) x;
+                    List<String> infoList = getColumnInfo(connection, "", expr.getName().toUpperCase());
+                    columnList.addAll(infoList);
+                }
+            });
+            columns.stream().forEach(x -> {
+                if (!RuleConstant.ASTERISK.equals(x.getName())){
                     if (!columnList.contains(x.toString().toUpperCase())) {
                         response.setLevel(level);
                         response.setMessage(desc);
                     }
-                });
-            }
+                }
+            });
         }
         return response;
     }
