@@ -193,7 +193,7 @@ public class DB2Util {
         Connection conn;
         try {
             // 这里的service name是数据库名
-            String serviceName = RuleConstant.SERVICE_NAME_DEFAULT_VALUE;
+            String serviceName = "";
             List<Param> additionalParamsList = dsn.getAdditionalParamsList();
             if (CollectionUtils.isNotEmpty(additionalParamsList)) {
                 for (Param param : additionalParamsList) {

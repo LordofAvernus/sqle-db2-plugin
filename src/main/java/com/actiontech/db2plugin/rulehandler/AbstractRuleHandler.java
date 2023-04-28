@@ -64,6 +64,10 @@ public abstract class AbstractRuleHandler {
      * 支持的SQL类型列表
      */
     public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DML);
+    /**
+     * 当前规则的sessionId
+     */
+    public String sessionId;
 
     /***
      * 添加所有规则

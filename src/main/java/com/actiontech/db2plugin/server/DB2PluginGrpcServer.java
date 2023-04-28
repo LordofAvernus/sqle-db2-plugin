@@ -458,6 +458,7 @@ public class DB2PluginGrpcServer {
                     for (AbstractRuleHandler rule : rules) {
                         log.info(String.format("Audit规则：[%s][%s]开始;", rule.getName(), rule.getDesc()));
                         rule.setConnection(connection);
+                        rule.setSessionId(sessionId);
                         builder = AuditResult.newBuilder();
                         if (rule.isNeedConnectDb && connection == null) {
                             continue;
