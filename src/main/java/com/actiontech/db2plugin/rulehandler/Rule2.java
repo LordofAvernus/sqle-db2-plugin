@@ -17,7 +17,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * 审核规则1
+ * 审核规则2
  *
  * @author zhsy
  * @Date 2023-04-23
@@ -56,6 +56,7 @@ public class Rule2 extends AbstractRuleHandler {
                 if (conditions.isEmpty()) {
                     response.setLevel(level);
                     response.setMessage(desc);
+                    return response;
                 }
             }
             if (sqlStatement instanceof SQLUpdateStatement) {
@@ -65,6 +66,7 @@ public class Rule2 extends AbstractRuleHandler {
                 if (conditions.isEmpty()) {
                     response.setLevel(level);
                     response.setMessage(desc);
+                    return response;
                 }
             }
         }
