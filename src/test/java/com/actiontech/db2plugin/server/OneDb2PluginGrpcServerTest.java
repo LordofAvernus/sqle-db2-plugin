@@ -621,7 +621,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
                 .setLevel(RuleConstant.ERROR)
                 .build());
-        Vo.parseSql = "insert into table17  values(1)";
+        Vo.parseSql = "insert into table17  values(1);";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
