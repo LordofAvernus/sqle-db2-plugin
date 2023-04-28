@@ -66,9 +66,11 @@ public class Rule33 extends AbstractRuleHandler {
                 }
             });
             columns.stream().forEach(x -> {
-                if (!columnList.contains(x.toString().toUpperCase())) {
-                    response.setLevel(level);
-                    response.setMessage(desc);
+                if (!RuleConstant.ASTERISK.equals(x.getName())){
+                    if (!columnList.contains(x.toString().toUpperCase())) {
+                        response.setLevel(level);
+                        response.setMessage(desc);
+                    }
                 }
             });
         }
