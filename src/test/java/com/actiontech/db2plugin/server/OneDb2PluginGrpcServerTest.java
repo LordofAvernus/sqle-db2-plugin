@@ -296,7 +296,9 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_USAGE_SUGGESTION)
                 .setLevel(RuleConstant.ERROR)
                 .build());
-        Vo.parseSql = "CREATE TRIGGER table6_trigger no cascade before insert on table6 referencing new as obj for each row set obj.id=nextval for sales1_seq;";
+        //Vo.parseSql = "CREATE TRIGGER table6_trigger no cascade before insert on table6 referencing new as obj for each row set obj.id=nextval for sales1_seq;";
+        Vo.parseSql = "CREATE TRIGGER NEW_HIRED AFTER INSERT ON EMPLOYEE FOR EACH ROW UPDATE COMPANY_STATS SET NBEMP = NBEMP+1;";
+
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = "drop TRIGGER table6_trigger;";
@@ -323,7 +325,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DDL_CONVENTION)
                 .setLevel(RuleConstant.ERROR)
                 .build());
-        Vo.parseSql = "create table table7 (id char(8) not null primary key, name char(8));";
+        Vo.parseSql = "create table table7 (id char(8) not null, name char(8));";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -350,12 +352,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DDL_CONVENTION)
                 .setLevel(RuleConstant.WARN)
                 .build());
-        Vo.parseSql = "create table table8 (\n" +
-                "    bookid number(10) not null primary key,\n" +
-                "    bookName varchar2(20) not null,\n" +
-                "    price number(10,2),\n" +
-                "    categoryId number(10) not null references Category(id) \n" +
-                ");";
+        Vo.parseSql = "create table table8 (bookid number(10) not null primary key,bookName varchar2(20) not null,price number(10,2),categoryId number(10) not null references Category(id));";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = "drop table table8;";
@@ -828,7 +825,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
                 .setLevel(RuleConstant.WARN)
                 .build());
-        Vo.parseSql = "SELECT t.ID,t2.ID FROM TABLE24 t ,TABLE24_1 t2;";
+        Vo.parseSql = "SELECT t.ID,t2.ID FROM TABLE24 t,TABLE24_1 t2;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -856,6 +853,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.WARN)
                 .build());
         Vo.parseSql = "select name from table25 union select name from table25_1;";
+        //Vo.parseSql = "delete from table25 where name in (select name from table25_1 union select name from table25_2 union all select name from table25_3)";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -882,7 +880,8 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
                 .setLevel(RuleConstant.WARN)
                 .build());
-        Vo.parseSql = "select id from table26 where id != 1";
+        //Vo.parseSql = "select id from table26 where id != 1;";
+        Vo.parseSql = "delete from table26 where id != 1;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -963,7 +962,8 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
                 .setLevel(RuleConstant.WARN)
                 .build());
-        Vo.parseSql = "select name from table29 where name like '%abc' and id like '' and value = 2;";
+        //Vo.parseSql = "select name from table29 where name like '%abc' and id like '' and value = 2;";
+        Vo.parseSql ="select name from table29 where name like '%abc' and id like '' and value = 2;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = "";
@@ -1043,7 +1043,11 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
                 .setLevel(RuleConstant.WARN)
                 .build());
-        Vo.parseSql = "SELECT stuNo,results FROM table32 WHERE results>(SELECT AVG(results) FROM score);";
+        //Vo.parseSql = "SELECT stuNo,results FROM table32 WHERE results>(SELECT AVG(results) FROM score);";
+        //Vo.parseSql = "SELECT * FROM table32 WHERE age = (SELECT MAX(age) FROM t2)";
+        //Vo.parseSql = "insert into table32(id) select id  from table32_1  where age = (SELECT MAX(age) FROM table32_2);";
+        //Vo.parseSql = "UPDATE table32 SET name = select name from table32_1 where age = (SELECT MAX(age) FROM table32_2);";
+        Vo.parseSql = "SELECT * FROM table32 WHERE age = (SELECT MAX(age) FROM table32_1);";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -1070,7 +1074,11 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.WARN)
                 .build());
         //Vo.parseSql = "SELECT a.id,b.age FROM db2inst1.EMPLOYEE_SALARY a,db2inst1.ceshi b where a.age = (select id from TABLE_1) order by a.value;";
-        Vo.parseSql = "SELECT a.DEPTNO FROM db2inst1.EMPLOYEE_SALARY a;";
+        //Vo.parseSql = "SELECT a.DEPTNO FROM db2inst1.EMPLOYEE_SALARY a;";
+        //Vo.parseSql = "insert into db2inst1.EMPLOYEE_SALARY (DEPTNO, name) VALUES ('1','2');";
+        //Vo.parseSql = "delete FROM db2inst1.EMPLOYEE_SALARY a where a.name = 1;";
+        Vo.parseSql = "SELECT a.id FROM table33 a;";
+        //Vo.parseSql = "SELECT a.id FROM table33 a;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -1102,7 +1110,8 @@ public class OneDb2PluginGrpcServerTest {
                         .setDesc("最大表扫描行数")
                         .setType(RuleConstant.PARAM_TYPE_INT).build())
                 .build());
-        Vo.parseSql = "SELECT id FROM table34";
+        //Vo.parseSql = "SELECT id FROM table34;";
+        Vo.parseSql = "SELECT id FROM table34;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -1131,7 +1140,12 @@ public class OneDb2PluginGrpcServerTest {
                 .build());
         //Vo.parseSql = "select * from table35 where id in (select id from table35_1 where ids in (select ids from table35_2 )) ;";
         //Vo.parseSql = "select * from table35 where id in (select id from table35_1) ;";
-        Vo.parseSql = "select * from table35 where id in (1,2) ;";
+        //Vo.parseSql = "select * from table35 where id in (1,2) ;";
+        Vo.parseSql = "select * from table35 where id in (select id from table35_1);";
+        //Vo.parseSql = "insert into table35 (id) values ('1');";
+        //Vo.parseSql = "update table35 a,(select * from B where xx='xxx') b set id = 1 where a.id =b.id;";
+        //Vo.parseSql = "update table35 a,table35_1 b set id = 1 where a.id =b.id;";
+        //Vo.parseSql = "delete id from table35 where id in (select id from table35_1);";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
