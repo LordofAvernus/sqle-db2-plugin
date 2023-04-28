@@ -251,7 +251,7 @@ public class DB2Util {
             SQLUpdateStatement updateStmt = (SQLUpdateStatement) statement;
             return estimateUpdateStmtAffectRows(conn, updateStmt);
 
-        } else if (statement instanceof OracleDeleteStatement) {
+        } else if (statement instanceof SQLDeleteStatement) {
             SQLDeleteStatement deleteStmt = (SQLDeleteStatement) statement;
             return estimateDeleteStmtAffectRows(conn, deleteStmt);
 
