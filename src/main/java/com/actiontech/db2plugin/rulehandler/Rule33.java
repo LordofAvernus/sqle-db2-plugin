@@ -56,32 +56,29 @@ public class Rule33 extends AbstractRuleHandler {
         Response response = new Response();
         List<SQLStatement> list = SQLUtils.parseStatements(sql, RuleConstant.DB_TYPE);
         for (SQLStatement sqlStatement : list) {
-            if (sqlStatement instanceof SQLSelectStatement) {
-                SQLSelectStatement sqlSelectStatement = (SQLSelectStatement) sqlStatement;
-                DB2SchemaStatVisitor visitor = new DB2SchemaStatVisitor();
-                sqlSelectStatement.accept(visitor);
-                List<SQLName> sqlNames = visitor.getOriginalTables();
-                Collection<TableStat.Column> columns = visitor.getColumns();
-                List<String> columnList = new ArrayList<>();
-                sqlNames.stream().forEach(x -> {
-                    if (x instanceof SQLPropertyExpr) {
-                        SQLPropertyExpr expr = (SQLPropertyExpr) x;
-                        List<String> infoList = getColumnInfo(connection, expr.getOwnerName().toUpperCase(), expr.getName().toUpperCase());
-                        columnList.addAll(infoList);
-                    }
-                    if (x instanceof SQLIdentifierExpr) {
-                        SQLIdentifierExpr expr = (SQLIdentifierExpr) x;
-                        List<String> infoList = getColumnInfo(connection, "", expr.getName().toUpperCase());
-                        columnList.addAll(infoList);
-                    }
-                });
-                columns.stream().forEach(x -> {
-                    if (!columnList.contains(x.toString().toUpperCase())) {
-                        response.setLevel(level);
-                        response.setMessage(desc);
-                    }
-                });
-            }
+            DB2SchemaStatVisitor visitor = new DB2SchemaStatVisitor();
+            sqlStatement.accept(visitor);
+            List<SQLName> sqlNames = visitor.getOriginalTables();
+            Collection<TableStat.Column> columns = visitor.getColumns();
+            List<String> columnList = new ArrayList<>();
+            sqlNames.stream().forEach(x -> {
+                if (x instanceof SQLPropertyExpr) {
+                    SQLPropertyExpr expr = (SQLPropertyExpr) x;
+                    List<String> infoList = getColumnInfo(connection, expr.getOwnerName().toUpperCase(), expr.getName().toUpperCase());
+                    columnList.addAll(infoList);
+                }
+                if (x instanceof SQLIdentifierExpr) {
+                    SQLIdentifierExpr expr = (SQLIdentifierExpr) x;
+                    List<String> infoList = getColumnInfo(connection, "", expr.getName().toUpperCase());
+                    columnList.addAll(infoList);
+                }
+            });
+            columns.stream().forEach(x -> {
+                if (!columnList.contains(x.toString().toUpperCase())) {
+                    response.setLevel(level);
+                    response.setMessage(desc);
+                }
+            });
         }
         return response;
     }
