@@ -22,7 +22,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
@@ -33,8 +32,6 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 public class DB2Util {
-    public static Map<String, List<ExplainRecord>> explainPlans = new ConcurrentHashMap<>();
-
     public static List<FiledsType> getTableFieldsType(String tableName, Connection conn) throws SQLException {
         String querysql = String.format("select COLUMN_NAME,DATA_TYPE,DATA_LENGTH,DATA_SCALE from user_tab_columns where TABLE_NAME = '%s'", tableName);
         Statement statement = conn.createStatement();
@@ -143,7 +140,6 @@ public class DB2Util {
                 er.filterPredicates = resultSet.getString("FILTER_PREDICATES");
                 resultList.add(er);
             }
-            explainPlans.put(rawSql, resultList);
         } catch (SQLException e) {
             throw e;
         } finally {
