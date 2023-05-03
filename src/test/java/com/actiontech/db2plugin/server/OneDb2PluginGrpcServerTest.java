@@ -44,7 +44,7 @@ public class OneDb2PluginGrpcServerTest {
     /**
      * db2插件服务类
      */
-    private DB2PluginGrpcServer db2PluginGrpcServer;
+    private Db2PluginGrpcServer db2PluginGrpcServer;
 
     @Before
     public void start() {
@@ -54,8 +54,8 @@ public class OneDb2PluginGrpcServerTest {
                     .setHost("10.186.64.107")
                     .setPort("50000")
                     .setUser("db2inst1")
-                    .setPassword("pkslow")
-                    .setDatabase("db2inst1")
+                    .setPassword("123456")
+                    .setDatabase("testdb")
                     .addAdditionalParams(Param.newBuilder()
                             .setKey(RuleConstant.SERVICE_NAME)
                             .setValue("testdb")
@@ -63,7 +63,7 @@ public class OneDb2PluginGrpcServerTest {
                             .setType(RuleConstant.SERVICE_TYPE)
                             .build())
                     .build();
-            db2PluginGrpcServer = new DB2PluginGrpcServer();
+            db2PluginGrpcServer = new Db2PluginGrpcServer();
             db2PluginGrpcServer.start();
         } catch (Throwable e) {
             log.error("invoke start() exception:{}", ExceptionUtils.getFullStackTrace(e));
@@ -86,7 +86,7 @@ public class OneDb2PluginGrpcServerTest {
      */
     @Test
     public void testMetas() {
-        grpcServerRule.getServiceRegistry().addService(new DB2PluginGrpcServer.DriverImpl());
+        grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
         DriverGrpc.DriverBlockingStub driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
         // metas方法
         MetasResponse response = driverBlockingStub.metas(Empty.newBuilder().build());
@@ -1171,7 +1171,7 @@ public class OneDb2PluginGrpcServerTest {
         DriverGrpc.DriverBlockingStub driverBlockingStub = null;
         InitResponse initResponse = null;
         try {
-            grpcServerRule.getServiceRegistry().addService(new DB2PluginGrpcServer.DriverImpl());
+            grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
             driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
             // init方法
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
@@ -1215,7 +1215,7 @@ public class OneDb2PluginGrpcServerTest {
         DriverGrpc.DriverBlockingStub driverBlockingStub = null;
         InitResponse initResponse = null;
         try {
-            grpcServerRule.getServiceRegistry().addService(new DB2PluginGrpcServer.DriverImpl());
+            grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
             driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
             // init方法
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
@@ -1267,7 +1267,7 @@ public class OneDb2PluginGrpcServerTest {
         DriverGrpc.DriverBlockingStub driverBlockingStub = null;
         InitResponse initResponse = null;
         try {
-            grpcServerRule.getServiceRegistry().addService(new DB2PluginGrpcServer.DriverImpl());
+            grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
             driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
             // init方法
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
@@ -1311,7 +1311,7 @@ public class OneDb2PluginGrpcServerTest {
         DriverGrpc.DriverBlockingStub driverBlockingStub = null;
         InitResponse initResponse = null;
         try {
-            grpcServerRule.getServiceRegistry().addService(new DB2PluginGrpcServer.DriverImpl());
+            grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
             driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
             // init方法
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
@@ -1357,7 +1357,7 @@ public class OneDb2PluginGrpcServerTest {
         DriverGrpc.DriverBlockingStub driverBlockingStub = null;
         InitResponse initResponse = null;
         try {
-            grpcServerRule.getServiceRegistry().addService(new DB2PluginGrpcServer.DriverImpl());
+            grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
             driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
             // init方法
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
@@ -1403,7 +1403,7 @@ public class OneDb2PluginGrpcServerTest {
         DriverGrpc.DriverBlockingStub driverBlockingStub = null;
         InitResponse initResponse = null;
         try {
-            grpcServerRule.getServiceRegistry().addService(new DB2PluginGrpcServer.DriverImpl());
+            grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
             driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
             // init方法
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());

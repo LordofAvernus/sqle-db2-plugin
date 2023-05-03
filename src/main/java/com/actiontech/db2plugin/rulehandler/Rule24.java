@@ -4,7 +4,7 @@ import com.actiontech.db2plugin.bean.ExplainRecord;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
-import com.actiontech.db2plugin.util.DB2Util;
+import com.actiontech.db2plugin.util.Db2Util;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
@@ -40,7 +40,7 @@ public class Rule24 extends AbstractRuleHandler {
     public Response handle(String sql, List<String> sqlList) throws Throwable {
         Response response = new Response();
         response.setMessage(desc);
-        List<ExplainRecord> explainPlanRecords = DB2Util.getExplainRecords(sessionId,sql);
+        List<ExplainRecord> explainPlanRecords = Db2Util.getExplainRecords(sessionId,sql);
         for (ExplainRecord s : explainPlanRecords) {
             if (s.option != null && s.option.toUpperCase().contains(RuleConstant.MERGE_JOIN_TABLES_WITHOUT_ANY_CONDITIONS)) {
                 response.setLevel(level);

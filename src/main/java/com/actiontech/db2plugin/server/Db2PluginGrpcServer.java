@@ -10,7 +10,7 @@ import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.grpc.*;
 import com.actiontech.db2plugin.rulehandler.AbstractRuleHandler;
-import com.actiontech.db2plugin.util.DB2Util;
+import com.actiontech.db2plugin.util.Db2Util;
 import com.actiontech.db2plugin.util.OsTypeUtil;
 import com.actiontech.db2plugin.util.SqlParserUtil;
 import com.alibaba.druid.DbType;
@@ -61,7 +61,7 @@ import static io.grpc.health.v1.HealthCheckResponse.ServingStatus.SERVING;
  * @author zhsy @Date 2023-04-23
  */
 @Slf4j
-public class DB2PluginGrpcServer {
+public class Db2PluginGrpcServer {
     /***
      * 会话map，存储会话对应的数据库连接
      */
@@ -258,7 +258,7 @@ public class DB2PluginGrpcServer {
             InitResponse.Builder resp = InitResponse.newBuilder();
             com.actiontech.db2plugin.grpc.DSN dsn = request.getDsn();
 
-            if (!DB2Util.isEmpty(dsn)) {
+            if (!Db2Util.isEmpty(dsn)) {
                 PreparedStatement preparedStatement = null;
                 try {
                     DriverImpl.dsn.host = dsn.getHost();
@@ -266,7 +266,7 @@ public class DB2PluginGrpcServer {
                     DriverImpl.dsn.user = dsn.getUser();
                     DriverImpl.dsn.password = dsn.getPassword();
                     DriverImpl.dsn.databaseName = dsn.getDatabase();
-                    conn = DB2Util.newConn(dsn);
+                    conn = Db2Util.newConn(dsn);
                     // 切换数据库
                     if (StringUtils.isNotBlank(dsn.getDatabase())) {
                         preparedStatement = conn.prepareStatement("SET CURRENT SCHEMA = " + dsn.getDatabase());
@@ -295,7 +295,7 @@ public class DB2PluginGrpcServer {
                 ruleCache.setDsn(dsn);
                 ruleCache.setConn(conn);
                 ruleCache.setRules(rules);
-                ruleCache.setExplainMap(new ConcurrentHashMap<>());
+                ruleCache.setExplainMap(new ConcurrentHashMap<>(20));
                 if (sessionMap.containsKey(sessionId)) {
                     throw new RuntimeException("sessionId already exists");
                 }
@@ -381,6 +381,7 @@ public class DB2PluginGrpcServer {
                     nodes.add(node.build());
                 }
                 resp.addAllNodes(nodes);
+                throw new ParserException();
             } catch (ParserException ex) {
                 try {
                     List<String> sqlList = SqlParserUtil.splitStatementToPieces(sql);
@@ -443,14 +444,8 @@ public class DB2PluginGrpcServer {
                 for (String sql : sqls) {
                     auditResults = AuditResults.newBuilder();
                     // 解析sql获取sql的解析类型及sql类型，不能解析的提示：不支持的SQL
-                    SqlParserResult sqlParserResult = SqlParserUtil.parserSqlResult(sql, null);
-                    if (sqlParserResult == null || sqlParserResult.getParserTypeEnum() == ParserTypeEnum.UNKNOWN
-                            || sqlParserResult.getSqlTypeEnum() == SqlTypeEnum.UNKNOWN) {
-                        builder = AuditResult.newBuilder();
-                        auditResult = builder.setLevel(RuleConstant.WARN)
-                                .setMessage(RuleConstant.NOT_SUPPORT_SQL).build();
-                        auditResults.addResults(auditResult);
-                        auditResponse.addAuditResults(auditResults);
+                    SqlParserResult sqlParserResult = getSqlParserResult(auditResponse, auditResults, sql);
+                    if (sqlParserResult == null) {
                         continue;
                     }
 
@@ -473,50 +468,12 @@ public class DB2PluginGrpcServer {
                         }
 
                         // 规则有解析器解析
-                        if (CollectionUtils.isNotEmpty(rule.getParserTypeEnumList())) {
-                            // 如何当前sql的解析器类型和规则的解析器类型不匹配，那么使用规则的解析器去获取解析器类型和sql类型，
-                            // 如果解析器类型为unknown,跳过该规则；
-                            // 否则，判断sql类型规则sql类型是否支持，不支持跳过该规则，支持执行该规则解析
-                            if (rule.getParserTypeEnumList().stream()
-                                    .noneMatch(q -> q.compareTo(sqlParserResult.getParserTypeEnum()) == 0)) {
-                                boolean isMatch = false;
-                                for (ParserTypeEnum parserTypeEnum : rule.getParserTypeEnumList()) {
-                                    SqlParserResult sqlParserRes = SqlParserUtil.parserSqlResult(sql, parserTypeEnum);
-                                    if (sqlParserRes.getParserTypeEnum().compareTo(ParserTypeEnum.UNKNOWN) == 0) {
-                                        log.info(String.format("Audit规则：[%s][%s]%s解析失败;",
-                                                rule.getName(), rule.getDesc(), parserTypeEnum.name()));
-                                        continue;
-                                    }
-                                    if (rule.getSqlTypeEnumList().stream()
-                                            .noneMatch(q -> q.compareTo(sqlParserRes.getSqlTypeEnum()) == 0)) {
-                                        log.info(String.format("Audit规则：[%s][%s]%s不支持当前SQL类型的解析;",
-                                                rule.getName(), rule.getDesc(), parserTypeEnum.name()));
-                                    } else {
-                                        isMatch = true;
-                                        break;
-                                    }
-                                }
-                                if (!isMatch) {
-                                    continue;
-                                }
-                            }
+                        if (hasParserTypeHandle(sql, sqlParserResult, rule)) {
+                            continue;
                         }
 
-                        try {
-                            Response response = rule.handle(sql, sqls);
-                            if (levelList.stream().anyMatch(q -> q.equals(response.getLevel()))) {
-                                auditResult = builder.setLevel(response.getLevel())
-                                        .setMessage(response.getMessage()).setRuleName(rule.getName()).build();
-                                auditResults.addResults(auditResult);
-                            }
-                        } catch (Throwable e) {
-                            String errMsg = String.format("Audit规则异常：[%s][%s]解析错误;%s",
-                                    rule.getName(),
-                                    rule.getDesc(),
-                                    ExceptionUtils.getFullStackTrace(e));
-                            log.error(errMsg);
-                        }
-                        log.info(String.format("Audit规则：[%s][%s]结束;", rule.getName(), rule.getDesc()));
+                        // 处理规则
+                        handleRule(sqls, auditResults, builder, levelList, sql, rule);
                     }
                     auditResponse.addAuditResults(auditResults);
                 }
@@ -528,6 +485,100 @@ public class DB2PluginGrpcServer {
             responseObserver.onCompleted();
             long end = System.currentTimeMillis();
             log.info("audit耗时：{}毫秒", (end - start));
+        }
+
+        /***
+         * 获取当前sql解析结果
+         * @param auditResponse
+         * @param auditResults
+         * @param sql
+         * @return
+         */
+        private static SqlParserResult getSqlParserResult(AuditResponse.Builder auditResponse,
+                                                          AuditResults.Builder auditResults, String sql) {
+            AuditResult.Builder builder;
+            AuditResult auditResult;
+            SqlParserResult sqlParserResult = SqlParserUtil.parserSqlResult(sql, null);
+            if (sqlParserResult == null || sqlParserResult.getParserTypeEnum() == ParserTypeEnum.UNKNOWN
+                    || sqlParserResult.getSqlTypeEnum() == SqlTypeEnum.UNKNOWN) {
+                builder = AuditResult.newBuilder();
+                auditResult = builder.setLevel(RuleConstant.WARN)
+                        .setMessage(RuleConstant.NOT_SUPPORT_SQL).build();
+                auditResults.addResults(auditResult);
+                auditResponse.addAuditResults(auditResults);
+                return null;
+            }
+            return sqlParserResult;
+        }
+
+        /***
+         * 有解析器解析成功类型处理
+         * @param sql
+         * @param sqlParserResult
+         * @param rule
+         * @return
+         */
+        private static boolean hasParserTypeHandle(String sql, SqlParserResult sqlParserResult,
+                                                   AbstractRuleHandler rule) {
+            if (CollectionUtils.isNotEmpty(rule.getParserTypeEnumList())) {
+                // 如何当前sql的解析器类型和规则的解析器类型不匹配，那么使用规则的解析器去获取解析器类型和sql类型，
+                // 如果解析器类型为unknown,跳过该规则；
+                // 否则，判断sql类型规则sql类型是否支持，不支持跳过该规则，支持执行该规则解析
+                if (rule.getParserTypeEnumList().stream()
+                        .noneMatch(q -> q.compareTo(sqlParserResult.getParserTypeEnum()) == 0)) {
+                    boolean isMatch = false;
+                    for (ParserTypeEnum parserTypeEnum : rule.getParserTypeEnumList()) {
+                        SqlParserResult sqlParserRes = SqlParserUtil.parserSqlResult(sql, parserTypeEnum);
+                        if (sqlParserRes.getParserTypeEnum().compareTo(ParserTypeEnum.UNKNOWN) == 0) {
+                            log.info(String.format("Audit规则：[%s][%s]%s解析失败;",
+                                    rule.getName(), rule.getDesc(), parserTypeEnum.name()));
+                            continue;
+                        }
+                        if (rule.getSqlTypeEnumList().stream()
+                                .noneMatch(q -> q.compareTo(sqlParserRes.getSqlTypeEnum()) == 0)) {
+                            log.info(String.format("Audit规则：[%s][%s]%s不支持当前SQL类型的解析;",
+                                    rule.getName(), rule.getDesc(), parserTypeEnum.name()));
+                        } else {
+                            isMatch = true;
+                            break;
+                        }
+                    }
+                    if (!isMatch) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        /***
+         * 处理规则
+         * @param sqls
+         * @param auditResults
+         * @param builder
+         * @param levelList
+         * @param sql
+         * @param rule
+         */
+        private static void handleRule(List<String> sqls, AuditResults.Builder auditResults,
+                                       AuditResult.Builder builder, List<String> levelList, String sql,
+                                       AbstractRuleHandler rule) {
+            AuditResult auditResult;
+            try {
+                Response response = rule.handle(sql, sqls);
+                if (levelList.stream().anyMatch(q -> q.equals(response.getLevel()))) {
+                    auditResult = builder.setLevel(response.getLevel())
+                            .setMessage(response.getMessage()).setRuleName(rule.getName()).build();
+                    auditResults.addResults(auditResult);
+                }
+            } catch (Throwable e) {
+                String errMsg = String.format("Audit规则异常：[%s][%s]解析错误;%s",
+                        rule.getName(),
+                        rule.getDesc(),
+                        ExceptionUtils.getFullStackTrace(e));
+                log.error(errMsg);
+            }
+            log.info(String.format("Audit规则：[%s][%s]结束;", rule.getName(), rule.getDesc()));
         }
 
         @Override
@@ -615,7 +666,7 @@ public class DB2PluginGrpcServer {
                         ExecResult.Builder execResult = ExecResult.newBuilder();
                         sql = execSql.getQuery();
                         // remove ';' at the end of the sql
-                        if (sql.charAt(sql.length() - 1) == ';') {
+                        if (sql.charAt(sql.length() - 1) == RuleConstant.SINGLE_SEMICOLON) {
                             sql = sql.substring(0, sql.length() - 1);
                         }
                         statement = connection.prepareStatement(sql);
@@ -655,14 +706,14 @@ public class DB2PluginGrpcServer {
             QueryResponse.Builder response = QueryResponse.newBuilder();
             Session session = request.getSession();
             Connection connection = getConnection(session.getId());
-            QuerySQL querySQL = request.getSql();
+            QuerySQL querySql = request.getSql();
             QueryConf conf = request.getConf();
             PreparedStatement statement = null;
             ResultSet resultSet = null;
             try {
-                String sql = querySQL.getQuery();
+                String sql = querySql.getQuery();
                 // remove ';' at the end of the sql
-                if (sql.charAt(sql.length() - 1) == ';') {
+                if (sql.charAt(sql.length() - 1) == RuleConstant.SINGLE_SEMICOLON) {
                     sql = sql.substring(0, sql.length() - 1);
                 }
                 statement = connection.prepareStatement(sql);
@@ -721,7 +772,7 @@ public class DB2PluginGrpcServer {
                 ExplainSQL sql = request.getSql();
                 String sqlStr = sql.getQuery();
                 // remove ';' at the end of the sqlStr
-                if (sqlStr.charAt(sqlStr.length() - 1) == ';') {
+                if (sqlStr.charAt(sqlStr.length() - 1) == RuleConstant.SINGLE_SEMICOLON) {
                     sqlStr = sqlStr.substring(0, sqlStr.length() - 1);
                 }
                 statement = connection.createStatement();
@@ -944,7 +995,7 @@ public class DB2PluginGrpcServer {
                     rows.addItems(vIndexType != null? vIndexType:"?");
                     // uniqueness
                     String vUniqueness = rs.getString(uniqueness);
-                    rows.addItems(vUniqueness.equals("UNIQUE") ? "true" : "false");
+                    rows.addItems("UNIQUE".equals(vUniqueness) ? "true" : "false");
 
                     tabularData.addRows(rows);
                 }
@@ -1063,12 +1114,12 @@ public class DB2PluginGrpcServer {
                     responseObserver.onCompleted();
                     return;
                 }
-                Integer num = DB2Util.estimateSqlAffectRows(connection, sql);
+                Integer num = Db2Util.estimateSqlAffectRows(connection, sql);
                 response.setCount(num);
                 responseObserver.onNext(response.build());
                 responseObserver.onCompleted();
 
-            } catch (DB2Util.SqlNotSupportException e) {
+            } catch (Db2Util.SqlNotSupportException e) {
                 response.setErrMessage(e.getMessage());
                 responseObserver.onNext(response.build());
                 responseObserver.onCompleted();

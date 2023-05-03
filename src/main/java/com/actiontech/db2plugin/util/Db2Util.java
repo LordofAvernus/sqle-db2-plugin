@@ -5,11 +5,10 @@ import com.actiontech.db2plugin.bean.FiledsType;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.grpc.DSN;
 import com.actiontech.db2plugin.grpc.Param;
-import com.actiontech.db2plugin.server.DB2PluginGrpcServer;
+import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.ast.statement.*;
-import com.alibaba.druid.sql.dialect.oracle.ast.stmt.OracleDeleteStatement;
 import com.alibaba.druid.sql.dialect.oracle.ast.stmt.OracleSelectQueryBlock;
 import com.alibaba.druid.sql.dialect.oracle.ast.stmt.OracleUpdateStatement;
 import lombok.extern.slf4j.Slf4j;
@@ -31,7 +30,7 @@ import java.util.stream.Collectors;
  * @Date 2023-03-01
  */
 @Slf4j
-public class DB2Util {
+public class Db2Util {
     public static List<FiledsType> getTableFieldsType(String tableName, Connection conn) throws SQLException {
         String querysql = String.format("select COLUMN_NAME,DATA_TYPE,DATA_LENGTH,DATA_SCALE from user_tab_columns where TABLE_NAME = '%s'", tableName);
         Statement statement = conn.createStatement();
@@ -122,11 +121,11 @@ public class DB2Util {
         ResultSet resultSet = null;
         List<ExplainRecord> resultList = new ArrayList<>();
         try {
+            conn.setClientInfo("db2.jcc.charsetDecoderEncoder", "3");
             String statementId = util.generateRandStr();
             String explainSql = String.format("explain plan set statement_id = '%s' for %s", statementId,
                     Arrays.stream(rawSql.split(RuleConstant.SEMICOLON)).collect(Collectors.toList()).get(0));
             statement = conn.createStatement();
-            
             statement.execute(explainSql);
             String querySql = String.format("select OPERATION,OPTIONS,OBJECT_NAME,ACCESS_PREDICATES,FILTER_PREDICATES " +
                     "from PLAN_TABLE where STATEMENT_ID = '%s'", statementId);
@@ -163,20 +162,20 @@ public class DB2Util {
     public static List<ExplainRecord> getExplainRecords(String sessionId, String sql) throws SQLException {
         // 先从缓存获取同一sql的执行计划，没有在执行jdbc获取
         List<ExplainRecord> explainPlanRecords = null;
-        if (!DB2PluginGrpcServer.sessionMap.containsKey(sessionId)) {
+        if (!Db2PluginGrpcServer.sessionMap.containsKey(sessionId)) {
             throw new RuntimeException(String.format("当前sessionId=%s不存在", sessionId));
         }
-        Map explainMap = DB2PluginGrpcServer.sessionMap.get(sessionId).getExplainMap();
+        Map explainMap = Db2PluginGrpcServer.sessionMap.get(sessionId).getExplainMap();
         if (explainMap.containsKey(sql)) {
             explainPlanRecords = (List<ExplainRecord>) explainMap.get(sql);
         }
         if (explainPlanRecords == null) {
-            Connection conn = DB2PluginGrpcServer.sessionMap.get(sessionId).getConn();
+            Connection conn = Db2PluginGrpcServer.sessionMap.get(sessionId).getConn();
             explainPlanRecords = explainPlan(sql, conn);
         }
         if (CollectionUtils.isNotEmpty(explainPlanRecords)) {
             // 将查询执行计划结果值放入当前会话的缓存中
-            DB2PluginGrpcServer.sessionMap.get(sessionId).getExplainMap().put(sql, explainPlanRecords);
+            Db2PluginGrpcServer.sessionMap.get(sessionId).getExplainMap().put(sql, explainPlanRecords);
         }
         return explainPlanRecords;
     }

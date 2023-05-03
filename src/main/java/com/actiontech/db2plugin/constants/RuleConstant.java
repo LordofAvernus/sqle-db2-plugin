@@ -138,4 +138,9 @@ public class RuleConstant {
     public static final String SERVICE_DESC = "service name";
     public static final String SERVICE_TYPE = "string";
 
+    /**
+     * ';'
+     */
+    public static final char SINGLE_SEMICOLON = ';';
+
 }

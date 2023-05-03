@@ -304,6 +304,8 @@ public class SqlParserUtil {
                     || node.getSymbol().getType() == 1782) {
                 parameterizeSql.append("?").append(" ");
                 return "?";
+            } else if (node.getSymbol().getType() == -1) {
+                parameterizeSql.append(RuleConstant.SEMICOLON);
             } else {
                 parameterizeSql.append(originalText).append(" ");
             }
