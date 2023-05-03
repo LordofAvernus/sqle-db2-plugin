@@ -38,7 +38,6 @@ public class Rule1 extends AbstractRuleHandler {
 
     @Override
     public Response handle(String sql, List<String> sqlList) throws Throwable {
-        List<ExplainRecord> explainRecords = Db2Util.getExplainRecords(sessionId, sql);
         Response response = new Response();
         response.setMessage(desc);
         List<SQLStatement> list = SQLUtils.parseStatements(sql, RuleConstant.DB_TYPE);
