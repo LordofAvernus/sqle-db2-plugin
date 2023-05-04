@@ -5,11 +5,16 @@ import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
-import com.alibaba.druid.sql.ast.statement.SQLCreateTableStatement;
-import com.alibaba.druid.sql.dialect.oracle.ast.stmt.OraclePrimaryKey;
+import com.alibaba.druid.sql.ast.statement.SQLColumnDefinition;
+import com.alibaba.druid.sql.ast.statement.SQLPrimaryKey;
+import com.alibaba.druid.sql.ast.statement.SQLTableElement;
+import com.alibaba.druid.sql.dialect.db2.ast.stmt.DB2CreateTableStatement;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -43,13 +48,24 @@ public class Rule7 extends AbstractRuleHandler {
         response.setMessage(desc);
         List<SQLStatement> list = SQLUtils.parseStatements(sql, RuleConstant.DB_TYPE);
         for (SQLStatement sqlStatement : list) {
-            if (sqlStatement instanceof SQLCreateTableStatement) {
-                SQLCreateTableStatement sqlCreateTableStatement = (SQLCreateTableStatement) sqlStatement;
-                long matchNum = sqlCreateTableStatement.getTableElementList().stream().filter(x -> x instanceof OraclePrimaryKey).count();
-                boolean match = sql.toLowerCase().contains("primary key");
-                if (matchNum == 0 && !match) {
-                    response.setLevel(level);
-                    response.setMessage(desc);
+            if (sqlStatement instanceof DB2CreateTableStatement) {
+                DB2CreateTableStatement sqlCreateTableStatement = (DB2CreateTableStatement) sqlStatement;
+                List<SQLTableElement> tableElementList = sqlCreateTableStatement.getTableElementList();
+                if (CollectionUtils.isEmpty(tableElementList)) {
+                    continue;
+                }
+                boolean hasPrimaryKey = false;
+                for (SQLTableElement sqlTableElement : tableElementList) {
+                    if (sqlTableElement instanceof SQLColumnDefinition) {
+                        SQLColumnDefinition columnDefinition = (SQLColumnDefinition) sqlTableElement;
+                        if (columnDefinition.isPrimaryKey()) {
+                            hasPrimaryKey = true;
+                            break;
+                        }
+                    }
+                }
+                if (!hasPrimaryKey) {
+                    response.setLevel(RuleConstant.ERROR);
                     return response;
                 }
             }

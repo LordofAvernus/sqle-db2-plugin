@@ -134,11 +134,11 @@ public class RuleConstant {
     /**
      * Db2连接相关
      */
-    public static final String PLUGIN_NAME = "Db2";
-    public static final String SERVICE_NAME = "service_name";
-    public static final String SERVICE_NAME_DEFAULT_VALUE = "SAMPLE";
-    public static final String SERVICE_DESC = "service name";
-    public static final String SERVICE_TYPE = "string";
+    public static final String PLUGIN_NAME = "DB2";
+    public static final String DATABASE_NAME = "database_name";
+    public static final String DATABASE_NAME_DEFAULT_VALUE = "";
+    public static final String DATABASE_DESC = "数据库名";
+    public static final String DATABASE_TYPE = "string";
 
     /**
      * ';'

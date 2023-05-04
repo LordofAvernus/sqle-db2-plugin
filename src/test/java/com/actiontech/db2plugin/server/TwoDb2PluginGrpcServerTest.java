@@ -57,10 +57,10 @@ public class TwoDb2PluginGrpcServerTest {
                     .setPassword("123456")
                     .setDatabase("testdb")
                     .addAdditionalParams(Param.newBuilder()
-                            .setKey(RuleConstant.SERVICE_NAME)
+                            .setKey(RuleConstant.DATABASE_NAME)
                             .setValue("testdb")
-                            .setDesc(RuleConstant.SERVICE_DESC)
-                            .setType(RuleConstant.SERVICE_TYPE)
+                            .setDesc(RuleConstant.DATABASE_DESC)
+                            .setType(RuleConstant.DATABASE_TYPE)
                             .build())
                     .build();
             db2PluginGrpcServer = new Db2PluginGrpcServer();

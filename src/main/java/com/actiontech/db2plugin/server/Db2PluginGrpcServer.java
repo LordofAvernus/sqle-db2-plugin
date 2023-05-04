@@ -16,12 +16,9 @@ import com.actiontech.db2plugin.util.SqlParserUtil;
 import com.alibaba.druid.DbType;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
-import com.alibaba.druid.sql.ast.statement.SQLExprTableSource;
-import com.alibaba.druid.sql.ast.statement.SQLTableSource;
 import com.alibaba.druid.sql.dialect.db2.visitor.DB2OutputVisitor;
 import com.alibaba.druid.sql.parser.ParserException;
 import com.alibaba.druid.sql.visitor.ParameterizedOutputVisitorUtils;
-import com.alibaba.druid.sql.visitor.SQLASTVisitorAdapter;
 import com.google.protobuf.ByteString;
 import io.grpc.Server;
 import io.grpc.Status;
@@ -209,11 +206,11 @@ public class Db2PluginGrpcServer {
                 // 数据库默认端口，用于创建数据源时填充端口选项【预留字段，暂时未生效】
                 resp.setDatabaseDefaultPort(RuleConstant.DB2_DEFAULT_PORT);
                 Param.Builder additionalParam = Param.newBuilder();
-                additionalParam.setKey(RuleConstant.SERVICE_NAME);
-                additionalParam.setValue(RuleConstant.SERVICE_NAME_DEFAULT_VALUE);
-                additionalParam.setDesc(RuleConstant.SERVICE_DESC);
-                additionalParam.setType(RuleConstant.SERVICE_TYPE);
-                // 数据库的特殊参数，例如Db2 需要 service name，则可使用该参数定义
+                additionalParam.setKey(RuleConstant.DATABASE_NAME);
+                additionalParam.setValue(RuleConstant.DATABASE_NAME_DEFAULT_VALUE);
+                additionalParam.setDesc(RuleConstant.DATABASE_DESC);
+                additionalParam.setType(RuleConstant.DATABASE_TYPE);
+                // 数据库的特殊参数，例如Db2需要database name，则可使用该参数定义
                 resp.addDatabaseAdditionalParams(additionalParam.build());
                 // 定义插件已实现的可行功能，显式的告知SQLE
                 resp.addAllEnabledOptionalModule(Arrays.asList(
@@ -1138,20 +1135,6 @@ public class Db2PluginGrpcServer {
             // DatabaseName is the default database to connect.
             String databaseName;
             String serviceName;
-        }
-
-        public static class TableVisitor extends SQLASTVisitorAdapter {
-            private final List<SQLTableSource> tables = new ArrayList<>();
-
-            @Override
-            public boolean visit(SQLExprTableSource x) {
-                tables.add(x);
-                return super.visit(x);
-            }
-
-            public List<SQLTableSource> getTables() {
-                return tables;
-            }
         }
     }
 

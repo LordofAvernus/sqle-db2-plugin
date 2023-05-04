@@ -44,7 +44,7 @@ public class Rule30 extends AbstractRuleHandler {
         for (SQLStatement sqlStatement : list) {
             if (sqlStatement instanceof SQLCreateTableStatement) {
                 SQLCreateTableStatement sqlCreateTableStatement = (SQLCreateTableStatement) sqlStatement;
-                if (sqlCreateTableStatement.getTableSource().getSchema() == null) {
+                if (sqlCreateTableStatement.getTablespace() == null) {
                     return new Response(level, desc);
                 }
             }

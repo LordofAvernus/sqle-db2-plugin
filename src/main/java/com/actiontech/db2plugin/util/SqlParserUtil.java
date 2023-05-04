@@ -12,9 +12,8 @@ import com.actiontech.db2plugin.grpc.Table;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.ast.statement.*;
-import com.alibaba.druid.sql.dialect.oracle.ast.stmt.OracleMultiInsertStatement;
-import com.alibaba.druid.sql.dialect.oracle.ast.stmt.OracleSelectTableReference;
-import com.alibaba.druid.sql.dialect.oracle.visitor.OracleASTVisitorAdapter;
+import com.alibaba.druid.sql.dialect.db2.ast.stmt.DB2CreateTableStatement;
+import com.alibaba.druid.sql.dialect.db2.visitor.DB2ASTVisitorAdapter;
 import com.alibaba.druid.sql.parser.Lexer;
 import com.alibaba.druid.sql.parser.SQLParser;
 import com.alibaba.druid.sql.parser.SQLParserFeature;
@@ -123,9 +122,9 @@ public class SqlParserUtil {
     }
 
     /**
-    Oracle 里面库表对象命名可能是两种形式，一种是双引号包裹，另一种是无双引号包裹。例如: "t1", t1 都是可行的。
+    DB2 里面库表对象命名可能是两种形式，一种是双引号包裹，另一种是无双引号包裹。例如: "t1", t1 都是可行的。
     区别:
-    在 Oracle 里默认是不区分大小写的, t1、T1 在数据库里都是指代的T1, 即转化为大写形式；只有带双引号才显式的申明大小写，
+    在 DB2 里默认是不区分大小写的, t1、T1 在数据库里都是指代的T1, 即转化为大写形式；只有带双引号才显式的申明大小写，
     即 "t1" 在数据库里为t1, "T1" 在数据库里为T1。另外对象名为数据库关键字时也必须使用双引号, 不过一般不建议这么用。
     */
     public static String normalizeName(String name) {
@@ -245,7 +244,6 @@ public class SqlParserUtil {
                 }
                 if (sqlStatement instanceof SQLInsertStatement || sqlStatement instanceof SQLUpdateStatement
                         || sqlStatement instanceof SQLDeleteStatement
-                        || sqlStatement instanceof OracleMultiInsertStatement
                         || sqlStatement instanceof SQLSelectStatement) {
                     sqlParserResult.setSqlTypeEnum(SqlTypeEnum.DML);
                     return sqlParserResult;
@@ -257,14 +255,8 @@ public class SqlParserUtil {
         return sqlParserResult;
     }
 
-    private static class TableVisitor extends OracleASTVisitorAdapter {
+    private static class TableVisitor extends DB2ASTVisitorAdapter {
         private final List<SQLExprTableSource> tables = new ArrayList<>();
-
-        @Override
-        public boolean visit(OracleSelectTableReference x) {
-            tables.add(x);
-            return super.visit(x);
-        }
 
         @Override
         public boolean visit(SQLExprTableSource x) {

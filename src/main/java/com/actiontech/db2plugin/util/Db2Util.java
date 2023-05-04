@@ -1,7 +1,6 @@
 package com.actiontech.db2plugin.util;
 
 import com.actiontech.db2plugin.bean.ExplainRecord;
-import com.actiontech.db2plugin.bean.FiledsType;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.grpc.DSN;
 import com.actiontech.db2plugin.grpc.Param;
@@ -9,8 +8,7 @@ import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.ast.statement.*;
-import com.alibaba.druid.sql.dialect.oracle.ast.stmt.OracleSelectQueryBlock;
-import com.alibaba.druid.sql.dialect.oracle.ast.stmt.OracleUpdateStatement;
+import com.alibaba.druid.sql.dialect.db2.ast.stmt.DB2SelectQueryBlock;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
@@ -18,10 +16,8 @@ import org.apache.commons.lang.exception.ExceptionUtils;
 
 import java.sql.*;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * 获取数据库链接类
@@ -31,89 +27,6 @@ import java.util.stream.Collectors;
  */
 @Slf4j
 public class Db2Util {
-    public static List<FiledsType> getTableFieldsType(String tableName, Connection conn) throws SQLException {
-        String querysql = String.format("select COLUMN_NAME,DATA_TYPE,DATA_LENGTH,DATA_SCALE from user_tab_columns where TABLE_NAME = '%s'", tableName);
-        Statement statement = conn.createStatement();
-        ResultSet resultSet;
-        List<FiledsType> resultList = new ArrayList<>();
-        resultSet = statement.executeQuery(querysql);
-        while (resultSet.next()) {
-            FiledsType ft = new FiledsType();
-            ft.columnName = resultSet.getString("COLUMN_NAME");
-            ft.dataType = resultSet.getString("DATA_TYPE");
-            ft.dataLength = resultSet.getInt("DATA_LENGTH");
-            ft.dataScale = resultSet.getInt("DATA_SCALE");
-            resultList.add(ft);
-        }
-        return resultList;
-    }
-
-    public static Integer getTableFieldsNum(String tableName, Connection conn) throws SQLException {
-        String sql = String.format("select count(*) as count_ from user_tab_columns where Table_Name = '%s'", tableName.toUpperCase());
-        try (Statement statement = conn.createStatement();
-             ResultSet resultSet = statement.executeQuery(sql)) {
-            while (resultSet.next()) {
-                return resultSet.getInt(1);
-            }
-        } catch (SQLException e) {
-            throw e;
-        }
-        return 0;
-    }
-
-    public static Integer getSegmentsByteSize(String segmentName, Connection conn) throws SQLException {
-        String querySql = String.format("select BYTES from user_segments where segment_name = '%s'", segmentName);
-        Integer result;
-        try (Statement statement = conn.createStatement();
-             ResultSet resultSet = statement.executeQuery(querySql)) {
-            result = 0;
-            while (resultSet.next()) {
-                result = resultSet.getInt("BYTES");
-            }
-        } catch (SQLException e) {
-            throw e;
-        }
-        return result;
-    }
-
-    public static Integer getMultipleSegmentsByteSize(List<String> segmentNames, Connection conn) throws SQLException {
-        String querySql = String.format("select sum(BYTES) as sum_ from user_segments where segment_name in ('%s')", String.join("','", segmentNames));
-        Integer segmentByteSize = 0;
-        try (Statement statement = conn.createStatement();
-             ResultSet resultSet = statement.executeQuery(querySql)) {
-            while (resultSet.next()) {
-                segmentByteSize = resultSet.getInt("sum_");
-            }
-        } catch (SQLException e) {
-            throw e;
-        }
-        return segmentByteSize;
-    }
-
-    public static List<String> getLobSegmentAndIndexName(String tableName, Connection conn) throws SQLException {
-        List<String> strList = new ArrayList<>();
-        Statement statement = null;
-        ResultSet resultSet = null;
-        try {
-            String querySql = String.format("select SEGMENT_NAME, INDEX_NAME from USER_LOBS where TABLE_NAME = '%s'", tableName);
-            statement = conn.createStatement();
-            resultSet = statement.executeQuery(querySql);
-            while (resultSet.next()) {
-                strList.add(resultSet.getString("SEGMENT_NAME"));
-                strList.add(resultSet.getString("INDEX_NAME"));
-            }
-        } catch (SQLException e) {
-            throw e;
-        } finally {
-            if (resultSet != null) {
-                resultSet.close();
-            }
-            if (statement != null) {
-                statement.close();
-            }
-        }
-        return strList;
-    }
 
     public static List<ExplainRecord> explainPlan(String rawSql, Connection conn) throws SQLException {
         CommonUtil util = new CommonUtil();
@@ -125,8 +38,8 @@ public class Db2Util {
             String explainSql = String.format("explain plan set statement_id = '%s' for %s", statementId,rawSql);
             statement = conn.createStatement();
             statement.execute(explainSql);
-            String querySql = String.format("select OPERATION,OPTIONS,OBJECT_NAME,ACCESS_PREDICATES,FILTER_PREDICATES " +
-                    "from PLAN_TABLE where STATEMENT_ID = '%s'", statementId);
+            String querySql = String.format("select OPERATION,OPTIONS,OBJECT_NAME,ACCESS_PREDICATES,FILTER_PREDICATES "
+                    + "from PLAN_TABLE where STATEMENT_ID = '%s'", statementId);
             resultSet = statement.executeQuery(querySql);
             while (resultSet.next()) {
                 ExplainRecord er = new ExplainRecord();
@@ -185,24 +98,24 @@ public class Db2Util {
 
         Connection conn;
         try {
-            // 这里的service name是数据库名
-            String serviceName = "";
+            // 这里的database name是数据库名
+            String databaseName = "";
             List<Param> additionalParamsList = dsn.getAdditionalParamsList();
             if (CollectionUtils.isNotEmpty(additionalParamsList)) {
                 for (Param param : additionalParamsList) {
-                    if (RuleConstant.SERVICE_NAME.equals(param.getKey())) {
+                    if (RuleConstant.DATABASE_NAME.equals(param.getKey())) {
                         if (StringUtils.isNotEmpty(param.getValue())) {
-                            serviceName = param.getValue();
+                            databaseName = param.getValue();
                         }
                     }
                 }
             }
-            if (StringUtils.isEmpty(serviceName)) {
-                throw new RuntimeException("service name is empty");
+            if (StringUtils.isEmpty(databaseName)) {
+                throw new RuntimeException("database name is empty");
             }
             Class.forName("com.ibm.db2.jcc.DB2Driver");
-            // example:jdbc:db2://localhost:50000/SAMPLE
-            String url = String.format("jdbc:db2://%s:%s/%s", dsn.getHost(), dsn.getPort(), serviceName);
+            // example:jdbc:db2://localhost:50000/
+            String url = String.format("jdbc:db2://%s:%s/%s", dsn.getHost(), dsn.getPort(), databaseName);
             conn = DriverManager.getConnection(url, dsn.getUser(), dsn.getPassword());
         } catch (Throwable e) {
             log.error("create db2 connection failed:" + ExceptionUtils.getFullStackTrace(e));
@@ -239,19 +152,16 @@ public class Db2Util {
             } else {
                 return estimateInsertStmtAffectRows(insertStmt);
             }
-
-        } else if (statement instanceof OracleUpdateStatement) {
+        } else if (statement instanceof SQLUpdateStatement) {
             SQLUpdateStatement updateStmt = (SQLUpdateStatement) statement;
             return estimateUpdateStmtAffectRows(conn, updateStmt);
 
         } else if (statement instanceof SQLDeleteStatement) {
             SQLDeleteStatement deleteStmt = (SQLDeleteStatement) statement;
             return estimateDeleteStmtAffectRows(conn, deleteStmt);
-
         } else if (statement instanceof SQLSelectStatement) {
             SQLSelect selectStmt = ((SQLSelectStatement) statement).getSelect();
             return estimateSelectStmtAffectRows(conn, selectStmt);
-
         } else {
             throw new SqlNotSupportException("not support stmt");
         }
@@ -264,7 +174,7 @@ public class Db2Util {
 
     public static Integer estimateUpdateStmtAffectRows(Connection conn, SQLUpdateStatement stmt) throws SQLException {
         SQLSelect s = new SQLSelect();
-        OracleSelectQueryBlock q = new OracleSelectQueryBlock();
+        DB2SelectQueryBlock q = new DB2SelectQueryBlock();
         q.addSelectItem("count(*)", (String) null);
         s.setQuery(q);
 
@@ -279,7 +189,7 @@ public class Db2Util {
 
     public static Integer estimateDeleteStmtAffectRows(Connection conn, SQLDeleteStatement stmt) throws SQLException {
         SQLSelect s = new SQLSelect();
-        OracleSelectQueryBlock q = new OracleSelectQueryBlock();
+        DB2SelectQueryBlock q = new DB2SelectQueryBlock();
         q.addSelectItem("count(*)", (String) null);
         s.setQuery(q);
 
@@ -294,7 +204,7 @@ public class Db2Util {
 
     public static Integer estimateSelectStmtAffectRows(Connection conn, SQLSelect stmt) throws SQLException {
         SQLSelect s = new SQLSelect();
-        OracleSelectQueryBlock q = new OracleSelectQueryBlock();
+        DB2SelectQueryBlock q = new DB2SelectQueryBlock();
         q.addSelectItem("count(*)", (String) null);
         s.setQuery(q);
 
@@ -302,7 +212,6 @@ public class Db2Util {
         not support list:
             1. with clause;
             2. union select;
-            3. model clause.
         */
 
         SQLSelectQuery query = stmt.getQuery();
@@ -314,19 +223,8 @@ public class Db2Util {
             throw new SqlNotSupportException("not support union select");
         }
 
-        if (query instanceof OracleSelectQueryBlock) {
-            OracleSelectQueryBlock oq = (OracleSelectQueryBlock) query;
-            if (oq.getModelClause() != null) {
-                throw new SqlNotSupportException("not support select model clause");
-            }
-        }
-
         SQLSelectQueryBlock qb = stmt.getQueryBlock();
         if (qb != null) {
-            // Oracle 不支持 SELECT ... INTO 语法，解析器能解析, 过滤不必要的执行.
-            if (qb.getInto() != null) {
-                throw new SqlNotSupportException("not support select into");
-            }
             if (qb.isDistinct() || qb.getGroupBy() != null) {
                 q.setFrom(qb, "");
             } else {

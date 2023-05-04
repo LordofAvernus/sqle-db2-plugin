@@ -88,6 +88,7 @@ public class Rule6 extends AbstractRuleHandler {
             return listener.getParseTree();
         }
 
+        @Override
         public void enterCreateTriggerStatement(DB2Parser.CreateTriggerStatementContext ctx) {
             List<ParseTree> list = ctx.children;
             List<String> strings = new ArrayList<>();
@@ -96,6 +97,5 @@ public class Rule6 extends AbstractRuleHandler {
             });
             parseTree = strings;
         }
-
     }
 }
