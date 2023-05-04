@@ -25,6 +25,41 @@ create table table5(ID  INTEGER primary key NOT NULL,NAME VARCHAR(250));
 INSERT INTO DB2INST1.TABLE5
 (ID, NAME)
 VALUES(1, 'Brazil');
+--规则6执行初始化sql
+CREATE TABLE table6 (id integer NOT NULL PRIMARY KEY,name char(8));
+CREATE TRIGGER table6_trigger before update on table6 referencing old as o new as n for each row when ( n.name = '2' ) set n.name = '3';
+
+--规则7执行初始化sql
+CREATE TABLE table7 (
+                        id integer NOT NULL PRIMARY KEY,
+                        name char(8)
+);
+
+--规则8执行初始化sql
+CREATE TABLE table8_1 (
+                          id integer NOT NULL PRIMARY KEY,
+                          name char(8)
+);
+CREATE TABLE table8 (
+                        bookid integer NOT NULL PRIMARY KEY,
+                        bookName char(20) NOT NULL,
+                        categoryId integer NOT NULL REFERENCES table8_1(id)
+);
+--规则9执行初始化sql
+CREATE TABLE table9 (
+                        id integer NOT NULL PRIMARY KEY,
+                        name char(8)
+);
+INSERT INTO table9 (id,name) values (1,'小明');
+select name from (select name from table9);
+
+--规则10执行初始化sql
+CREATE TABLE table10 (
+                         id integer NOT NULL PRIMARY KEY,
+                         name char(8),
+                         hobby char(8)
+);
+select id,name,hobby from table10;
 
 --规则13
 CREATE TABLE table13 (ID INT primary key NOT NULL);
@@ -87,41 +122,7 @@ VALUES(1, 3);
 INSERT INTO DB2INST1.TABLE23_4
 (ID, AGE)
 VALUES(1, 4);
---规则6执行初始化sql
-CREATE TABLE table6 (id integer NOT NULL PRIMARY KEY,name char(8));
-CREATE TRIGGER table6_trigger before update on table6 referencing old as o new as n for each row when ( n.name = '2' ) set n.name = '3';
 
---规则7执行初始化sql
-CREATE TABLE table7 (
-    id integer NOT NULL PRIMARY KEY,
-    name char(8)
-);
-
---规则8执行初始化sql
-CREATE TABLE table8_1 (
-    id integer NOT NULL PRIMARY KEY,
-    name char(8)
-);
-CREATE TABLE table8 (
-    bookid integer NOT NULL PRIMARY KEY,
-    bookName char(20) NOT NULL,
-    categoryId integer NOT NULL REFERENCES table8_1(id)
-);
---规则9执行初始化sql
-CREATE TABLE table9 (
-                        id integer NOT NULL PRIMARY KEY,
-                        name char(8)
-);
-INSERT INTO table9 (id,name) values (1,'小明');
-select name from (select name from table9);
-
---规则10执行初始化sql
-CREATE TABLE table10 (
-    id integer NOT NULL PRIMARY KEY,
-    name char(8),
-    hobby char(8)
-);
-select id,name,hobby from table10;
 
 
 --规则25执行初始化sql
