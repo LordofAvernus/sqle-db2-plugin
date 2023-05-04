@@ -22,6 +22,7 @@ public class RuleConstant {
     public static final String BITMAP_AND = "BITMAP AND";
     public static final String PARALLEL = "parallel";
     public static final String SELECT_FOR_UPDATE = "select .* for +update";
+    public static final String FOR_UPDATE = "forupdate";
     public static final String ROWNUM = "rownum";
     public static final String CHAR = "char";
     public static final String ONE_EQUAL_ONE = "1 = 1";

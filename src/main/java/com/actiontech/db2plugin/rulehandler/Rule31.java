@@ -1,10 +1,23 @@
 package com.actiontech.db2plugin.rulehandler;
 
+import com.actiontech.db2plugin.antlr4.DB2Lexer;
+import com.actiontech.db2plugin.antlr4.DB2Parser;
+import com.actiontech.db2plugin.antlr4.DB2ParserBaseListener;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
+import com.alibaba.druid.sql.SQLUtils;
+import com.alibaba.druid.sql.ast.SQLStatement;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
+import org.antlr.v4.runtime.CharStream;
+import org.antlr.v4.runtime.CharStreams;
+import org.antlr.v4.runtime.CommonTokenStream;
+import org.antlr.v4.runtime.tree.ParseTree;
+import org.antlr.v4.runtime.tree.ParseTreeWalker;
+import org.apache.commons.lang.StringUtils;
+
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -30,8 +43,41 @@ public class Rule31 extends AbstractRuleHandler {
     @Override
     public Response handle(String sql, List<String> sqlList) throws Throwable {
         Response response = new Response();
-        //暂时先跳过，后面使用antlr解析
-
+        List<String> parseTree = AuthorityConstraintListener.authorityRule(sql);
+        parseTree.stream().forEach(x -> {
+            if (StringUtils.isNotEmpty(x)) {
+                if (x.toLowerCase().contains(RuleConstant.FOR_UPDATE)) {
+                    response.setLevel(level);
+                    response.setMessage(desc);
+                }
+            }
+        });
         return response;
+    }
+
+    @Data
+    static class AuthorityConstraintListener extends DB2ParserBaseListener {
+
+        private List<String> parseTree;
+
+        public static List<String> authorityRule(String sql) {
+            CharStream input = CharStreams.fromString(sql);
+            DB2Lexer lexer = new DB2Lexer(input);
+            CommonTokenStream tokens = new CommonTokenStream(lexer);
+            DB2Parser parser = new DB2Parser(tokens);
+            ParseTreeWalker walker = new ParseTreeWalker();
+            AuthorityConstraintListener listener = new AuthorityConstraintListener();
+            walker.walk(listener, parser.sqlStatement());
+            return listener.getParseTree();
+        }
+
+        public void enterSqlStatement(DB2Parser.SqlStatementContext ctx) {
+            List<ParseTree> children = ctx.children;
+            List<String> list = new ArrayList<>();
+            children.stream().forEach(x -> {
+                list.add(x.getText());
+            });
+            parseTree = list;
+        }
     }
 }
