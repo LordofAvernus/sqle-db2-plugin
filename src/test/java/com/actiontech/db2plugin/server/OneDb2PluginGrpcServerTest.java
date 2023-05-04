@@ -353,7 +353,11 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DDL_CONVENTION)
                 .setLevel(RuleConstant.WARN)
                 .build());
-        Vo.parseSql = "create table table8 (bookid number(10) not null primary key,bookName varchar2(20) not null,price number(10,2),categoryId number(10) not null references Category(id));";
+        Vo.parseSql = "CREATE TABLE table8 (\n" +
+                "    bookid integer NOT NULL PRIMARY KEY,\n" +
+                "    bookName char(20) NOT NULL,\n" +
+                "    categoryId integer NOT NULL REFERENCES table8_1(id)\n" +
+                ");";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = "drop table table8;";
@@ -881,8 +885,8 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
                 .setLevel(RuleConstant.WARN)
                 .build());
-        //Vo.parseSql = "select id from table26 where id != 1;";
-        Vo.parseSql = "delete from table26 where id != 1;";
+        Vo.parseSql = "SELECT id,name FROM table26 WHERE id != 1;";
+        //Vo.parseSql = "delete from table26 where id != 1;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
