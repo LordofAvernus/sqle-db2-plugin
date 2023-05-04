@@ -54,7 +54,7 @@ public class TwoDb2PluginGrpcServerTest {
                     .setHost("10.186.64.107")
                     .setPort("50000")
                     .setUser("db2inst1")
-                    .setPassword("pkslow")
+                    .setPassword("123456")
                     .setDatabase("testdb")
                     .addAdditionalParams(Param.newBuilder()
                             .setKey(RuleConstant.SERVICE_NAME)
@@ -301,8 +301,8 @@ public class TwoDb2PluginGrpcServerTest {
         //Vo.parseSql = "CREATE TRIGGER table6_trigger no cascade before insert on table6 referencing new as obj for each row set obj.id=nextval for sales1_seq;";
         Vo.parseSql = "CREATE TRIGGER NEW_HIRED AFTER INSERT ON EMPLOYEE FOR EACH ROW UPDATE COMPANY_STATS SET NBEMP = NBEMP+1;";
 
-        Vo.auditSqls.add(OneDb2PluginGrpcServerTest.Vo.parseSql);
-        Vo.execSql = OneDb2PluginGrpcServerTest.Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = "drop TRIGGER table6_trigger;";
         Vo.txSqlList = null;
 
@@ -313,7 +313,7 @@ public class TwoDb2PluginGrpcServerTest {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
             expectedEx.expectMessage(
-                    String.format("规则'%s'异常:%s", OneDb2PluginGrpcServerTest.Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
         }
     }
     @Test
@@ -327,8 +327,8 @@ public class TwoDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.ERROR)
                 .build());
         Vo.parseSql = "create table table7 (id char(8) not null, name char(8),age char(8));";
-        Vo.auditSqls.add(OneDb2PluginGrpcServerTest.Vo.parseSql);
-        Vo.execSql = OneDb2PluginGrpcServerTest.Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
 
@@ -339,7 +339,7 @@ public class TwoDb2PluginGrpcServerTest {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
             expectedEx.expectMessage(
-                    String.format("规则'%s'异常:%s", OneDb2PluginGrpcServerTest.Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
         }
     }
     @Test
@@ -353,8 +353,8 @@ public class TwoDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.WARN)
                 .build());
         Vo.parseSql = "create table table8 (bookid number(10) not null primary key,price number(10,2),categoryId number(10) not null references Category(id));";
-        Vo.auditSqls.add(OneDb2PluginGrpcServerTest.Vo.parseSql);
-        Vo.execSql = OneDb2PluginGrpcServerTest.Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = "drop table table8;";
         Vo.txSqlList = null;
 
@@ -365,7 +365,7 @@ public class TwoDb2PluginGrpcServerTest {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
             expectedEx.expectMessage(
-                    String.format("规则'%s'异常:%s", OneDb2PluginGrpcServerTest.Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
         }
     }
     @Test
@@ -379,8 +379,8 @@ public class TwoDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.WARN)
                 .build());
         Vo.parseSql = "select name from (select name from table9);";
-        Vo.auditSqls.add(OneDb2PluginGrpcServerTest.Vo.parseSql);
-        Vo.execSql = OneDb2PluginGrpcServerTest.Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
 
@@ -391,7 +391,7 @@ public class TwoDb2PluginGrpcServerTest {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
             expectedEx.expectMessage(
-                    String.format("规则'%s'异常:%s", OneDb2PluginGrpcServerTest.Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
         }
     }
     @Test
@@ -410,8 +410,8 @@ public class TwoDb2PluginGrpcServerTest {
                         .setType(RuleConstant.PARAM_TYPE_INT).build())
                 .build());
         Vo.parseSql = "select id,name from table10;";
-        Vo.auditSqls.add(OneDb2PluginGrpcServerTest.Vo.parseSql);
-        Vo.execSql = OneDb2PluginGrpcServerTest.Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
 
@@ -422,7 +422,7 @@ public class TwoDb2PluginGrpcServerTest {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
             expectedEx.expectMessage(
-                    String.format("规则'%s'异常:%s", OneDb2PluginGrpcServerTest.Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
         }
     }
 
@@ -820,8 +820,8 @@ public class TwoDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.WARN)
                 .build());
         Vo.parseSql = "SELECT t.ID,t2.ID FROM TABLE24 t,TABLE24_1 t2;";
-        Vo.auditSqls.add(OneDb2PluginGrpcServerTest.Vo.parseSql);
-        Vo.execSql = OneDb2PluginGrpcServerTest.Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
 
@@ -832,7 +832,7 @@ public class TwoDb2PluginGrpcServerTest {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
             expectedEx.expectMessage(
-                    String.format("规则'%s'异常:%s", OneDb2PluginGrpcServerTest.Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
         }
     }
     @Test
@@ -847,8 +847,8 @@ public class TwoDb2PluginGrpcServerTest {
                 .build());
         //Vo.parseSql = "select name from table25 union select name from table25_1";
         Vo.parseSql = "delete from table25 where name in (select name from table25_1 union select name from table25_2 union all select name from table25_3);";
-        Vo.auditSqls.add(OneDb2PluginGrpcServerTest.Vo.parseSql);
-        Vo.execSql = OneDb2PluginGrpcServerTest.Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
 
@@ -859,7 +859,7 @@ public class TwoDb2PluginGrpcServerTest {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
             expectedEx.expectMessage(
-                    String.format("规则'%s'异常:%s", OneDb2PluginGrpcServerTest.Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
         }
     }
 
@@ -875,8 +875,8 @@ public class TwoDb2PluginGrpcServerTest {
                 .build());
         //Vo.parseSql = "select id from table26 where id != 1;";
         Vo.parseSql = "select id from table26 where id != 1;";
-        Vo.auditSqls.add(OneDb2PluginGrpcServerTest.Vo.parseSql);
-        Vo.execSql = OneDb2PluginGrpcServerTest.Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
 
@@ -887,7 +887,7 @@ public class TwoDb2PluginGrpcServerTest {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
             expectedEx.expectMessage(
-                    String.format("规则'%s'异常:%s", OneDb2PluginGrpcServerTest.Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
         }
     }
 
@@ -902,8 +902,8 @@ public class TwoDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.ERROR)
                 .build());
         Vo.parseSql = "alter table table27 drop column name;";
-        Vo.auditSqls.add(OneDb2PluginGrpcServerTest.Vo.parseSql);
-        Vo.execSql = OneDb2PluginGrpcServerTest.Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = "";
         Vo.txSqlList = null;
 
@@ -914,7 +914,7 @@ public class TwoDb2PluginGrpcServerTest {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
             expectedEx.expectMessage(
-                    String.format("规则'%s'异常:%s", OneDb2PluginGrpcServerTest.Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
         }
     }
 
@@ -929,8 +929,8 @@ public class TwoDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.ERROR)
                 .build());
         Vo.parseSql = "alter table table28 drop primary key;";
-        Vo.auditSqls.add(OneDb2PluginGrpcServerTest.Vo.parseSql);
-        Vo.execSql = OneDb2PluginGrpcServerTest.Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = "";
         Vo.txSqlList = null;
 
@@ -941,7 +941,7 @@ public class TwoDb2PluginGrpcServerTest {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
             expectedEx.expectMessage(
-                    String.format("规则'%s'异常:%s", OneDb2PluginGrpcServerTest.Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
         }
     }
 
@@ -957,8 +957,8 @@ public class TwoDb2PluginGrpcServerTest {
                 .build());
         //Vo.parseSql = "select name from table29 where name like '%abc' and id like '' and value = 2;";
         Vo.parseSql ="update table29 set name ='wang' where name like '%abc';";
-        Vo.auditSqls.add(OneDb2PluginGrpcServerTest.Vo.parseSql);
-        Vo.execSql = OneDb2PluginGrpcServerTest.Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = "";
         Vo.txSqlList = null;
 
@@ -969,7 +969,7 @@ public class TwoDb2PluginGrpcServerTest {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
             expectedEx.expectMessage(
-                    String.format("规则'%s'异常:%s", OneDb2PluginGrpcServerTest.Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
         }
     }
 
@@ -984,8 +984,8 @@ public class TwoDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.NOTICE)
                 .build());
         Vo.parseSql = "create table table30 (name VARCHAR2(10));";
-        Vo.auditSqls.add(OneDb2PluginGrpcServerTest.Vo.parseSql);
-        Vo.execSql = OneDb2PluginGrpcServerTest.Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = "DROP TABLE table30;";
         Vo.txSqlList = null;
 
@@ -996,7 +996,7 @@ public class TwoDb2PluginGrpcServerTest {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
             expectedEx.expectMessage(
-                    String.format("规则'%s'异常:%s", OneDb2PluginGrpcServerTest.Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
         }
     }
 
@@ -1011,8 +1011,8 @@ public class TwoDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.ERROR)
                 .build());
         Vo.parseSql = "select * from table31 for update";
-        Vo.auditSqls.add(OneDb2PluginGrpcServerTest.Vo.parseSql);
-        Vo.execSql = OneDb2PluginGrpcServerTest.Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
 
@@ -1023,7 +1023,7 @@ public class TwoDb2PluginGrpcServerTest {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
             expectedEx.expectMessage(
-                    String.format("规则'%s'异常:%s", OneDb2PluginGrpcServerTest.Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
         }
     }
     @Test
@@ -1041,8 +1041,8 @@ public class TwoDb2PluginGrpcServerTest {
         //Vo.parseSql = "insert into table32(id) select id  from table32_1  where age = (SELECT MAX(age) FROM table32_2);";
         //Vo.parseSql = "UPDATE table32 SET name = select name from table32_1 where age = (SELECT MAX(age) FROM table32_2);";
         Vo.parseSql = "delete from table32 where age = (SELECT MAX(age) FROM table32_1);";
-        Vo.auditSqls.add(OneDb2PluginGrpcServerTest.Vo.parseSql);
-        Vo.execSql = OneDb2PluginGrpcServerTest.Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
 
@@ -1053,7 +1053,7 @@ public class TwoDb2PluginGrpcServerTest {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
             expectedEx.expectMessage(
-                    String.format("规则'%s'异常:%s", OneDb2PluginGrpcServerTest.Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
         }
     }
     @Test
@@ -1072,8 +1072,8 @@ public class TwoDb2PluginGrpcServerTest {
         //Vo.parseSql = "delete FROM db2inst1.EMPLOYEE_SALARY a where a.name = 1;";
         Vo.parseSql = "update db2inst1.table33 set name = 1;";
         //Vo.parseSql = "SELECT a.id FROM table33 a;";
-        Vo.auditSqls.add(OneDb2PluginGrpcServerTest.Vo.parseSql);
-        Vo.execSql = OneDb2PluginGrpcServerTest.Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
 
@@ -1084,7 +1084,7 @@ public class TwoDb2PluginGrpcServerTest {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
             expectedEx.expectMessage(
-                    String.format("规则'%s'异常:%s", OneDb2PluginGrpcServerTest.Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
         }
     }
 
@@ -1105,8 +1105,8 @@ public class TwoDb2PluginGrpcServerTest {
                 .build());
         //Vo.parseSql = "SELECT id FROM table34;";
         Vo.parseSql = "delete from table34 where name = '2';";
-        Vo.auditSqls.add(OneDb2PluginGrpcServerTest.Vo.parseSql);
-        Vo.execSql = OneDb2PluginGrpcServerTest.Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
 
@@ -1117,7 +1117,7 @@ public class TwoDb2PluginGrpcServerTest {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
             expectedEx.expectMessage(
-                    String.format("规则'%s'异常:%s", OneDb2PluginGrpcServerTest.Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
         }
     }
 
@@ -1139,8 +1139,8 @@ public class TwoDb2PluginGrpcServerTest {
         //Vo.parseSql = "update table35 a,(select * from B where xx='xxx') b set id = 1 where a.id =b.id;";
         //Vo.parseSql = "update table35 a,table35_1 b set id = 1 where a.id =b.id;";
         //Vo.parseSql = "delete id from table35 where id in (select id from table35_1);";
-        Vo.auditSqls.add(OneDb2PluginGrpcServerTest.Vo.parseSql);
-        Vo.execSql = OneDb2PluginGrpcServerTest.Vo.parseSql;
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
 
@@ -1151,7 +1151,7 @@ public class TwoDb2PluginGrpcServerTest {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
             expectedEx.expectMessage(
-                    String.format("规则'%s'异常:%s", OneDb2PluginGrpcServerTest.Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
         }
     }
 
