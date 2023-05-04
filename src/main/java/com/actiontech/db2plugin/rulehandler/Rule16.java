@@ -5,11 +5,15 @@ import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.alibaba.druid.sql.SQLUtils;
+import com.alibaba.druid.sql.ast.SQLIndexDefinition;
 import com.alibaba.druid.sql.ast.SQLStatement;
+import com.alibaba.druid.sql.ast.statement.SQLCreateIndexStatement;
 import com.alibaba.druid.sql.ast.statement.SQLCreateTableStatement;
+import com.alibaba.druid.sql.ast.statement.SQLSelectOrderByItem;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -65,6 +69,23 @@ public class Rule16 extends AbstractRuleHandler {
                     response.setMessage(desc);
                     return response;
                 }
+            }
+            if (sqlStatement instanceof SQLCreateIndexStatement) {
+                SQLCreateIndexStatement sqlCreateIndexStatement = (SQLCreateIndexStatement) sqlStatement;
+                SQLIndexDefinition indexDefinition = sqlCreateIndexStatement.getIndexDefinition();
+                if (indexDefinition == null) {
+                    continue;
+                }
+                List<SQLSelectOrderByItem> columns = indexDefinition.getColumns();
+                if(CollectionUtils.isNotEmpty(columns)){
+                    if (columns.size() > Long.parseLong(params.stream().filter(x -> RuleConstant.CONSTANT_INDEX_COUNT.equals(x.getKey()))
+                            .collect(Collectors.toList()).get(0).getValue())) {
+                        response.setLevel(level);
+                        response.setMessage(desc);
+                        return response;
+                    }
+                }
+
             }
         }
         return response;

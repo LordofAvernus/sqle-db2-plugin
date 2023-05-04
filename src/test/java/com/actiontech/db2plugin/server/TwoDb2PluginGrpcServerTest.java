@@ -162,7 +162,7 @@ public class TwoDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DQL_CONVENTION)
                 .setLevel(RuleConstant.ERROR)
                 .build());
-        Vo.parseSql = "select ta.*,tb.* from table1 ta,table1_1 tb where ta.id = tb.id;";
+        Vo.parseSql = "select t.*,t2.* from TABKE1 t ,TABKE1_1 t2  where t.id = t2.id;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -189,7 +189,7 @@ public class TwoDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DQL_CONVENTION)
                 .setLevel(RuleConstant.ERROR)
                 .build());
-        Vo.parseSql = "delete from table2;";
+        Vo.parseSql = "DELETE FROM TABKE2;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -216,7 +216,7 @@ public class TwoDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DQL_CONVENTION)
                 .setLevel(RuleConstant.ERROR)
                 .build());
-        Vo.parseSql = "select b.name from ta a,tb b group by b.name having count(b.name)>1;";
+        Vo.parseSql = "SELECT t2.name  FROM TABKE3 t ,TABKE3_1 t2  GROUP BY t2.name  HAVING COUNT(t2.name) > 0;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -243,7 +243,7 @@ public class TwoDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_USAGE_SUGGESTION)
                 .setLevel(RuleConstant.ERROR)
                 .build());
-        Vo.parseSql = "drop view table4;";
+        Vo.parseSql = "DROP VIEW TABKE4_1 ;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -270,7 +270,7 @@ public class TwoDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_USAGE_SUGGESTION)
                 .setLevel(RuleConstant.ERROR)
                 .build());
-        Vo.parseSql = "CREATE VIEW table5 AS select name from table5_1;";
+        Vo.parseSql = "CREATE VIEW TABKE5_2 AS select NAME from TABKE5 WHERE ID =1;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -440,7 +440,7 @@ public class TwoDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DDL_CONVENTION)
                 .setLevel(RuleConstant.NOTICE)
                 .build());
-        Vo.parseSql = "create table table11 (id int,name varchar2(10));";
+        Vo.parseSql = "create table table11_1 (id integer primary key NOT NULL,name varchar(10));";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -467,7 +467,7 @@ public class TwoDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DDL_CONVENTION)
                 .setLevel(RuleConstant.NOTICE)
                 .build());
-        Vo.parseSql = "ALTER TABLE table12 ADD birth DATE NOT NULL;";
+        Vo.parseSql = "ALTER TABLE TABLE12 ALTER COLUMN NAME SET DATA TYPE TIMESTAMP;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -548,7 +548,7 @@ public class TwoDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_NAMING_CONVENTION)
                 .setLevel(RuleConstant.WARN)
                 .build());
-        Vo.parseSql = "CREATE TABLE table15 ( id NUMBER(10) primary key NOT NULL, \"AFTER\" VARCHAR2(50) unique NOT NULL );";
+        Vo.parseSql = "CREATE TABLE table15_1 ( id INTEGER, AFTER VARCHAR(50));";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -581,16 +581,7 @@ public class TwoDb2PluginGrpcServerTest {
                         .setDesc("最大索引个数")
                         .setType(RuleConstant.PARAM_TYPE_INT).build())
                 .build());
-        Vo.parseSql = "CREATE TABLE test16 (\n" +
-                "id NUMBER ( 10 ) constraint uniq_index_uni16_1 UNIQUE,\n" +
-                "name VARCHAR2 ( 10 ) constraint uniq_index_uni16_2 UNIQUE,\n" +
-                "age VARCHAR2 ( 10 ) constraint uniq_index_uni16_3 UNIQUE,\n" +
-                "gender VARCHAR2 ( 10 ) constraint uniq_index_uni6_4 UNIQUE,\n" +
-                "class VARCHAR2 ( 10 ) constraint uniq_index_uni16_5 UNIQUE,\n" +
-                "sex NUMBER ( 2 ) constraint uniq_index_uni16_6 UNIQUE,\n" +
-                "teacher VARCHAR2 ( 10 ),\n" +
-                "CONSTRAINT uniq_pk_uni_16_2 UNIQUE ( teacher ) \n" +
-                ");";
+        Vo.parseSql = "CREATE INDEX table16_1Index ON table16_1 (id,name,age,gender);";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -644,7 +635,7 @@ public class TwoDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DDL_CONVENTION)
                 .setLevel(RuleConstant.NOTICE)
                 .build());
-        Vo.parseSql = "drop table SYSCAT.table18,table18_1 ;";
+        Vo.parseSql = "drop table DB2INST1.table18,table18_1 ;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;

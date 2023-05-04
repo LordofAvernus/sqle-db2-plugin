@@ -1,11 +1,92 @@
 --规则1执行初始化sql
-create table TABLE1
-(
-    ID   NUMBER(10) PRIMARY KEY,
-    NAME VARCHAR2(10) ,
-    AGE  VARCHAR2(10)
-);
+create table table1(ID  INTEGER  primary key NOT NULL);
+create table table1_1(ID INTEGER  primary key NOT NULL,NAME VARCHAR(250));
+--规则2
+create table table2(ID  INTEGER primary key NOT NULL,age INTEGER);
+INSERT INTO TABLE2
+(ID,AGE)
+VALUES(1,10);
+--规则3
+create table table3(ID  INTEGER primary key NOT NULL);
+create table table3_1(ID INTEGER primary key NOT NULL,NAME VARCHAR(250));
+INSERT INTO DB2INST1.TABLE3
+(ID)
+VALUES(1);
+INSERT INTO DB2INST1.TABLE3_1
+(ID,NAME)
+VALUES(1,'测试');
+--规则4
+create table table4(ID  INTEGER primary key NOT NULL,NAME VARCHAR(250), AGE INTEGER);
+CREATE  VIEW table4_1 AS select id from tabke4;
+CREATE  INDEX NAME ON TABLE4(NAME);
+CREATE  INDEX AGE ON TABLE4(AGE);
+--规则5
+create table table5(ID  INTEGER primary key NOT NULL,NAME VARCHAR(250));
+INSERT INTO DB2INST1.TABLE5
+(ID, NAME)
+VALUES(1, 'Brazil');
 
+--规则13
+CREATE TABLE table13 (ID INT primary key NOT NULL);
+CREATE TABLE table13_1 (ID INT primary key NOT NULL);
+--规则14
+CREATE TABLE table14 (ID INT primary key NOT NULL,NAME VARCHAR(50));
+--规则16
+create table table16 ( id  integer primary key NOT NULL,  name  varchar(10), age  varchar(10) ,gender varchar(10),
+class   varchar(10) ,teacher varchar(10));
+create table table16_1 ( id  integer primary key NOT NULL,  name  varchar(10), age  varchar(10) ,gender varchar(10),
+class   varchar(10) ,teacher varchar(10));
+--规则17
+create table table17(ID  INTEGER primary key NOT NULL,NAME VARCHAR(250));
+--规则18
+create table table18_1(ID  INTEGER primary key NOT NULL,NAME VARCHAR(250));
+--规则19
+create table table19(ID  INTEGER primary key NOT NULL,col1 VARCHAR(250));
+create table table19_1(ID  INTEGER primary key NOT NULL,col2 VARCHAR(250));
+create table table19_2(ID  INTEGER primary key NOT NULL,col3 VARCHAR(250));
+create table table19_3(ID  INTEGER primary key NOT NULL,col4 VARCHAR(250));
+INSERT INTO DB2INST1.TABLE19
+(ID)
+VALUES(1);
+INSERT INTO DB2INST1.TABLE19_1
+(ID)
+VALUES(1);
+INSERT INTO DB2INST1.TABLE19_2
+(ID)
+VALUES(1);
+INSERT INTO DB2INST1.TABLE19_3
+(ID)
+VALUES(1);
+--规则20
+create table table20(ID  INTEGER primary key NOT NULL,age integer,name VARCHAR(250));
+--规则21
+create table table21(ID  INTEGER primary key NOT NULL,column1 integer,column2 integer);
+create table table21_1(ID  INTEGER primary key NOT NULL,column1 integer,column2 integer);
+INSERT INTO DB2INST1.TABLE21_1
+(ID, COLUMN1, COLUMN2)
+VALUES(10, 10, 10);
+
+--规则23
+create table table23(ID  INTEGER primary key NOT NULL,col1 integer,age integer);
+create table table23_1(ID  INTEGER primary key NOT NULL,age integer);
+create table table23_2(ID  INTEGER primary key NOT NULL,age integer);
+create table table23_3(ID  INTEGER primary key NOT NULL,age integer);
+create table table23_4(ID  INTEGER primary key NOT NULL,age integer);
+INSERT INTO DB2INST1.TABLE23
+(ID, COL1, AGE)
+VALUES(1, 1, 0);
+INSERT INTO DB2INST1.TABLE23_1
+(ID, AGE)
+VALUES(1, 1);
+INSERT INTO DB2INST1.TABLE23_2
+(ID, AGE)
+VALUES(1, 2);
+INSERT INTO DB2INST1.TABLE23_3
+(ID, AGE)
+VALUES(1, 3);
+INSERT INTO DB2INST1.TABLE23_4
+(ID, AGE)
+VALUES(1, 4);
 --规则6执行初始化sql
 CREATE TABLE table6 (id integer NOT NULL PRIMARY KEY,name char(8));
 CREATE TRIGGER table6_trigger before update on table6 referencing old as o new as n for each row when ( n.name = '2' ) set n.name = '3';
@@ -130,6 +211,7 @@ CREATE TABLE table35 (
 );
 CREATE TABLE table35_1 (
     book_id integer NOT NULL PRIMARY KEY,
+    name char(8),
     name char(8),
     id integer
 );

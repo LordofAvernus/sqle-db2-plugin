@@ -161,7 +161,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DQL_CONVENTION)
                 .setLevel(RuleConstant.ERROR)
                 .build());
-        Vo.parseSql = "select * from table1;";
+        Vo.parseSql = "select * from TABKE1;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -188,7 +188,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DQL_CONVENTION)
                 .setLevel(RuleConstant.ERROR)
                 .build());
-        Vo.parseSql = "update table2 set id = 1;";
+        Vo.parseSql = "update TABKE2 set id = 1;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -215,7 +215,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DQL_CONVENTION)
                 .setLevel(RuleConstant.ERROR)
                 .build());
-        Vo.parseSql = "select a.id from table3 a group  by a.id having count(a.id)>1;";
+        Vo.parseSql = "SELECT  * FROM TABKE3 t GROUP BY t.ID HAVING COUNT(t.ID) > 1;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -242,7 +242,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_USAGE_SUGGESTION)
                 .setLevel(RuleConstant.ERROR)
                 .build());
-        Vo.parseSql = "drop table table4;";
+        Vo.parseSql = "DROP TABLE TABKE4;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -269,7 +269,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_USAGE_SUGGESTION)
                 .setLevel(RuleConstant.ERROR)
                 .build());
-        Vo.parseSql = "CREATE VIEW table5 AS SELECT id  FROM table5_1  WHERE anme = 'Brazil';";
+        Vo.parseSql = "CREATE VIEW TABKE5_1  AS SELECT ID  FROM TABKE5 t  WHERE  NAME = 'Brazil';";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -443,7 +443,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DDL_CONVENTION)
                 .setLevel(RuleConstant.NOTICE)
                 .build());
-        Vo.parseSql = "create table table11 (id integer);";
+        Vo.parseSql = "create table table11 (id integer  primary key NOT NULL);";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -470,7 +470,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DDL_CONVENTION)
                 .setLevel(RuleConstant.NOTICE)
                 .build());
-        Vo.parseSql = "CREATE TABLE TABLE12 (ID INT);";
+        Vo.parseSql = "CREATE TABLE TABLE12 (ID INT primary key NOT NULL,NAME VARCHAR(10));";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -497,7 +497,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
                 .setLevel(RuleConstant.ERROR)
                 .build());
-        Vo.parseSql = "select id from table13 where id > 4 and 1=1 ";
+        Vo.parseSql = "select id from table13 where id > 4 and 1=1; ";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -524,7 +524,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
                 .setLevel(RuleConstant.ERROR)
                 .build());
-        Vo.parseSql = "select id from table14 ";
+        Vo.parseSql = "select * from table14; ";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -551,10 +551,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_NAMING_CONVENTION)
                 .setLevel(RuleConstant.WARN)
                 .build());
-        Vo.parseSql = "CREATE TABLE table15\n" +
-                " (    id NUMBER(10) primary key NOT NULL,\n" +
-                "   \"select\" VARCHAR2(50) unique NOT NULL\n" +
-                " );";
+        Vo.parseSql = "CREATE TABLE table15  (id INTEGER primary key NOT NULL , select  VARCHAR(50) );";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -587,15 +584,7 @@ public class OneDb2PluginGrpcServerTest {
                         .setDesc("最大索引个数")
                         .setType(RuleConstant.PARAM_TYPE_INT).build())
                 .build());
-        Vo.parseSql = "create table table11_1 (\n" +
-                "  id      number(10) constraint uniq_index_uni1 unique,\n" +
-                "  name    varchar2(10) constraint uniq_index_uni2 unique,\n" +
-                "  age     varchar2(10) constraint uniq_index_uni3 unique,\n" +
-                "  gender  varchar2(10) constraint uniq_index_uni4 unique,\n" +
-                "  class   varchar2(10) constraint uniq_index_uni5 unique,\n" +
-                "  teacher varchar2(10),\n" +
-                "  CONSTRAINT uniq_pk_uniq1 unique (teacher)\n" +
-                " );";
+        Vo.parseSql = "CREATE INDEX table16Index ON table16 (id,name,age,gender,class);";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -680,9 +669,7 @@ public class OneDb2PluginGrpcServerTest {
                         .setDesc("最大连接表数")
                         .setType(RuleConstant.PARAM_TYPE_INT).build())
                 .build());
-        Vo.parseSql = "UPDATE table1, table2,table3,table4\n" +
-                "SET table1.col1 = 'new value 1', table2.col2 = 'new value 2',table3.col3 = 'new value 3',table4.col4 = 'new value 4'\n" +
-                "WHERE table1.id = table2.id and table1.id = table3.id and table1.id = table4.id ;";
+        Vo.parseSql = "UPDATE table19,table19_1,table19_2,table19_3 SET table19.col1 = 'new value 1',table19_1.col2 = 'new value 2',table19_2.col3 = 'new value 3',table19_3.col4 = 'new value 4' WHERE table19.id = table19_1.id AND table19_1.id = table19_2.id AND table19_2.id = table19_3.id;AND table19_3.id = table19_4.id;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -714,7 +701,7 @@ public class OneDb2PluginGrpcServerTest {
                         .setDesc("最大OR连接数")
                         .setType(RuleConstant.PARAM_TYPE_INT).build())
                 .build());
-        Vo.parseSql = " select id from table20_1 where id > 10 or age > 20 or age < 10 or name = '测试20';";
+        Vo.parseSql = "select id from table20 where id > 10 or age > 20 or age < 10 or name = '测试20';";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -741,7 +728,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
                 .setLevel(RuleConstant.NOTICE)
                 .build());
-        Vo.parseSql = "select column1 + column2 AS sum,id from table20;";
+        Vo.parseSql = "select column1 + column2 AS sum,id from table21;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
