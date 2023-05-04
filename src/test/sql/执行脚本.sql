@@ -6,6 +6,9 @@ create table TABLE1
     AGE  VARCHAR2(10)
 );
 
+--规则6执行初始化sql
+CREATE TABLE table6 (id integer NOT NULL PRIMARY KEY,name char(8));
+CREATE TRIGGER table6_trigger before update on table6 referencing old as o new as n for each row when ( n.name = '2' ) set n.name = '3';
 
 --规则7执行初始化sql
 CREATE TABLE table7 (
