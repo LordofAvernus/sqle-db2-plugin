@@ -1112,7 +1112,7 @@ public class OneDb2PluginGrpcServerTest {
                         .setType(RuleConstant.PARAM_TYPE_INT).build())
                 .build());
         //Vo.parseSql = "SELECT id FROM table34;";
-        Vo.parseSql = "SELECT id FROM table34;";
+        Vo.parseSql = "SELECT id FROM DB2INST1.TABLE34 ;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
