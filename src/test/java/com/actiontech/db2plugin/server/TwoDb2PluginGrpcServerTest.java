@@ -299,7 +299,7 @@ public class TwoDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.ERROR)
                 .build());
         //Vo.parseSql = "CREATE TRIGGER table6_trigger no cascade before insert on table6 referencing new as obj for each row set obj.id=nextval for sales1_seq;";
-        Vo.parseSql = "CREATE TRIGGER NEW_HIRED AFTER INSERT ON EMPLOYEE FOR EACH ROW UPDATE COMPANY_STATS SET NBEMP = NBEMP+1;";
+        Vo.parseSql = "CREATE TRIGGER table6_trigger AFTER INSERT ON table6 FOR EACH ROW UPDATE name SET name = name+1;";
 
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
@@ -352,7 +352,11 @@ public class TwoDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DDL_CONVENTION)
                 .setLevel(RuleConstant.WARN)
                 .build());
-        Vo.parseSql = "create table table8 (bookid number(10) not null primary key,price number(10,2),categoryId number(10) not null references Category(id));";
+        Vo.parseSql = "CREATE TABLE table8 (\n" +
+                "    bookid integer NOT NULL PRIMARY KEY,\n" +
+                "    bookName char(20) NOT NULL,\n" +
+                "    categoryId integer NOT NULL REFERENCES table8_1(id)\n" +
+                ");";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = "drop table table8;";
