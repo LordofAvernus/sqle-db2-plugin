@@ -121,10 +121,8 @@ public class Db2Util {
         ResultSet resultSet = null;
         List<ExplainRecord> resultList = new ArrayList<>();
         try {
-            conn.setClientInfo("db2.jcc.charsetDecoderEncoder", "3");
             String statementId = util.generateRandStr();
-            String explainSql = String.format("explain plan set statement_id = '%s' for %s", statementId,
-                    Arrays.stream(rawSql.split(RuleConstant.SEMICOLON)).collect(Collectors.toList()).get(0));
+            String explainSql = String.format("explain plan set statement_id = '%s' for %s", statementId,rawSql);
             statement = conn.createStatement();
             statement.execute(explainSql);
             String querySql = String.format("select OPERATION,OPTIONS,OBJECT_NAME,ACCESS_PREDICATES,FILTER_PREDICATES " +
