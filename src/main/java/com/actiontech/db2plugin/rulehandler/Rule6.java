@@ -1,7 +1,12 @@
 package com.actiontech.db2plugin.rulehandler;
 
+import com.actiontech.db2plugin.antlr4.DB2Lexer;
+import com.actiontech.db2plugin.antlr4.DB2Parser;
+import com.actiontech.db2plugin.antlr4.DB2ParserBaseListener;
+import com.actiontech.db2plugin.antlr4.DB2ParserVisitor;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
+import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
@@ -9,7 +14,14 @@ import com.alibaba.druid.sql.ast.statement.SQLCreateTriggerStatement;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
+import org.antlr.v4.runtime.CharStream;
+import org.antlr.v4.runtime.CharStreams;
+import org.antlr.v4.runtime.CommonTokenStream;
+import org.antlr.v4.runtime.tree.ParseTree;
+import org.antlr.v4.runtime.tree.ParseTreeWalker;
+import org.apache.commons.lang.StringUtils;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -24,9 +36,15 @@ import java.util.List;
 @EqualsAndHashCode(callSuper = false)
 public class Rule6 extends AbstractRuleHandler {
     /**
+     * 支持的解析器类型列表
+     */
+    public List<ParserTypeEnum> parserTypeEnumList = Arrays.asList(ParserTypeEnum.ANTLR);
+
+    /**
      * 支持的SQL类型列表
      */
     public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DDL);
+
 
     String name = "Db2_006";
     String desc = "禁止使用触发器";
@@ -42,14 +60,42 @@ public class Rule6 extends AbstractRuleHandler {
     public Response handle(String sql, List<String> sqlList) throws Throwable {
         Response response = new Response();
         response.setMessage(desc);
-        List<SQLStatement> list = SQLUtils.parseStatements(sql, RuleConstant.DB_TYPE);
-        for (SQLStatement sqlStatement : list) {
-            if (sqlStatement instanceof SQLCreateTriggerStatement) {
-                response.setLevel(level);
-                response.setMessage(desc);
-                return response;
+        List<String> parseTree = AuthorityConstraintListener.authorityRule(sql);
+        for (String string : parseTree) {
+            if (StringUtils.isNotEmpty(string)) {
+                if (RuleConstant.TRIGGER.equals(string.toLowerCase())) {
+                    response.setLevel(level);
+                    response.setMessage(desc);
+                    return response;
+                }
             }
         }
         return response;
+    }
+
+    @Data
+    static class AuthorityConstraintListener extends DB2ParserBaseListener {
+        private List<String> parseTree;
+
+        public static List<String> authorityRule(String sql) {
+            CharStream input = CharStreams.fromString(sql);
+            DB2Lexer lexer = new DB2Lexer(input);
+            CommonTokenStream tokens = new CommonTokenStream(lexer);
+            DB2Parser parser = new DB2Parser(tokens);
+            ParseTreeWalker walker = new ParseTreeWalker();
+            AuthorityConstraintListener listener = new AuthorityConstraintListener();
+            walker.walk(listener, parser.createTriggerStatement());
+            return listener.getParseTree();
+        }
+
+        public void enterCreateTriggerStatement(DB2Parser.CreateTriggerStatementContext ctx) {
+            List<ParseTree> list = ctx.children;
+            List<String> strings = new ArrayList<>();
+            list.stream().forEach(x -> {
+                strings.add(x.getText());
+            });
+            parseTree = strings;
+        }
+
     }
 }
