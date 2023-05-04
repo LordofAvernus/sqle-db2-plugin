@@ -289,6 +289,144 @@ public class TwoDb2PluginGrpcServerTest {
 
 
     @Test
+    public void testRule6() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_006")
+                .setDesc("禁止使用触发器")
+                .setAnnotation("触发器难以开发和维护，不能高效移植，且在复杂的逻辑以及高并发下，容易出现死锁影响业务")
+                .setCategory(RuleConstant.RULE_TYPE_USAGE_SUGGESTION)
+                .setLevel(RuleConstant.ERROR)
+                .build());
+        //Vo.parseSql = "CREATE TRIGGER table6_trigger no cascade before insert on table6 referencing new as obj for each row set obj.id=nextval for sales1_seq;";
+        Vo.parseSql = "CREATE TRIGGER NEW_HIRED AFTER INSERT ON EMPLOYEE FOR EACH ROW UPDATE COMPANY_STATS SET NBEMP = NBEMP+1;";
+
+        Vo.auditSqls.add(OneDb2PluginGrpcServerTest.Vo.parseSql);
+        Vo.execSql = OneDb2PluginGrpcServerTest.Vo.parseSql;
+        Vo.rollbackSql = "drop TRIGGER table6_trigger;";
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execSuggestionOperate(RuleConstant.ERROR, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", OneDb2PluginGrpcServerTest.Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+    @Test
+    public void testRule7() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_007")
+                .setDesc("表建议使用主键")
+                .setAnnotation("主键有利于后期数据维护，且可提高SQL的执行效率")
+                .setCategory(RuleConstant.RULE_TYPE_DDL_CONVENTION)
+                .setLevel(RuleConstant.ERROR)
+                .build());
+        Vo.parseSql = "create table table7 (id char(8) not null, name char(8),age char(8));";
+        Vo.auditSqls.add(OneDb2PluginGrpcServerTest.Vo.parseSql);
+        Vo.execSql = OneDb2PluginGrpcServerTest.Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDdlOperate(RuleConstant.ERROR, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", OneDb2PluginGrpcServerTest.Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+    @Test
+    public void testRule8() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_008")
+                .setDesc("表不建议使用外键")
+                .setAnnotation("外键在高并发场景下性能较差，容易造成死锁，同时不利于后期维护（拆分、迁移）")
+                .setCategory(RuleConstant.RULE_TYPE_DDL_CONVENTION)
+                .setLevel(RuleConstant.WARN)
+                .build());
+        Vo.parseSql = "create table table8 (bookid number(10) not null primary key,price number(10,2),categoryId number(10) not null references Category(id));";
+        Vo.auditSqls.add(OneDb2PluginGrpcServerTest.Vo.parseSql);
+        Vo.execSql = OneDb2PluginGrpcServerTest.Vo.parseSql;
+        Vo.rollbackSql = "drop table table8;";
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDdlOperate(RuleConstant.WARN, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", OneDb2PluginGrpcServerTest.Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+    @Test
+    public void testRule9() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_009")
+                .setDesc("不推荐使用子查询")
+                .setAnnotation("有些情况下，子查询并不能使用到索引，同时对于返回结果集比较大的子查询，会产生大量的临时表，消耗过多的CPU和IO资源，产生大量的慢查询")
+                .setCategory(RuleConstant.RULE_TYPE_DQL_CONVENTION)
+                .setLevel(RuleConstant.WARN)
+                .build());
+        Vo.parseSql = "select name from (select name from table9);";
+        Vo.auditSqls.add(OneDb2PluginGrpcServerTest.Vo.parseSql);
+        Vo.execSql = OneDb2PluginGrpcServerTest.Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDqlOperate(RuleConstant.WARN, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", OneDb2PluginGrpcServerTest.Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+    @Test
+    public void testRule10() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_010")
+                .setDesc("单条SQL不建议过长")
+                .setAnnotation("过长的sql可读性较差，难以维护，且容易引发性能问题，默认长度：1024")
+                .setCategory(RuleConstant.RULE_TYPE_USAGE_SUGGESTION)
+                .setLevel(RuleConstant.WARN)
+                .addParams(com.actiontech.db2plugin.grpc.Param.newBuilder()
+                        .setKey(RuleConstant.CONSTANT_SQL_LENGTH)
+                        .setValue("10")
+                        .setDesc("SQL长度")
+                        .setType(RuleConstant.PARAM_TYPE_INT).build())
+                .build());
+        Vo.parseSql = "select id,name from table10;";
+        Vo.auditSqls.add(OneDb2PluginGrpcServerTest.Vo.parseSql);
+        Vo.execSql = OneDb2PluginGrpcServerTest.Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execSuggestionOperate(RuleConstant.WARN, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", OneDb2PluginGrpcServerTest.Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
+    @Test
     public void testRule11() {
         Vo.ruleList = new ArrayList<>();
         Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
@@ -670,143 +808,7 @@ public class TwoDb2PluginGrpcServerTest {
                     String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
         }
     }
-    @Test
-    public void testRule6() {
-        Vo.ruleList = new ArrayList<>();
-        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
-                .setName("Db2_006")
-                .setDesc("禁止使用触发器")
-                .setAnnotation("触发器难以开发和维护，不能高效移植，且在复杂的逻辑以及高并发下，容易出现死锁影响业务")
-                .setCategory(RuleConstant.RULE_TYPE_USAGE_SUGGESTION)
-                .setLevel(RuleConstant.ERROR)
-                .build());
-        //Vo.parseSql = "CREATE TRIGGER table6_trigger no cascade before insert on table6 referencing new as obj for each row set obj.id=nextval for sales1_seq;";
-        Vo.parseSql = "CREATE TRIGGER NEW_HIRED AFTER INSERT ON EMPLOYEE FOR EACH ROW UPDATE COMPANY_STATS SET NBEMP = NBEMP+1;";
 
-        Vo.auditSqls.add(OneDb2PluginGrpcServerTest.Vo.parseSql);
-        Vo.execSql = OneDb2PluginGrpcServerTest.Vo.parseSql;
-        Vo.rollbackSql = "drop TRIGGER table6_trigger;";
-        Vo.txSqlList = null;
-
-        try {
-            // 执行校验规则
-            execSuggestionOperate(RuleConstant.ERROR, isExecuteDb);
-        } catch (Throwable e) {
-            expectedEx.expect(Throwable.class);
-            // 所抛出的错误信息
-            expectedEx.expectMessage(
-                    String.format("规则'%s'异常:%s", OneDb2PluginGrpcServerTest.Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
-        }
-    }
-    @Test
-    public void testRule7() {
-        Vo.ruleList = new ArrayList<>();
-        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
-                .setName("Db2_007")
-                .setDesc("表建议使用主键")
-                .setAnnotation("主键有利于后期数据维护，且可提高SQL的执行效率")
-                .setCategory(RuleConstant.RULE_TYPE_DDL_CONVENTION)
-                .setLevel(RuleConstant.ERROR)
-                .build());
-        Vo.parseSql = "create table table7 (id char(8) not null, name char(8),age char(8));";
-        Vo.auditSqls.add(OneDb2PluginGrpcServerTest.Vo.parseSql);
-        Vo.execSql = OneDb2PluginGrpcServerTest.Vo.parseSql;
-        Vo.rollbackSql = null;
-        Vo.txSqlList = null;
-
-        try {
-            // 执行校验规则
-            execDdlOperate(RuleConstant.ERROR, isExecuteDb);
-        } catch (Throwable e) {
-            expectedEx.expect(Throwable.class);
-            // 所抛出的错误信息
-            expectedEx.expectMessage(
-                    String.format("规则'%s'异常:%s", OneDb2PluginGrpcServerTest.Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
-        }
-    }
-    @Test
-    public void testRule8() {
-        Vo.ruleList = new ArrayList<>();
-        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
-                .setName("Db2_008")
-                .setDesc("表不建议使用外键")
-                .setAnnotation("外键在高并发场景下性能较差，容易造成死锁，同时不利于后期维护（拆分、迁移）")
-                .setCategory(RuleConstant.RULE_TYPE_DDL_CONVENTION)
-                .setLevel(RuleConstant.WARN)
-                .build());
-        Vo.parseSql = "create table table8 (bookid number(10) not null primary key,price number(10,2),categoryId number(10) not null references Category(id));";
-        Vo.auditSqls.add(OneDb2PluginGrpcServerTest.Vo.parseSql);
-        Vo.execSql = OneDb2PluginGrpcServerTest.Vo.parseSql;
-        Vo.rollbackSql = "drop table table8;";
-        Vo.txSqlList = null;
-
-        try {
-            // 执行校验规则
-            execDdlOperate(RuleConstant.WARN, isExecuteDb);
-        } catch (Throwable e) {
-            expectedEx.expect(Throwable.class);
-            // 所抛出的错误信息
-            expectedEx.expectMessage(
-                    String.format("规则'%s'异常:%s", OneDb2PluginGrpcServerTest.Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
-        }
-    }
-    @Test
-    public void testRule9() {
-        Vo.ruleList = new ArrayList<>();
-        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
-                .setName("Db2_009")
-                .setDesc("不推荐使用子查询")
-                .setAnnotation("有些情况下，子查询并不能使用到索引，同时对于返回结果集比较大的子查询，会产生大量的临时表，消耗过多的CPU和IO资源，产生大量的慢查询")
-                .setCategory(RuleConstant.RULE_TYPE_DQL_CONVENTION)
-                .setLevel(RuleConstant.WARN)
-                .build());
-        Vo.parseSql = "select name from (select name from table9);";
-        Vo.auditSqls.add(OneDb2PluginGrpcServerTest.Vo.parseSql);
-        Vo.execSql = OneDb2PluginGrpcServerTest.Vo.parseSql;
-        Vo.rollbackSql = null;
-        Vo.txSqlList = null;
-
-        try {
-            // 执行校验规则
-            execDqlOperate(RuleConstant.WARN, isExecuteDb);
-        } catch (Throwable e) {
-            expectedEx.expect(Throwable.class);
-            // 所抛出的错误信息
-            expectedEx.expectMessage(
-                    String.format("规则'%s'异常:%s", OneDb2PluginGrpcServerTest.Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
-        }
-    }
-    @Test
-    public void testRule10() {
-        Vo.ruleList = new ArrayList<>();
-        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
-                .setName("Db2_010")
-                .setDesc("单条SQL不建议过长")
-                .setAnnotation("过长的sql可读性较差，难以维护，且容易引发性能问题，默认长度：1024")
-                .setCategory(RuleConstant.RULE_TYPE_USAGE_SUGGESTION)
-                .setLevel(RuleConstant.WARN)
-                .addParams(com.actiontech.db2plugin.grpc.Param.newBuilder()
-                        .setKey(RuleConstant.CONSTANT_SQL_LENGTH)
-                        .setValue("10")
-                        .setDesc("SQL长度")
-                        .setType(RuleConstant.PARAM_TYPE_INT).build())
-                .build());
-        Vo.parseSql = "select id,name from table10;";
-        Vo.auditSqls.add(OneDb2PluginGrpcServerTest.Vo.parseSql);
-        Vo.execSql = OneDb2PluginGrpcServerTest.Vo.parseSql;
-        Vo.rollbackSql = null;
-        Vo.txSqlList = null;
-
-        try {
-            // 执行校验规则
-            execSuggestionOperate(RuleConstant.WARN, isExecuteDb);
-        } catch (Throwable e) {
-            expectedEx.expect(Throwable.class);
-            // 所抛出的错误信息
-            expectedEx.expectMessage(
-                    String.format("规则'%s'异常:%s", OneDb2PluginGrpcServerTest.Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
-        }
-    }
     @Test
     public void testRule24() {
         Vo.ruleList = new ArrayList<>();

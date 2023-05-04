@@ -18,7 +18,7 @@ import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.ast.statement.SQLExprTableSource;
 import com.alibaba.druid.sql.ast.statement.SQLTableSource;
-import com.alibaba.druid.sql.dialect.oracle.visitor.OracleOutputVisitor;
+import com.alibaba.druid.sql.dialect.db2.visitor.DB2OutputVisitor;
 import com.alibaba.druid.sql.parser.ParserException;
 import com.alibaba.druid.sql.visitor.ParameterizedOutputVisitorUtils;
 import com.alibaba.druid.sql.visitor.SQLASTVisitorAdapter;
@@ -87,7 +87,7 @@ public class Db2PluginGrpcServer {
 
             server.awaitTermination();
         } catch (Throwable e) {
-            log.error("start oracle plugin exception:{}", ExceptionUtils.getFullStackTrace(e));
+            log.error("start db2 plugin exception:{}", ExceptionUtils.getFullStackTrace(e));
         }
     }
 
@@ -105,7 +105,7 @@ public class Db2PluginGrpcServer {
                     .maxInboundMessageSize(20971520)
                     .build()
                     .start();
-            log.info("start oracle plugin grpc sever successfully");
+            log.info("start db2 plugin grpc sever successfully");
         } else if (OsTypeUtil.isLinux() || OsTypeUtil.isMacOs()) {
             // 禁用 Netty 日志输出，防止SQLE接收日志后无法初始化该插件
             InternalLoggerFactory.setDefaultFactory(Slf4JLoggerFactory.INSTANCE);
@@ -152,9 +152,9 @@ public class Db2PluginGrpcServer {
             try {
                 server.shutdown().awaitTermination(30, TimeUnit.SECONDS);
             } catch (Throwable e) {
-                log.error("The grpc Server OraclePluginGrpcServer stop exception:{}", ExceptionUtils.getFullStackTrace(e));
+                log.error("The grpc Server Db2PluginGrpcServer stop exception:{}", ExceptionUtils.getFullStackTrace(e));
             }
-            log.info("The grpc Server OraclePluginGrpcServer has been stopped.");
+            log.info("The grpc Server Db2PluginGrpcServer has been stopped.");
         }
     }
 
@@ -213,7 +213,7 @@ public class Db2PluginGrpcServer {
                 additionalParam.setValue(RuleConstant.SERVICE_NAME_DEFAULT_VALUE);
                 additionalParam.setDesc(RuleConstant.SERVICE_DESC);
                 additionalParam.setType(RuleConstant.SERVICE_TYPE);
-                // 数据库的特殊参数，例如Oracle 需要 service name，则可使用该参数定义
+                // 数据库的特殊参数，例如Db2 需要 service name，则可使用该参数定义
                 resp.addDatabaseAdditionalParams(additionalParam.build());
                 // 定义插件已实现的可行功能，显式的告知SQLE
                 resp.addAllEnabledOptionalModule(Arrays.asList(
@@ -368,16 +368,16 @@ public class Db2PluginGrpcServer {
             ArrayList<Node> nodes = new ArrayList<>();
             String sql = request.getSql().getQuery();
             try {
-                List<SQLStatement> stmtList = SQLUtils.parseStatements(sql, DbType.oracle);
+                List<SQLStatement> stmtList = SQLUtils.parseStatements(sql, DbType.db2);
                 for (SQLStatement stmt : stmtList) {
                     StringBuilder out = new StringBuilder();
-                    OracleOutputVisitor visitor = new OracleOutputVisitor(out);
+                    DB2OutputVisitor visitor = new DB2OutputVisitor(out);
                     stmt.accept(visitor);
                     Node.Builder node = Node.newBuilder();
                     node.setText(out.toString());
                     node.setType(SqlParserUtil.classifySQL(sql));
                     // SQL finger print
-                    node.setFingerprint(ParameterizedOutputVisitorUtils.parameterize(node.getText(), DbType.oracle));
+                    node.setFingerprint(ParameterizedOutputVisitorUtils.parameterize(node.getText(), DbType.db2));
                     nodes.add(node.build());
                 }
                 resp.addAllNodes(nodes);
@@ -906,7 +906,7 @@ public class Db2PluginGrpcServer {
             String decimalDigits = "DECIMAL_DIGITS";
             String nullable = "NULLABLE";
             String columnDef = "COLUMN_DEF";
-            String remarks = "REMARKS"; // must set OracleConnection RemarksReporting true first.
+            String remarks = "REMARKS";
 
             // build head
             tabularData.addColumns(TabularDataHead.newBuilder().setName(columnName).setDesc("列名"));
