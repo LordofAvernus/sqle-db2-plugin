@@ -119,6 +119,9 @@ public class Rule12 extends AbstractRuleHandler {
                 // 表名
                 String tableName = sqlAlterTableStatement.getTableName();
                 List<SQLAlterTableItem> items = sqlAlterTableStatement.getItems();
+                if (CollectionUtils.isEmpty(items)) {
+                    continue;
+                }
                 for (SQLAlterTableItem item : items) {
                     if (!item.getClass().equals(SQLAlterTableAddColumn.class)) {
                         continue;

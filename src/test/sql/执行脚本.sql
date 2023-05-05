@@ -17,7 +17,7 @@ INSERT INTO DB2INST1.TABLE3_1
 VALUES(1,'测试');
 --规则4
 create table table4(ID  INTEGER primary key NOT NULL,NAME VARCHAR(250), AGE INTEGER);
-CREATE  VIEW table4_1 AS select id from tabke4;
+CREATE  VIEW table4_1 AS select id from table4;
 CREATE  INDEX NAME ON TABLE4(NAME);
 CREATE  INDEX AGE ON TABLE4(AGE);
 --规则5
