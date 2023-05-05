@@ -10,7 +10,7 @@ import io.grpc.*;
  */
 public class EnterpriseCheckGrpcInterceptor implements ServerInterceptor {
     private String projectKey = "project";
-    private String ProjectValue = "action-sqle-ee-db2";
+    private String ProjectValue = "action-sqle-ee-asdf";
 
     public EnterpriseCheckGrpcInterceptor() {
     }
