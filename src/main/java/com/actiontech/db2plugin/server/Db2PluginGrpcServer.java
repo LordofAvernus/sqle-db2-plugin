@@ -1,6 +1,8 @@
 package com.actiontech.db2plugin.server;
 
 import ch.qos.logback.classic.Level;
+import com.actiontech.db2plugin.antlr4.DB2Lexer;
+import com.actiontech.db2plugin.antlr4.DB2Parser;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.bean.RuleCache;
 import com.actiontech.db2plugin.bean.SqlParserResult;
@@ -33,6 +35,9 @@ import io.grpc.netty.shaded.io.netty.util.internal.logging.InternalLoggerFactory
 import io.grpc.netty.shaded.io.netty.util.internal.logging.Slf4JLoggerFactory;
 import io.grpc.stub.StreamObserver;
 import lombok.extern.slf4j.Slf4j;
+import org.antlr.v4.runtime.CharStreams;
+import org.antlr.v4.runtime.CommonTokenStream;
+import org.antlr.v4.runtime.tree.ParseTree;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang.exception.ExceptionUtils;
@@ -432,6 +437,15 @@ public class Db2PluginGrpcServer {
                 List<String> levelList = Arrays.asList(RuleConstant.NOTICE, RuleConstant.WARN, RuleConstant.ERROR);
                 for (String sql : sqls) {
                     auditResults = AuditResults.newBuilder();
+                    // 判断是否为db2 sql,不是db2就报语法不支持；是继续后面的操作
+                    if (!isDb2Sql(sql)) {
+                        builder = AuditResult.newBuilder();
+                        auditResult = builder.setLevel(RuleConstant.WARN)
+                                .setMessage(RuleConstant.NOT_SUPPORT_SQL).build();
+                        auditResults.addResults(auditResult);
+                        auditResponse.addAuditResults(auditResults);
+                        continue;
+                    }
                     // 解析sql获取sql的解析类型及sql类型，不能解析的提示：不支持的SQL
                     SqlParserResult sqlParserResult = getSqlParserResult(auditResponse, auditResults, sql);
                     if (sqlParserResult == null) {
@@ -474,6 +488,24 @@ public class Db2PluginGrpcServer {
             responseObserver.onCompleted();
             long end = System.currentTimeMillis();
             log.info("audit耗时：{}毫秒", (end - start));
+        }
+
+        /**
+         * 判断sql是否为Db2 sql
+         *
+         * @param sql sql语句
+         * @return true:是；false:否
+         */
+        private boolean isDb2Sql(String sql) {
+            DB2Lexer lexer = new DB2Lexer(CharStreams.fromString(sql));
+            CommonTokenStream tokens = new CommonTokenStream(lexer);
+            DB2Parser parser = new DB2Parser(tokens);
+            ParseTree tree = parser.sqlStatement();
+            log.info(tree.getText());
+            if (parser.getNumberOfSyntaxErrors() > 0) {
+                return false;
+            }
+            return true;
         }
 
         /***
