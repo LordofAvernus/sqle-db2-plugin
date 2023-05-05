@@ -17,7 +17,7 @@ INSERT INTO DB2INST1.TABLE3_1
 VALUES(1,'测试');
 --规则4
 create table table4(ID  INTEGER primary key NOT NULL,NAME VARCHAR(250), AGE INTEGER);
-CREATE  VIEW table4_1 AS select id from tabke4;
+CREATE  VIEW table4_1 AS select id from table4;
 CREATE  INDEX NAME ON TABLE4(NAME);
 CREATE  INDEX AGE ON TABLE4(AGE);
 --规则5
@@ -48,10 +48,9 @@ CREATE TABLE table8 (
 --规则9执行初始化sql
 CREATE TABLE table9 (
                         id integer NOT NULL PRIMARY KEY,
-                        name char(8)
+                        name char(18)
 );
 INSERT INTO table9 (id,name) values (1,'小明');
-select name from (select name from table9);
 
 --规则10执行初始化sql
 CREATE TABLE table10 (
@@ -59,7 +58,6 @@ CREATE TABLE table10 (
                          name char(8),
                          hobby char(8)
 );
-select id,name,hobby from table10;
 
 --规则13
 CREATE TABLE table13 (ID INT primary key NOT NULL);
@@ -68,9 +66,9 @@ CREATE TABLE table13_1 (ID INT primary key NOT NULL);
 CREATE TABLE table14 (ID INT primary key NOT NULL,NAME VARCHAR(50));
 --规则16
 create table table16 ( id  integer primary key NOT NULL,  name  varchar(10), age  varchar(10) ,gender varchar(10),
-class   varchar(10) ,teacher varchar(10));
+                       class   varchar(10) ,teacher varchar(10));
 create table table16_1 ( id  integer primary key NOT NULL,  name  varchar(10), age  varchar(10) ,gender varchar(10),
-class   varchar(10) ,teacher varchar(10));
+                         class   varchar(10) ,teacher varchar(10));
 --规则17
 create table table17(ID  INTEGER primary key NOT NULL,NAME VARCHAR(250));
 --规则18
@@ -123,97 +121,84 @@ INSERT INTO DB2INST1.TABLE23_4
 (ID, AGE)
 VALUES(1, 4);
 
-
-
 --规则25执行初始化sql
 CREATE TABLE table25 (
-    id integer NOT NULL PRIMARY KEY,
-    name char(8)
+                         id integer NOT NULL PRIMARY KEY,
+                         name char(8)
 );
 CREATE TABLE table25_1 (
-    id integer NOT NULL PRIMARY KEY,
-    name char(8)
+                           id integer NOT NULL PRIMARY KEY,
+                           name char(8)
 );
-select name from table25 union select name from table25_1;
 
 --规则26执行初始化sql
 CREATE TABLE table26 (
-  id integer NOT NULL PRIMARY KEY,
-  name char(8)
+                         id integer NOT NULL PRIMARY KEY,
+                         name char(8)
 );
-SELECT id,name FROM table26 WHERE id != 1;
 
 --规则27执行初始化sql
 CREATE TABLE table27 (
-    id integer NOT NULL PRIMARY KEY,
-    name char(8)
+                         id integer NOT NULL PRIMARY KEY,
+                         name char(8)
 );
-ALTER TABLE table27 DROP COLUMN name;
 
 --规则28执行初始化sql
 CREATE TABLE table28 (
-    id integer NOT NULL PRIMARY KEY,
-    name char(8)
+                         id integer NOT NULL PRIMARY KEY,
+                         name char(8)
 );
-ALTER TABLE table28 DROP PRIMARY KEY;
 
 --规则29执行初始化sql
 CREATE TABLE table29 (
-    id integer NOT NULL PRIMARY KEY,
-    name char(8),
-    value char(8)
+                         id integer NOT NULL PRIMARY KEY,
+                         name char(8),
+                         value char(8)
 );
-SELECT name FROM table29 WHERE name LIKE '%abc' AND id LIKE '' AND value = 2;
 
 --规则30执行初始化sql
 CREATE TABLE table30 (id integer);
 
 --规则31执行初始化sql
 CREATE TABLE table31 (
-    id integer NOT NULL PRIMARY KEY,
-    name char(8)
+                         id integer NOT NULL PRIMARY KEY,
+                         name char(8)
 );
-select * from table31 for update;
 
 --规则32执行初始化sql
 CREATE TABLE table32 (
-    id integer NOT NULL PRIMARY KEY,
-    name char(8),
-    age integer
+                         id integer NOT NULL PRIMARY KEY,
+                         name char(8),
+                         age integer
 );
 CREATE TABLE table32_1 (
-    id integer NOT NULL PRIMARY KEY,
-    name char(8),
-    age integer
+                           id integer NOT NULL PRIMARY KEY,
+                           name char(8),
+                           age integer
 );
-SELECT * FROM table32 WHERE age = (SELECT MAX(age) FROM table32_1);
 
 --规则33执行初始化sql
 CREATE TABLE table33 (
-    book_id integer NOT NULL PRIMARY KEY,
-    name char(8),
-    age integer
+                         book_id integer NOT NULL PRIMARY KEY,
+                         name char(8),
+                         age integer
 );
-SELECT a.id FROM table33 a;
 
 --规则34执行初始化sql
 CREATE TABLE table34 (
-    id integer NOT NULL PRIMARY KEY,
-    name char(8),
-    age integer
+                         id integer NOT NULL PRIMARY KEY,
+                         name char(8),
+                         age integer
 );
-SELECT id FROM table34;
 
 --规则35执行初始化sql
 CREATE TABLE table35 (
-    id integer NOT NULL PRIMARY KEY,
-    name char(8),
-    age integer
+                         id integer NOT NULL PRIMARY KEY,
+                         name char(8),
+                         age integer
 );
 CREATE TABLE table35_1 (
-    book_id integer NOT NULL PRIMARY KEY,
-    name char(8),
-    name char(8),
-    id integer
+                           book_id integer NOT NULL PRIMARY KEY,
+                           name char(8),
+                           id integer
 );
-SELECT * FROM table35 WHERE id IN (SELECT id FROM table35_1);

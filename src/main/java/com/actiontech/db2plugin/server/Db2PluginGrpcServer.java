@@ -1,7 +1,6 @@
 package com.actiontech.db2plugin.server;
 
 import ch.qos.logback.classic.Level;
-import com.actiontech.db2plugin.bean.PlanRow;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.bean.RuleCache;
 import com.actiontech.db2plugin.bean.SqlParserResult;
@@ -9,6 +8,7 @@ import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.grpc.*;
+import com.actiontech.db2plugin.interceptor.EnterpriseCheckGrpcInterceptor;
 import com.actiontech.db2plugin.rulehandler.AbstractRuleHandler;
 import com.actiontech.db2plugin.util.Db2Util;
 import com.actiontech.db2plugin.util.OsTypeUtil;
@@ -115,7 +115,7 @@ public class Db2PluginGrpcServer {
                     .channelType(EpollServerDomainSocketChannel.class)
                     .workerEventLoopGroup(group)
                     .bossEventLoopGroup(group)
-                    //.intercept(new EnterpriseCheckGrpcInterceptor())
+                    .intercept(new EnterpriseCheckGrpcInterceptor())
                     .addService(new DriverImpl())
                     .addService(new HealthCheckImpl())
                     .addService(new GrpcControllerImpl())
@@ -212,14 +212,6 @@ public class Db2PluginGrpcServer {
                 additionalParam.setType(RuleConstant.DATABASE_TYPE);
                 // 数据库的特殊参数，例如Db2需要database name，则可使用该参数定义
                 resp.addDatabaseAdditionalParams(additionalParam.build());
-                // 定义插件已实现的可行功能，显式的告知SQLE
-                resp.addAllEnabledOptionalModule(Arrays.asList(
-                        OptionalModule.GenRollbackSQL,
-                        OptionalModule.Query,
-                        OptionalModule.Explain,
-                        OptionalModule.GetTableMeta,
-                        OptionalModule.ExtractTableFromSQL,
-                        OptionalModule.EstimateSQLAffectRows));
                 // 规则列表
                 ArrayList<Rule> rules = new ArrayList<>();
                 for (AbstractRuleHandler rule : AbstractRuleHandler.rules) {
@@ -577,19 +569,6 @@ public class Db2PluginGrpcServer {
             }
             log.info(String.format("Audit规则：[%s][%s]结束;", rule.getName(), rule.getDesc()));
         }
-
-        @Override
-        public void genRollbackSQL(GenRollbackSQLRequest request, StreamObserver<GenRollbackSQLResponse> responseObserver) {
-            // 本版本中不实现生成回滚sql
-            GenRollbackSQLResponse.Builder resp = GenRollbackSQLResponse.newBuilder();
-            RollbackSQL.Builder rollbackSql = RollbackSQL.newBuilder();
-            rollbackSql.setQuery("");
-            rollbackSql.setMessage("");
-            resp.setSql(rollbackSql);
-            responseObserver.onNext(resp.build());
-            responseObserver.onCompleted();
-        }
-
         @Override
         public void ping(PingRequest request, StreamObserver<Empty> responseObserver) {
             String sessionId = request.getSession().getId();
@@ -693,178 +672,6 @@ public class Db2PluginGrpcServer {
             responseObserver.onCompleted();
         }
 
-        /***
-         * SQL查询
-         * @param request 请求
-         * @param responseObserver 响应
-         */
-        @Override
-        public void query(QueryRequest request, StreamObserver<QueryResponse> responseObserver) {
-            QueryResponse.Builder response = QueryResponse.newBuilder();
-            Session session = request.getSession();
-            Connection connection = getConnection(session.getId());
-            QuerySQL querySql = request.getSql();
-            QueryConf conf = request.getConf();
-            PreparedStatement statement = null;
-            ResultSet resultSet = null;
-            try {
-                String sql = querySql.getQuery();
-                // remove ';' at the end of the sql
-                if (sql.charAt(sql.length() - 1) == RuleConstant.SINGLE_SEMICOLON) {
-                    sql = sql.substring(0, sql.length() - 1);
-                }
-                statement = connection.prepareStatement(sql);
-                // 查看超时时间，单位：秒
-                statement.setQueryTimeout(conf.getTimeoutSecond());
-                resultSet = statement.executeQuery();
-                QueryResultRow.Builder queryResultRow;
-                List<Param> paramList = new ArrayList<>();
-                while (resultSet.next()) {
-                    Object[] row = new Object[resultSet.getMetaData().getColumnCount()];
-                    for (int i = 0; i < row.length; i++) {
-                        row[i] = resultSet.getObject(i + 1);
-                        String columnName = resultSet.getMetaData().getColumnName(i + 1);
-                        Param.Builder param = Param.newBuilder();
-                        param.setKey(columnName);
-                        param.setDesc(resultSet.getMetaData().getColumnLabel(i + 1));
-                        param.setType(resultSet.getMetaData().getColumnTypeName(i + 1));
-                        if (paramList.stream().noneMatch(q -> q.getKey().equals(columnName))) {
-                            paramList.add(param.build());
-                        }
-                    }
-                    queryResultRow = QueryResultRow.newBuilder();
-                    queryResultRow.addAllValues(Arrays.stream(row)
-                            .map(val -> QueryResultValue.newBuilder().setValue(val.toString()).build())
-                            .collect(Collectors.toList()));
-                    response.addRows(queryResultRow.build());
-                }
-                response.addAllColumn(paramList);
-                responseObserver.onNext(response.build());
-                responseObserver.onCompleted();
-            } catch (Throwable e) {
-                log.error("query method exception:{}", ExceptionUtils.getFullStackTrace(e));
-                responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
-            } finally {
-                closeResultSet(resultSet);
-                closeStatement(statement);
-            }
-        }
-
-        /***
-         * 获取SQL的执行计划，用于SQLE的SQL分析功能
-         * @param request 请求
-         * @param responseObserver 响应
-         */
-        @Override
-        public void explain(ExplainRequest request, StreamObserver<ExplainResponse> responseObserver) {
-            ExplainResponse.Builder response = ExplainResponse.newBuilder();
-            //  PlanRow list
-            List<PlanRow> planList = new ArrayList<>();
-            Statement statement = null;
-            ResultSet rs = null;
-            try {
-                // 从请求中获取Session信息和SQL语句
-                Session session = request.getSession();
-                Connection connection = getConnection(session.getId());
-                ExplainSQL sql = request.getSql();
-                String sqlStr = sql.getQuery();
-                // remove ';' at the end of the sqlStr
-                if (sqlStr.charAt(sqlStr.length() - 1) == RuleConstant.SINGLE_SEMICOLON) {
-                    sqlStr = sqlStr.substring(0, sqlStr.length() - 1);
-                }
-                statement = connection.createStatement();
-                // 使用查询语句解析器执行查询语句，获取查询结果集合
-                statement.execute(RuleConstant.EXPLAIN_PLAN_FOR + sqlStr);
-                rs = statement.executeQuery("select PLAN_TABLE_OUTPUT from table(dbms_xplan.display())");
-                while (rs.next()) {
-                    String plan = rs.getString(1);
-                    if (StringUtils.isEmpty(plan)) {
-                        continue;
-                    }
-                    String[] rows = plan.split("\\n");
-                    for (String s : rows) {
-                        String[] values = s.split("\\|");
-                        if (values.length == 8) {
-                            PlanRow row = new PlanRow();
-                            row.setId(values[1].trim());
-                            row.setOperation(values[2].trim());
-                            row.setName(values[3].trim());
-                            row.setRows(values[4].trim());
-                            row.setBytes(values[5].trim());
-                            row.setCost(values[6].trim());
-                            row.setTime(values[7].trim());
-                            planList.add(row);
-                        }
-                    }
-                }
-                // 将集合转化成TabularData对象
-                TabularData.Builder tabularData = convertExplainToTabularData(planList);
-                response.setClassicResult(ExplainClassicResult.newBuilder().setData(tabularData));
-                responseObserver.onNext(response.build());
-                responseObserver.onCompleted();
-            } catch (SQLException e) {
-                log.error("explain method exception:{}", ExceptionUtils.getFullStackTrace(e));
-                responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
-            } finally {
-                closeResultSet(rs);
-                closeStatement(statement);
-            }
-        }
-
-        /***
-         * 根据执行计划数据，创建TabularData
-         * @param plans 执行计划列表
-         * @return TabularData
-         */
-        private TabularData.Builder convertExplainToTabularData(List<PlanRow> plans) {
-            TabularData.Builder tabularData = TabularData.newBuilder();
-            for (PlanRow plan : plans) {
-                TabularDataRows.Builder row = TabularDataRows.newBuilder();
-                row.addItems(plan.getId());
-                row.addItems(plan.getOperation());
-                row.addItems(plan.getName());
-                row.addItems(plan.getRows());
-                row.addItems(plan.getBytes());
-                row.addItems(plan.getCost());
-                row.addItems(plan.getTime());
-                tabularData.addRows(row.build());
-            }
-            // 第一行是标题，需要去除掉.
-            tabularData.removeRows(0);
-            String[] columns = new String[]{"Id", "Operation", "Name", "Rows", "Bytes", "Cost", "Time"};
-            for (String column : columns) {
-                TabularDataHead.Builder head = TabularDataHead.newBuilder();
-                switch (column) {
-                    case "Id":
-                        head.setName(plans.get(0).getId());
-                        break;
-                    case "Operation":
-                        head.setName(plans.get(0).getOperation());
-                        break;
-                    case "Name":
-                        head.setName(plans.get(0).getName());
-                        break;
-                    case "Rows":
-                        head.setName(plans.get(0).getRows());
-                        break;
-                    case "Bytes":
-                        head.setName(plans.get(0).getBytes());
-                        break;
-                    case "Cost":
-                        head.setName(plans.get(0).getCost());
-                        break;
-                    case "Time":
-                        head.setName(plans.get(0).getTime());
-                        break;
-                    default:
-                        break;
-                }
-                head.setDesc(column);
-                tabularData.addColumns(head.build());
-            }
-            return tabularData;
-        }
-
         @Override
         public void getDatabases(GetDatabasesRequest request, StreamObserver<GetDatabasesResponse> responseObserver) {
             ArrayList<Database> databases = new ArrayList<>();
@@ -890,241 +697,6 @@ public class Db2PluginGrpcServer {
             resp.addAllDatabases(databases);
             responseObserver.onNext(resp.build());
             responseObserver.onCompleted();
-        }
-
-        public static ColumnsInfo getColumnInfo(Connection conn, String schema, String table) throws SQLException {
-            DatabaseMetaData metaData = conn.getMetaData();
-            TabularData.Builder tabularData = TabularData.newBuilder();
-            ResultSet rs = null;
-
-            String columnName = "COLUMN_NAME";
-            String typeName = "TYPE_NAME";
-            String columnSize = "COLUMN_SIZE";
-            String decimalDigits = "DECIMAL_DIGITS";
-            String nullable = "NULLABLE";
-            String columnDef = "COLUMN_DEF";
-            String remarks = "REMARKS";
-
-            // build head
-            tabularData.addColumns(TabularDataHead.newBuilder().setName(columnName).setDesc("列名"));
-            tabularData.addColumns(TabularDataHead.newBuilder().setName(typeName).setDesc("类型"));
-            tabularData.addColumns(TabularDataHead.newBuilder().setName(columnSize).setDesc("长度"));
-            tabularData.addColumns(TabularDataHead.newBuilder().setName(decimalDigits).setDesc("精度"));
-            tabularData.addColumns(TabularDataHead.newBuilder().setName(nullable).setDesc("非空"));
-            tabularData.addColumns(TabularDataHead.newBuilder().setName(columnDef).setDesc("默认值"));
-            tabularData.addColumns(TabularDataHead.newBuilder().setName(remarks).setDesc("注释"));
-            try {
-                // get columns from db
-                rs = metaData.getColumns(null, schema, table, null);
-                while (rs.next()) {
-                    TabularDataRows.Builder rows = TabularDataRows.newBuilder();
-                    // column name
-                    String vColumnName = rs.getString(columnName);
-                    rows.addItems(vColumnName !=null? vColumnName:"-");
-                    // column type
-                    String vColumnType = rs.getString(typeName);
-                    rows.addItems(vColumnType != null ? vColumnType: "?");
-                    // columnSize
-                    rows.addItems(String.valueOf(rs.getInt(columnSize)));
-                    // decimal digits
-                    rows.addItems(String.valueOf(rs.getInt(decimalDigits)));
-                    // nullable
-                    rows.addItems(String.valueOf(rs.getBoolean(nullable)));
-                    // column default
-                    String vColumnDef = rs.getString(columnDef);
-                    rows.addItems(vColumnDef !=null? vColumnDef:"");
-                    // remarks
-                    String vRemarks = rs.getString(remarks);
-                    rows.addItems(vRemarks !=null? vRemarks:"");
-
-                    tabularData.addRows(rows);
-                }
-            } finally {
-                closeResultSet(rs);
-            }
-            return ColumnsInfo.newBuilder().setData(tabularData).build();
-        }
-
-        public static IndexesInfo getIndexesInfo(Connection conn, String schema, String table) throws SQLException {
-            if (table == null || table.length() == 0) {
-                throw new SQLException("input table is empty");
-            }
-
-            TabularData.Builder tabularData = TabularData.newBuilder();
-            String indexName = "INDEX_NAME";
-            String columnName = "COLUMN_NAME";
-            String indexType = "INDEX_TYPE";
-            String uniqueness = "UNIQUENESS";
-
-            // build head
-            tabularData.addColumns(TabularDataHead.newBuilder().setName(indexName).setDesc("索引名"));
-            tabularData.addColumns(TabularDataHead.newBuilder().setName(columnName).setDesc("字段名"));
-            tabularData.addColumns(TabularDataHead.newBuilder().setName(indexType).setDesc("类型"));
-            tabularData.addColumns(TabularDataHead.newBuilder().setName(uniqueness).setDesc("是否唯一"));
-
-            Statement statement = null;
-            ResultSet rs = null;
-            try {
-                String query = "SELECT i.index_name AS index_name, i.index_type AS index_type, c.column_name AS column_name , i.uniqueness AS uniqueness\n"+
-                        "FROM all_indexes i JOIN all_ind_columns c\n"+
-                        "ON i.index_name = c.index_name AND i.table_owner = c.table_owner AND i.table_name = c.table_name AND i.owner = c.index_owner\n"+
-                        "WHERE i.table_name = '" + table + "' ";
-
-                if (schema != null && schema.length() > 0) {
-                    query = query + "AND i.table_owner = '" + schema + "'";
-                }
-
-                statement = conn.createStatement();
-                rs = statement.executeQuery(query);
-                while (rs.next()) {
-                    TabularDataRows.Builder rows = TabularDataRows.newBuilder();
-                    // index name
-                    String vIndexName = rs.getString(indexName);
-                    if (vIndexName == null) {
-                        continue; // todo: why is empty?
-                    }
-                    rows.addItems(vIndexName);
-                    // column name
-                    String vColumnName = rs.getString(columnName);
-                    rows.addItems(vColumnName != null? vColumnName:"-");
-                    // index type
-                    String vIndexType = rs.getString(indexType);
-                    rows.addItems(vIndexType != null? vIndexType:"?");
-                    // uniqueness
-                    String vUniqueness = rs.getString(uniqueness);
-                    rows.addItems("UNIQUE".equals(vUniqueness) ? "true" : "false");
-
-                    tabularData.addRows(rows);
-                }
-
-            } finally {
-                closeResultSet(rs);
-                closeStatement(statement);
-            }
-            return IndexesInfo.newBuilder().setData(tabularData).build();
-        }
-
-        /***
-         * 获取表元信息，字段，索引，建表语句等，用于SQLE的SQL分析功能
-         * @param request 请求
-         * @param responseObserver 响应
-         */
-        @Override
-        public void getTableMeta(GetTableMetaRequest request, StreamObserver<GetTableMetaResponse> responseObserver) {
-            GetTableMetaResponse.Builder response = GetTableMetaResponse.newBuilder();
-            Session session = request.getSession();
-            Connection connection = getConnection(session.getId());
-            Table table = request.getTable();
-            TableMeta.Builder tableMeta = TableMeta.newBuilder();
-            try {
-                // 获取列信息
-                ColumnsInfo columnInfo = getColumnInfo(connection, table.getSchema(), table.getName());
-                tableMeta.setColumnsInfo(columnInfo);
-
-                // 获取表的所有索引信息
-                IndexesInfo indexesInfo = getIndexesInfo(connection, table.getSchema(), table.getName());
-                tableMeta.setIndexesInfo(indexesInfo);
-
-                // TODO: 获取建表语句
-
-                response.setTableMeta(tableMeta.build());
-                responseObserver.onNext(response.build());
-                responseObserver.onCompleted();
-            } catch (SQLException e) {
-                log.error("getTableMeta method exception:{}", ExceptionUtils.getFullStackTrace(e));
-                responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
-            }
-        }
-
-        // 获取表头信息
-        private TabularDataHead.Builder getHead(String name, String desc) {
-            return TabularDataHead.newBuilder().setName(name).setDesc(desc);
-        }
-
-        // 获取行信息
-        private TabularDataRows.Builder getRowValues(String... cols) {
-            TabularDataRows.Builder rows = TabularDataRows.newBuilder();
-            for (String col : cols) {
-                rows.addItems(col);
-            }
-            return rows;
-        }
-
-        /***
-         * 提取SQL操作的表，用于SQLE的SQL分析功能
-         * @param request 请求
-         * @param responseObserver 响应
-         */
-        @Override
-        public void extractTableFromSQL(ExtractTableFromSQLRequest request, StreamObserver<ExtractTableFromSQLResponse> responseObserver) {
-            ExtractTableFromSQLResponse.Builder response = ExtractTableFromSQLResponse.newBuilder();
-            String sql = request.getSql().getQuery();
-            if ("".equals(sql)) {
-                responseObserver.onError(Status.INVALID_ARGUMENT.withDescription("sql is empty").asException());
-                responseObserver.onCompleted();
-                return;
-            }
-            try {
-                Session session = request.getSession();
-                Connection connection = getConnection(session.getId());
-                if (connection == null) {
-                    responseObserver.onError(Status.INVALID_ARGUMENT.withDescription("dsn is empty").asException());
-                    responseObserver.onCompleted();
-                    return;
-                }
-
-                String currentSchema = "";
-                RuleCache ruleCache = sessionMap.get(request.getSession().getId());
-                if (ruleCache != null && ruleCache.getDsn() != null) {
-                    currentSchema = ruleCache.getDsn().getDatabase();
-                }
-                List<Table> tables = SqlParserUtil.extractTableFromSQL(sql, currentSchema);
-                response.addAllTables(tables);
-                responseObserver.onNext(response.build());
-                responseObserver.onCompleted();
-
-            } catch (Exception e) {
-                log.error("extractTableFromSQL method exception:{}", ExceptionUtils.getFullStackTrace(e));
-                responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
-            }
-        }
-
-        /***
-         *  预测SQL影响行数，用于SQLE的SQL分析功能
-         * @param request 请求
-         * @param responseObserver 响应
-         */
-        @Override
-        public void estimateSQLAffectRows(EstimateSQLAffectRowsRequest request, StreamObserver<EstimateSQLAffectRowsResponse> responseObserver) {
-            EstimateSQLAffectRowsResponse.Builder response = EstimateSQLAffectRowsResponse.newBuilder();
-            String sql = request.getSql().getQuery();
-            if ("".equals(sql)) {
-                responseObserver.onError(Status.INVALID_ARGUMENT.withDescription("sql is empty").asException());
-                responseObserver.onCompleted();
-                return;
-            }
-            try {
-                Session session = request.getSession();
-                Connection connection = getConnection(session.getId());
-                if (connection == null) {
-                    responseObserver.onError(Status.INVALID_ARGUMENT.withDescription("dsn is empty").asException());
-                    responseObserver.onCompleted();
-                    return;
-                }
-                Integer num = Db2Util.estimateSqlAffectRows(connection, sql);
-                response.setCount(num);
-                responseObserver.onNext(response.build());
-                responseObserver.onCompleted();
-
-            } catch (Db2Util.SqlNotSupportException e) {
-                response.setErrMessage(e.getMessage());
-                responseObserver.onNext(response.build());
-                responseObserver.onCompleted();
-            } catch (Exception e) {
-                log.error("estimateSQLAffectRows method exception:{}", ExceptionUtils.getFullStackTrace(e));
-                responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
-                responseObserver.onCompleted();
-            }
         }
 
         static class DSN {

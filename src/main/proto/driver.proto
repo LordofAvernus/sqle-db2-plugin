@@ -20,20 +20,20 @@ service Driver {
   // db audit
   rpc Parse(ParseRequest) returns (ParseResponse);
   rpc Audit(AuditRequest) returns (AuditResponse);
-  rpc GenRollbackSQL(GenRollbackSQLRequest) returns (GenRollbackSQLResponse);
+  //rpc GenRollbackSQL(GenRollbackSQLRequest) returns (GenRollbackSQLResponse);
 
   // db executor
   rpc Ping(PingRequest) returns (Empty);
   rpc Exec(ExecRequest) returns (ExecResponse);
   rpc Tx(TxRequest) returns (TxResponse);
-  rpc Query(QueryRequest) returns (QueryResponse);
-  rpc Explain(ExplainRequest) returns (ExplainResponse);
+  //rpc Query(QueryRequest) returns (QueryResponse);
+  //rpc Explain(ExplainRequest) returns (ExplainResponse);
 
   // db metadata
   rpc GetDatabases(GetDatabasesRequest) returns (GetDatabasesResponse);
-  rpc GetTableMeta(GetTableMetaRequest) returns (GetTableMetaResponse);
-  rpc ExtractTableFromSQL(ExtractTableFromSQLRequest) returns (ExtractTableFromSQLResponse);
-  rpc EstimateSQLAffectRows(EstimateSQLAffectRowsRequest) returns (EstimateSQLAffectRowsResponse); // Introduced from SQLE v2.2304.0
+  //rpc GetTableMeta(GetTableMetaRequest) returns (GetTableMetaResponse);
+  //rpc ExtractTableFromSQL(ExtractTableFromSQLRequest) returns (ExtractTableFromSQLResponse);
+  //rpc EstimateSQLAffectRows(EstimateSQLAffectRowsRequest) returns (EstimateSQLAffectRowsResponse); // Introduced from SQLE v2.2304.0
 }
 
 message Empty {}

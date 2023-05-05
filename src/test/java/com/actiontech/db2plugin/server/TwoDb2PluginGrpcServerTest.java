@@ -1228,14 +1228,6 @@ public class TwoDb2PluginGrpcServerTest {
                     driverBlockingStub.exec(ExecRequest.newBuilder().setSession(initResponse.getSession())
                             .setSql(ExecSQL.newBuilder().setQuery(Vo.execSql)).build());
                 }
-                if (StringUtils.isNotEmpty(Vo.rollbackSql)) {
-                    GenRollbackSQLResponse genRollbackSqlResponse = driverBlockingStub
-                            .genRollbackSQL(GenRollbackSQLRequest.newBuilder()
-                                    .setSql(NeedRollbackSQL.newBuilder().setQuery(Vo.rollbackSql).build()).build());
-                    driverBlockingStub.exec(ExecRequest.newBuilder().setSession(initResponse.getSession())
-                            .setSql(ExecSQL.newBuilder().setQuery(genRollbackSqlResponse.getSql().getQuery()).build())
-                            .build());
-                }
             }
         } catch (Throwable e) {
             log.error(ExceptionUtils.getFullStackTrace(e));
