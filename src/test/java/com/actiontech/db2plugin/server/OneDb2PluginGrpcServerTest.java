@@ -828,7 +828,7 @@ public class OneDb2PluginGrpcServerTest {
         //Vo.parseSql = "delete from table24 where id in (SELECT t.ID,t2.ID FROM TABLE24_1 t,TABLE24_2 t2 );";
         //Vo.parseSql = "update table24 a,table24_1 b set id = 1 where a.id =b.id;";
         //Vo.parseSql = "update table24 set name = 2 where id in (SELECT t.ID,t2.ID FROM TABLE24_1 t,TABLE24_2 t2);";
-        //Vo.parseSql = "update table24,table24_1 set name = 1;";
+        //Vo.parseSql = "update table24 set name=(select name from table24_1 );";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
