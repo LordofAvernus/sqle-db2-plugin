@@ -121,6 +121,20 @@ INSERT INTO DB2INST1.TABLE23_4
 (ID, AGE)
 VALUES(1, 4);
 
+--规则24执行初始化sql
+CREATE TABLE table24 (
+                         id integer NOT NULL PRIMARY KEY,
+                         name char(8)
+);
+CREATE TABLE table24_1 (
+                           id integer NOT NULL PRIMARY KEY,
+                           name char(8)
+);
+CREATE TABLE table24_2 (
+                           id integer NOT NULL PRIMARY KEY,
+                           name char(8)
+);
+
 --规则25执行初始化sql
 CREATE TABLE table25 (
                          id integer NOT NULL PRIMARY KEY,
