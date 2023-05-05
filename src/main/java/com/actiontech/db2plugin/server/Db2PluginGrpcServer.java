@@ -1,0 +1,750 @@
+package com.actiontech.db2plugin.server;
+
+import ch.qos.logback.classic.Level;
+import com.actiontech.db2plugin.bean.Response;
+import com.actiontech.db2plugin.bean.RuleCache;
+import com.actiontech.db2plugin.bean.SqlParserResult;
+import com.actiontech.db2plugin.constants.RuleConstant;
+import com.actiontech.db2plugin.enums.ParserTypeEnum;
+import com.actiontech.db2plugin.enums.SqlTypeEnum;
+import com.actiontech.db2plugin.grpc.*;
+import com.actiontech.db2plugin.interceptor.EnterpriseCheckGrpcInterceptor;
+import com.actiontech.db2plugin.rulehandler.AbstractRuleHandler;
+import com.actiontech.db2plugin.util.Db2Util;
+import com.actiontech.db2plugin.util.OsTypeUtil;
+import com.actiontech.db2plugin.util.SqlParserUtil;
+import com.alibaba.druid.DbType;
+import com.alibaba.druid.sql.SQLUtils;
+import com.alibaba.druid.sql.ast.SQLStatement;
+import com.alibaba.druid.sql.dialect.db2.visitor.DB2OutputVisitor;
+import com.alibaba.druid.sql.parser.ParserException;
+import com.alibaba.druid.sql.visitor.ParameterizedOutputVisitorUtils;
+import com.google.protobuf.ByteString;
+import io.grpc.Server;
+import io.grpc.Status;
+import io.grpc.health.v1.HealthCheckRequest;
+import io.grpc.health.v1.HealthCheckResponse;
+import io.grpc.health.v1.HealthGrpc;
+import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder;
+import io.grpc.netty.shaded.io.netty.channel.epoll.EpollEventLoopGroup;
+import io.grpc.netty.shaded.io.netty.channel.epoll.EpollServerDomainSocketChannel;
+import io.grpc.netty.shaded.io.netty.channel.unix.DomainSocketAddress;
+import io.grpc.netty.shaded.io.netty.util.internal.logging.InternalLoggerFactory;
+import io.grpc.netty.shaded.io.netty.util.internal.logging.Slf4JLoggerFactory;
+import io.grpc.stub.StreamObserver;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang.exception.ExceptionUtils;
+import org.slf4j.LoggerFactory;
+import plugin.GRPCControllerGrpc;
+import plugin.GRPCStdioGrpc;
+import plugin.GrpcController;
+import plugin.GrpcStdio;
+
+import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.sql.*;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
+
+import static io.grpc.health.v1.HealthCheckResponse.ServingStatus.SERVING;
+
+/**
+ * Db2Plugin GRPC服务处理类
+ *
+ * @author zhsy @Date 2023-04-23
+ */
+@Slf4j
+public class Db2PluginGrpcServer {
+    /***
+     * 会话map，存储会话对应的数据库连接
+     */
+    public static Map<String, RuleCache> sessionMap = new ConcurrentHashMap<>(100);
+    /**
+     * grpc sever
+     */
+    public static Server server;
+    /**
+     * 规则map
+     */
+    public static Map<String, AbstractRuleHandler> ruleNameHandler = null;
+
+    public static void main(String[] args) {
+        try {
+            start();
+
+            // 在需要关闭server时调用Server.shutdown()方法
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                server.shutdown();
+                log.info("Server is down.");
+            }));
+
+            server.awaitTermination();
+        } catch (Throwable e) {
+            log.error("start db2 plugin exception:{}", ExceptionUtils.getFullStackTrace(e));
+        }
+    }
+
+    public static void start() throws Throwable {
+        String socketPath;
+        if (OsTypeUtil.isWindows()) {
+            // 端口号为0，生成随机端口号
+            server = NettyServerBuilder.forPort(9012)
+                    //.intercept(new EnterpriseCheckGrpcInterceptor())
+                    .addService(new DriverImpl())
+                    .addService(new HealthCheckImpl())
+                    .addService(new GrpcControllerImpl())
+                    .addService(new GrpcStdioImpl())
+                    // 修改服务端默认入参最大大小，默认值为4M ，这里修改为20M   20*1024*1024
+                    .maxInboundMessageSize(20971520)
+                    .build()
+                    .start();
+            log.info("start db2 plugin grpc sever successfully");
+        } else if (OsTypeUtil.isLinux() || OsTypeUtil.isMacOs()) {
+            // 禁用 Netty 日志输出，防止SQLE接收日志后无法初始化该插件
+            InternalLoggerFactory.setDefaultFactory(Slf4JLoggerFactory.INSTANCE);
+            ch.qos.logback.classic.Logger rootLog = (ch.qos.logback.classic.Logger) LoggerFactory.getLogger(ch.qos.logback.classic.Logger.ROOT_LOGGER_NAME);
+            rootLog.setLevel(Level.OFF);
+
+            socketPath = "/tmp/sqle-db2-plugin.socket";
+            EpollEventLoopGroup group = new EpollEventLoopGroup();
+            server = NettyServerBuilder.forAddress(new DomainSocketAddress(socketPath))
+                    .channelType(EpollServerDomainSocketChannel.class)
+                    .workerEventLoopGroup(group)
+                    .bossEventLoopGroup(group)
+                    .intercept(new EnterpriseCheckGrpcInterceptor())
+                    .addService(new DriverImpl())
+                    .addService(new HealthCheckImpl())
+                    .addService(new GrpcControllerImpl())
+                    .addService(new GrpcStdioImpl())
+                    // 修改服务端默认入参最大大小，默认值为4M ，这里修改为20M   20*1024*1024
+                    .maxInboundMessageSize(20971520)
+                    .build()
+                    .start();
+            // 不要在这里之前调用标准输出，可能会导致 go-plugin 读取错误的连接信息
+            System.out.println("1|2|unix|" + socketPath + "|grpc");
+        }
+
+        List<AbstractRuleHandler> ruleList = new ArrayList<>();
+        for (int i = 1; i <= RuleConstant.RULE_LENGTH; i++) {
+            Class<?> aClass = Class.forName(RuleConstant.PRE_RULE + i);
+            AbstractRuleHandler ruleHandler = (AbstractRuleHandler) aClass.newInstance();
+            // 执行方法maintenanceParams，设置参数
+            Method method = aClass.getDeclaredMethod("maintenanceParams", (Class<?>[]) null);
+            method.setAccessible(true);
+            method.invoke(ruleHandler, (Object[]) null);
+            ruleList.add(ruleHandler);
+        }
+        AbstractRuleHandler.addAllRules(ruleList);
+
+        // 创建所有规则Map，key=规则名，value=规则对象
+        ruleNameHandler = AbstractRuleHandler.createMap();
+    }
+
+    public static void stop() {
+        if (server != null) {
+            try {
+                server.shutdown().awaitTermination(30, TimeUnit.SECONDS);
+            } catch (Throwable e) {
+                log.error("The grpc Server Db2PluginGrpcServer stop exception:{}", ExceptionUtils.getFullStackTrace(e));
+            }
+            log.info("The grpc Server Db2PluginGrpcServer has been stopped.");
+        }
+    }
+
+    /***
+     * Driver实现类
+     */
+    public static class DriverImpl extends DriverGrpc.DriverImplBase {
+        public static DSN dsn = new DSN();
+        public static List<AbstractRuleHandler> rules = new ArrayList<>();
+        private static Connection conn = null;
+
+        /***
+         * 从缓存中获取数据库连接
+         * @param sessionId 会话id
+         * @return 数据库连接
+         */
+        private static Connection getConnection(String sessionId) {
+            Connection connection = null;
+            RuleCache ruleCache = sessionMap.get(sessionId);
+            if (ruleCache != null && ruleCache.getConn() != null) {
+                connection = ruleCache.getConn();
+            }
+            return connection;
+        }
+
+        private static void closeResultSet(ResultSet rs) throws RuntimeException {
+            if (rs != null) {
+                try {
+                    rs.close();
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
+                }
+            }
+        }
+
+        private static void closeStatement(Statement statement) throws RuntimeException {
+            if (statement != null) {
+                try {
+                    statement.close();
+                } catch (SQLException e) {
+                    throw new RuntimeException(e);
+                }
+            }
+        }
+
+        @Override
+        public void metas(Empty request, StreamObserver<MetasResponse> responseObserver) {
+            MetasResponse.Builder resp = MetasResponse.newBuilder();
+            try {
+                // 插件名称，全局使用
+                resp.setPluginName(RuleConstant.PLUGIN_NAME);
+                // 数据库默认端口，用于创建数据源时填充端口选项【预留字段，暂时未生效】
+                resp.setDatabaseDefaultPort(RuleConstant.DB2_DEFAULT_PORT);
+                Param.Builder additionalParam = Param.newBuilder();
+                additionalParam.setKey(RuleConstant.DATABASE_NAME);
+                additionalParam.setValue(RuleConstant.DATABASE_NAME_DEFAULT_VALUE);
+                additionalParam.setDesc(RuleConstant.DATABASE_DESC);
+                additionalParam.setType(RuleConstant.DATABASE_TYPE);
+                // 数据库的特殊参数，例如Db2需要database name，则可使用该参数定义
+                resp.addDatabaseAdditionalParams(additionalParam.build());
+                // 规则列表
+                ArrayList<Rule> rules = new ArrayList<>();
+                for (AbstractRuleHandler rule : AbstractRuleHandler.rules) {
+                    Rule.Builder ruleBuilder = Rule.newBuilder();
+                    ruleBuilder.setName(rule.getName());
+                    ruleBuilder.setDesc(rule.getDesc());
+                    ruleBuilder.setAnnotation(rule.getAnnotation());
+                    ruleBuilder.setCategory(rule.getCategory());
+                    ruleBuilder.setLevel(rule.getLevel());
+                    if (CollectionUtils.isNotEmpty(rule.params)) {
+                        // 设置参数
+                        for (com.actiontech.db2plugin.bean.Param param : rule.params) {
+                            Param.Builder builder = Param.newBuilder();
+                            builder.setKey(param.getKey());
+                            builder.setValue(param.getValue());
+                            builder.setDesc(param.getDesc());
+                            builder.setType(param.getType());
+                            ruleBuilder.addParams(builder.build());
+                        }
+                    }
+                    rules.add(ruleBuilder.build());
+                }
+                resp.addAllRules(rules);
+            } catch (Exception e) {
+                responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
+            }
+            responseObserver.onNext(resp.build());
+            responseObserver.onCompleted();
+        }
+
+        @Override
+        public void init(InitRequest request, StreamObserver<InitResponse> responseObserver) {
+            InitResponse.Builder resp = InitResponse.newBuilder();
+            com.actiontech.db2plugin.grpc.DSN dsn = request.getDsn();
+
+            if (!Db2Util.isEmpty(dsn)) {
+                PreparedStatement preparedStatement = null;
+                try {
+                    DriverImpl.dsn.host = dsn.getHost();
+                    DriverImpl.dsn.port = dsn.getPort();
+                    DriverImpl.dsn.user = dsn.getUser();
+                    DriverImpl.dsn.password = dsn.getPassword();
+                    DriverImpl.dsn.databaseName = dsn.getDatabase();
+                    conn = Db2Util.newConn(dsn);
+                    // 切换数据库
+                    if (StringUtils.isNotBlank(dsn.getDatabase())) {
+                        preparedStatement = conn.prepareStatement("SET CURRENT SCHEMA = " + dsn.getDatabase());
+                        preparedStatement.executeUpdate();
+                    }
+                } catch (Throwable e) {
+                    responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
+                } finally {
+                    if (preparedStatement != null) {
+                        try {
+                            preparedStatement.close();
+                        } catch (SQLException ex) {
+                            responseObserver.onError(Status.INTERNAL.withDescription(ex.getMessage()).asException());
+                        }
+                    }
+                }
+            }
+            DriverImpl.rules.clear();
+            try {
+                // 添加请求中的规则到规则集合DriverImpl.rules中
+                addRequestRules(request);
+                // 使用uuid作为sessionId
+                String sessionId = UUID.randomUUID().toString().replaceAll(RuleConstant.STRIKE_THROUGH, RuleConstant.BLANK);
+                resp.setSession(Session.newBuilder().setId(sessionId).build());
+                RuleCache ruleCache = new RuleCache();
+                ruleCache.setDsn(dsn);
+                ruleCache.setConn(conn);
+                ruleCache.setRules(rules);
+                ruleCache.setExplainMap(new ConcurrentHashMap<>(20));
+                if (sessionMap.containsKey(sessionId)) {
+                    throw new RuntimeException("sessionId already exists");
+                }
+                sessionMap.put(sessionId, ruleCache);
+            } catch (Throwable e) {
+                if (conn != null) {
+                    try {
+                        conn.close();
+                    } catch (SQLException ex) {
+                        log.error("conn close异常:{}", ExceptionUtils.getFullStackTrace(ex));
+                        responseObserver.onError(Status.INTERNAL.withDescription(ex.getMessage()).asException());
+                    }
+                }
+                responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
+            }
+            responseObserver.onNext(resp.build());
+            responseObserver.onCompleted();
+        }
+
+        private static void addRequestRules(InitRequest request) throws ClassNotFoundException, InstantiationException, IllegalAccessException {
+            for (Rule rule : request.getRulesList()) {
+                int ruleNo = Integer.valueOf(rule.getName().split(RuleConstant.UNDERLINE)[RuleConstant.CONST_1]);
+                Class<?> aClass = Class.forName(String.format("%s%d", RuleConstant.PRE_RULE, ruleNo));
+                AbstractRuleHandler pluginRule = (AbstractRuleHandler) aClass.newInstance();
+                pluginRule.setConnection(conn);
+                pluginRule.setName(rule.getName());
+                pluginRule.setDesc(rule.getDesc());
+                pluginRule.setAnnotation(rule.getAnnotation());
+                pluginRule.setLevel(rule.getLevel());
+                pluginRule.setCategory(rule.getCategory());
+                List<Param> paramsList = rule.getParamsList();
+                if (CollectionUtils.isNotEmpty(paramsList)) {
+                    if (CollectionUtils.isNotEmpty(pluginRule.params)) {
+                        pluginRule.params.clear();
+                    }
+                    // 设置参数
+                    for (Param param : paramsList) {
+                        com.actiontech.db2plugin.bean.Param beanParam = new com.actiontech.db2plugin.bean.Param();
+                        beanParam.setKey(param.getKey());
+                        beanParam.setValue(param.getValue());
+                        beanParam.setDesc(param.getDesc());
+                        beanParam.setType(param.getType());
+                        pluginRule.params.add(beanParam);
+                    }
+                }
+                rules.add(pluginRule);
+            }
+        }
+
+        @Override
+        public void close(CloseRequest request, StreamObserver<Empty> responseObserver) {
+            String sessionId = request.getSession().getId();
+            try {
+                RuleCache ruleCache = sessionMap.get(sessionId);
+                if (ruleCache != null && ruleCache.getConn() != null) {
+                    ruleCache.getConn().close();
+                }
+                sessionMap.remove(sessionId);
+            } catch (Throwable e) {
+                log.error("invoke close exception:" + ExceptionUtils.getFullStackTrace(e));
+                responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
+            }
+            responseObserver.onNext(Empty.newBuilder().build());
+            responseObserver.onCompleted();
+        }
+
+        @Override
+        public void parse(ParseRequest request, StreamObserver<ParseResponse> responseObserver) {
+            ParseResponse.Builder resp = ParseResponse.newBuilder();
+            ArrayList<Node> nodes = new ArrayList<>();
+            String sql = request.getSql().getQuery();
+            try {
+                List<SQLStatement> stmtList = SQLUtils.parseStatements(sql, DbType.db2);
+                for (SQLStatement stmt : stmtList) {
+                    StringBuilder out = new StringBuilder();
+                    DB2OutputVisitor visitor = new DB2OutputVisitor(out);
+                    stmt.accept(visitor);
+                    Node.Builder node = Node.newBuilder();
+                    node.setText(out.toString());
+                    node.setType(SqlParserUtil.classifySQL(sql));
+                    // SQL finger print
+                    node.setFingerprint(ParameterizedOutputVisitorUtils.parameterize(node.getText(), DbType.db2));
+                    nodes.add(node.build());
+                }
+                resp.addAllNodes(nodes);
+                throw new ParserException();
+            } catch (ParserException ex) {
+                try {
+                    List<String> sqlList = SqlParserUtil.splitStatementToPieces(sql);
+                    for (String sqlStr : sqlList) {
+                        Node.Builder node = Node.newBuilder();
+                        node.setText(sqlStr);
+                        node.setType(SqlParserUtil.classifySQL(sql));
+                        // 自己实现参数值替换为?
+                        node.setFingerprint(SqlParserUtil.parameterizeDb2Sql(node.getText()));
+                        nodes.add(node.build());
+                    }
+                    resp.addAllNodes(nodes);
+                } catch (Throwable e) {
+                    log.error("druid parse method exception:{}", ExceptionUtils.getFullStackTrace(e));
+                    responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
+                }
+            } catch (Throwable e) {
+                log.error("parse method exception:{}", ExceptionUtils.getFullStackTrace(e));
+                responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
+            }
+            responseObserver.onNext(resp.build());
+            responseObserver.onCompleted();
+        }
+
+        @Override
+        public void audit(AuditRequest request, StreamObserver<AuditResponse> responseObserver) {
+            long start = System.currentTimeMillis();
+            String sessionId = request.getSession().getId();
+            Connection connection = null;
+            List<AbstractRuleHandler> rules = null;
+            AuditResponse.Builder auditResponse = AuditResponse.newBuilder();
+            try {
+                RuleCache ruleCache = sessionMap.get(sessionId);
+                if (ruleCache != null && ruleCache.getConn() != null) {
+                    connection = ruleCache.getConn();
+                }
+                if (ruleCache != null && CollectionUtils.isNotEmpty(ruleCache.getRules())) {
+                    rules = ruleCache.getRules();
+                }
+                if (CollectionUtils.isEmpty(rules)) {
+                    responseObserver.onError(Status.INTERNAL.withDescription("rules can not be empty").asException());
+                    responseObserver.onCompleted();
+                    return;
+                }
+                // 获取校验sql列表
+                List<AuditSQL> sqlList = request.getSqlsList();
+                if (CollectionUtils.isEmpty(rules)) {
+                    responseObserver.onError(Status.INTERNAL.withDescription("sqls can not be empty").asException());
+                    responseObserver.onCompleted();
+                    return;
+                }
+                List<String> sqls = new ArrayList<>();
+                // 转换sql语句
+                sqls.addAll(sqlList.stream().map(AuditSQL::getQuery).collect(Collectors.toList()));
+                AuditResults.Builder auditResults;
+                AuditResult.Builder builder;
+                AuditResult auditResult = null;
+                // 要显示的规则等级列表
+                List<String> levelList = Arrays.asList(RuleConstant.NOTICE, RuleConstant.WARN, RuleConstant.ERROR);
+                for (String sql : sqls) {
+                    auditResults = AuditResults.newBuilder();
+                    // 解析sql获取sql的解析类型及sql类型，不能解析的提示：不支持的SQL
+                    SqlParserResult sqlParserResult = getSqlParserResult(auditResponse, auditResults, sql);
+                    if (sqlParserResult == null) {
+                        continue;
+                    }
+
+                    // 遍历匹配所有规则
+                    for (AbstractRuleHandler rule : rules) {
+                        log.info(String.format("Audit规则：[%s][%s]开始;", rule.getName(), rule.getDesc()));
+                        rule.setConnection(connection);
+                        rule.setSessionId(sessionId);
+                        builder = AuditResult.newBuilder();
+                        if (rule.isNeedConnectDb && connection == null) {
+                            continue;
+                        }
+
+                        // 如果当前sql类型当前规则中不支持，跳过
+                        if (rule.getSqlTypeEnumList().stream()
+                                .noneMatch(q -> q.compareTo(sqlParserResult.getSqlTypeEnum()) == 0)) {
+                            log.info(String.format("Audit规则：[%s][%s]不支持当前SQL类型的解析;",
+                                    rule.getName(), rule.getDesc()));
+                            continue;
+                        }
+
+                        // 规则有解析器解析
+                        if (hasParserTypeHandle(sql, sqlParserResult, rule)) {
+                            continue;
+                        }
+
+                        // 处理规则
+                        handleRule(sqls, auditResults, builder, levelList, sql, rule);
+                    }
+                    auditResponse.addAuditResults(auditResults);
+                }
+            } catch (Throwable e) {
+                log.error("audit method exception:{}", ExceptionUtils.getFullStackTrace(e));
+                responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
+            }
+            responseObserver.onNext(auditResponse.build());
+            responseObserver.onCompleted();
+            long end = System.currentTimeMillis();
+            log.info("audit耗时：{}毫秒", (end - start));
+        }
+
+        /***
+         * 获取当前sql解析结果
+         * @param auditResponse
+         * @param auditResults
+         * @param sql
+         * @return
+         */
+        private static SqlParserResult getSqlParserResult(AuditResponse.Builder auditResponse,
+                                                          AuditResults.Builder auditResults, String sql) {
+            AuditResult.Builder builder;
+            AuditResult auditResult;
+            SqlParserResult sqlParserResult = SqlParserUtil.parserSqlResult(sql, null);
+            if (sqlParserResult == null || sqlParserResult.getParserTypeEnum() == ParserTypeEnum.UNKNOWN
+                    || sqlParserResult.getSqlTypeEnum() == SqlTypeEnum.UNKNOWN) {
+                builder = AuditResult.newBuilder();
+                auditResult = builder.setLevel(RuleConstant.WARN)
+                        .setMessage(RuleConstant.NOT_SUPPORT_SQL).build();
+                auditResults.addResults(auditResult);
+                auditResponse.addAuditResults(auditResults);
+                return null;
+            }
+            return sqlParserResult;
+        }
+
+        /***
+         * 有解析器解析成功类型处理
+         * @param sql
+         * @param sqlParserResult
+         * @param rule
+         * @return
+         */
+        private static boolean hasParserTypeHandle(String sql, SqlParserResult sqlParserResult,
+                                                   AbstractRuleHandler rule) {
+            if (CollectionUtils.isNotEmpty(rule.getParserTypeEnumList())) {
+                // 如何当前sql的解析器类型和规则的解析器类型不匹配，那么使用规则的解析器去获取解析器类型和sql类型，
+                // 如果解析器类型为unknown,跳过该规则；
+                // 否则，判断sql类型规则sql类型是否支持，不支持跳过该规则，支持执行该规则解析
+                if (rule.getParserTypeEnumList().stream()
+                        .noneMatch(q -> q.compareTo(sqlParserResult.getParserTypeEnum()) == 0)) {
+                    boolean isMatch = false;
+                    for (ParserTypeEnum parserTypeEnum : rule.getParserTypeEnumList()) {
+                        SqlParserResult sqlParserRes = SqlParserUtil.parserSqlResult(sql, parserTypeEnum);
+                        if (sqlParserRes.getParserTypeEnum().compareTo(ParserTypeEnum.UNKNOWN) == 0) {
+                            log.info(String.format("Audit规则：[%s][%s]%s解析失败;",
+                                    rule.getName(), rule.getDesc(), parserTypeEnum.name()));
+                            continue;
+                        }
+                        if (rule.getSqlTypeEnumList().stream()
+                                .noneMatch(q -> q.compareTo(sqlParserRes.getSqlTypeEnum()) == 0)) {
+                            log.info(String.format("Audit规则：[%s][%s]%s不支持当前SQL类型的解析;",
+                                    rule.getName(), rule.getDesc(), parserTypeEnum.name()));
+                        } else {
+                            isMatch = true;
+                            break;
+                        }
+                    }
+                    if (!isMatch) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        /***
+         * 处理规则
+         * @param sqls
+         * @param auditResults
+         * @param builder
+         * @param levelList
+         * @param sql
+         * @param rule
+         */
+        private static void handleRule(List<String> sqls, AuditResults.Builder auditResults,
+                                       AuditResult.Builder builder, List<String> levelList, String sql,
+                                       AbstractRuleHandler rule) {
+            AuditResult auditResult;
+            try {
+                Response response = rule.handle(sql, sqls);
+                if (levelList.stream().anyMatch(q -> q.equals(response.getLevel()))) {
+                    auditResult = builder.setLevel(response.getLevel())
+                            .setMessage(response.getMessage()).setRuleName(rule.getName()).build();
+                    auditResults.addResults(auditResult);
+                }
+            } catch (Throwable e) {
+                String errMsg = String.format("Audit规则异常：[%s][%s]解析错误;%s",
+                        rule.getName(),
+                        rule.getDesc(),
+                        ExceptionUtils.getFullStackTrace(e));
+                log.error(errMsg);
+            }
+            log.info(String.format("Audit规则：[%s][%s]结束;", rule.getName(), rule.getDesc()));
+        }
+        @Override
+        public void ping(PingRequest request, StreamObserver<Empty> responseObserver) {
+            String sessionId = request.getSession().getId();
+            if (StringUtils.isEmpty(sessionId)) {
+                responseObserver.onError(Status.INTERNAL.withDescription("sessionId is null").asException());
+                responseObserver.onCompleted();
+                return;
+            }
+            if (DriverImpl.dsn == null) {
+                responseObserver.onError(Status.INTERNAL.withDescription("dsn is null").asException());
+                responseObserver.onCompleted();
+                return;
+            }
+            try {
+                RuleCache ruleCache = sessionMap.get(sessionId);
+                if (ruleCache == null || ruleCache.getConn() == null) {
+                    throw new RuntimeException("failed to ping");
+                }
+                boolean isConnClosed = ruleCache.getConn().isClosed();
+                if (isConnClosed) {
+                    throw new RuntimeException("failed to ping");
+                }
+            } catch (Throwable e) {
+                log.error("ping method exception:{}", ExceptionUtils.getFullStackTrace(e));
+                responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
+            }
+            responseObserver.onNext(Empty.newBuilder().build());
+            responseObserver.onCompleted();
+        }
+
+        @Override
+        public void exec(ExecRequest request, StreamObserver<ExecResponse> responseObserver) {
+            PreparedStatement statement = null;
+            ResultSet resultSet = null;
+            ExecResponse.Builder resp = ExecResponse.newBuilder();
+            String sessionId = request.getSession().getId();
+            try {
+                Connection connection = getConnection(sessionId);
+                String sql = request.getSql().getQuery();
+                statement = connection.prepareStatement(sql);
+                resultSet = statement.executeQuery();
+                int row = resultSet.getRow();
+                ExecResult.Builder execResult = ExecResult.newBuilder();
+                execResult.setLastInsertId(row);
+                execResult.setRowsAffected(statement.getUpdateCount());
+                resp.setResult(execResult);
+            } catch (Throwable e) {
+                log.error("exec method exception:{}", ExceptionUtils.getFullStackTrace(e));
+                responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
+            } finally {
+                closeResultSet(resultSet);
+                closeStatement(statement);
+            }
+            responseObserver.onNext(resp.build());
+            responseObserver.onCompleted();
+        }
+
+        @Override
+        public void tx(TxRequest request, StreamObserver<TxResponse> responseObserver) {
+            TxResponse.Builder txResp = TxResponse.newBuilder();
+            String sessionId = request.getSession().getId();
+            Connection connection = null;
+            try {
+                PreparedStatement statement = null;
+                ResultSet resultSet = null;
+                connection = getConnection(sessionId);
+                connection.setAutoCommit(false);
+                String sql;
+                for (ExecSQL execSql : request.getSqlsList()) {
+                    try {
+                        ExecResult.Builder execResult = ExecResult.newBuilder();
+                        sql = execSql.getQuery();
+                        // remove ';' at the end of the sql
+                        if (sql.charAt(sql.length() - 1) == RuleConstant.SINGLE_SEMICOLON) {
+                            sql = sql.substring(0, sql.length() - 1);
+                        }
+                        statement = connection.prepareStatement(sql);
+                        resultSet = statement.executeQuery();
+                        execResult.setRowsAffected(statement.getUpdateCount());
+                        txResp.addResults(execResult);
+                    } catch (SQLException e) {
+                        throw e;
+                    } finally {
+                        closeResultSet(resultSet);
+                        closeStatement(statement);
+                    }
+                }
+                connection.commit();
+            } catch (Throwable e) {
+                log.error("tx method exception:{}", ExceptionUtils.getFullStackTrace(e));
+                try {
+                    if (connection != null) {
+                        connection.rollback();
+                    }
+                } catch (SQLException ex) {
+                    responseObserver.onError(Status.INTERNAL.withDescription(ex.getMessage()).asException());
+                }
+                responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
+            }
+            responseObserver.onNext(txResp.build());
+            responseObserver.onCompleted();
+        }
+
+        @Override
+        public void getDatabases(GetDatabasesRequest request, StreamObserver<GetDatabasesResponse> responseObserver) {
+            ArrayList<Database> databases = new ArrayList<>();
+            String sessionId = request.getSession().getId();
+            try (Connection connection = getConnection(sessionId);
+                 Statement statement = connection.createStatement();
+                 ResultSet resultSet = statement.executeQuery("SELECT NAME FROM SYSIBM.SYSSCHEMATA " +
+                         "WHERE NAME NOT LIKE 'SYS%' AND NAME NOT LIKE 'SYSC%' " +
+                         "AND NAME NOT IN('NULLID','SQLJ')"
+                 )) {
+                Database.Builder database;
+                while (resultSet.next()) {
+                    String schemaName = resultSet.getString("NAME");
+                    database = Database.newBuilder();
+                    database.setName(schemaName);
+                    databases.add(database.build());
+                }
+            } catch (Throwable e) {
+                log.error("getDatabases method exception:{}", ExceptionUtils.getFullStackTrace(e));
+                responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
+            }
+            GetDatabasesResponse.Builder resp = GetDatabasesResponse.newBuilder();
+            resp.addAllDatabases(databases);
+            responseObserver.onNext(resp.build());
+            responseObserver.onCompleted();
+        }
+
+        static class DSN {
+            String host;
+            String port;
+            String user;
+            String password;
+            // DatabaseName is the default database to connect.
+            String databaseName;
+            String serviceName;
+        }
+    }
+
+    public static class HealthCheckImpl extends HealthGrpc.HealthImplBase {
+        @Override
+        public void check(HealthCheckRequest request, StreamObserver<HealthCheckResponse> responseObserver) {
+            HealthCheckResponse response = HealthCheckResponse.newBuilder().setStatus(SERVING).build();
+            responseObserver.onNext(response);
+            responseObserver.onCompleted();
+        }
+
+        @Override
+        public void watch(HealthCheckRequest request, StreamObserver<HealthCheckResponse> responseObserver) {
+            HealthCheckResponse response = HealthCheckResponse.newBuilder().setStatus(SERVING).build();
+            responseObserver.onNext(response);
+            responseObserver.onCompleted();
+        }
+    }
+
+    public static class GrpcControllerImpl extends GRPCControllerGrpc.GRPCControllerImplBase {
+        @Override
+        public void shutdown(GrpcController.Empty request, StreamObserver<GrpcController.Empty> responseObserver) {
+            if (server != null) {
+                server.shutdownNow();
+            }
+            responseObserver.onNext(GrpcController.Empty.newBuilder().build());
+            responseObserver.onCompleted();
+        }
+    }
+
+    public static class GrpcStdioImpl extends GRPCStdioGrpc.GRPCStdioImplBase {
+        @Override
+        public void streamStdio(com.google.protobuf.Empty request, StreamObserver<plugin.GrpcStdio.StdioData> responseObserver) {
+            GrpcStdio.StdioData.Builder stdioData = GrpcStdio.StdioData.newBuilder();
+            stdioData.setChannel(GrpcStdio.StdioData.Channel.STDOUT);
+            stdioData.setData(ByteString.copyFrom("streamStdio return successfully".getBytes(StandardCharsets.UTF_8)));
+            responseObserver.onNext(stdioData.build());
+            responseObserver.onCompleted();
+        }
+    }
+}

@@ -1,0 +1,468 @@
+package com.actiontech.db2plugin.util;
+
+import com.actiontech.db2plugin.antlr4.DB2Lexer;
+import com.actiontech.db2plugin.antlr4.DB2Parser;
+import com.actiontech.db2plugin.antlr4.DB2ParserBaseListener;
+import com.actiontech.db2plugin.antlr4.DB2ParserBaseVisitor;
+import com.actiontech.db2plugin.bean.SqlParserResult;
+import com.actiontech.db2plugin.constants.RuleConstant;
+import com.actiontech.db2plugin.enums.ParserTypeEnum;
+import com.actiontech.db2plugin.enums.SqlTypeEnum;
+import com.actiontech.db2plugin.grpc.Table;
+import com.alibaba.druid.sql.SQLUtils;
+import com.alibaba.druid.sql.ast.SQLStatement;
+import com.alibaba.druid.sql.ast.statement.*;
+import com.alibaba.druid.sql.dialect.db2.ast.stmt.DB2CreateTableStatement;
+import com.alibaba.druid.sql.dialect.db2.visitor.DB2ASTVisitorAdapter;
+import com.alibaba.druid.sql.parser.Lexer;
+import com.alibaba.druid.sql.parser.SQLParser;
+import com.alibaba.druid.sql.parser.SQLParserFeature;
+import com.alibaba.druid.sql.parser.Token;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.extern.slf4j.Slf4j;
+import org.antlr.v4.runtime.CharStreams;
+import org.antlr.v4.runtime.CommonTokenStream;
+import org.antlr.v4.runtime.tree.ParseTree;
+import org.antlr.v4.runtime.tree.ParseTreeWalker;
+import org.antlr.v4.runtime.tree.TerminalNode;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang.exception.ExceptionUtils;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/***
+ * sql工具类
+ * @author zhsy
+ * @Date 2023-04-13
+ */
+@Slf4j
+public class SqlParserUtil {
+    /***
+     * 解析sql为字符串列表
+     * @param sql 待解析的sql
+     * @return 字符串列表
+     */
+    public static List<String> splitStatementToPieces(String sql) {
+        if (StringUtils.isEmpty(sql)) {
+            return Collections.emptyList();
+        }
+        List<String> pieces = new ArrayList<>();
+        StringBuilder stringBuilder = new StringBuilder();
+        SQLParser sqlParser = new SQLParser(sql, RuleConstant.DB_TYPE);
+        Lexer lexer = sqlParser.getLexer();
+        Token token = lexer.token();
+        int start = 0;
+        while (token != Token.EOF) {
+            if (token == Token.SEMI) {
+                int pos = lexer.pos();
+                stringBuilder.append(sql.substring(start, pos));
+                if (stringBuilder.charAt(stringBuilder.length() - 1) == ';') {
+                    stringBuilder.deleteCharAt(stringBuilder.length() - 1);
+                }
+                start = pos;
+                pieces.add(stringBuilder.toString());
+                stringBuilder.delete(0, stringBuilder.length());
+            }
+            lexer.nextToken();
+            token = lexer.token();
+        }
+        if (start < sql.length()) {
+            String lastSql = sql.substring(start, sql.length());
+            if (lastSql.charAt(lastSql.length() - 1) == ';') {
+                lastSql = lastSql.substring(0, lastSql.length() - 1);
+            }
+            if (StringUtils.isNotEmpty(lastSql)) {
+                pieces.add(lastSql);
+            }
+        }
+        return pieces;
+    }
+
+    /**
+     * 判断sql类型，ddl，dml
+     *
+     * @param sql sql语句
+     * @return sql类型
+     */
+    public static String classifySQL(String sql) {
+        if (StringUtils.isEmpty(sql)) {
+            return RuleConstant.SQL_TYPE_DDL;
+        }
+        SQLParser sqlParser = new SQLParser(sql, RuleConstant.DB_TYPE, SQLParserFeature.SkipComments);
+        Lexer lexer = sqlParser.getLexer();
+        Token firstToken = lexer.token();
+        switch (firstToken) {
+            case INSERT:
+            case UPDATE:
+            case DELETE:
+                return RuleConstant.SQL_TYPE_DML;
+            default:
+                return RuleConstant.SQL_TYPE_DDL;
+        }
+    }
+
+    /***
+     * 参数化db2 sql
+     * @param sql sql语句
+     * @return 替换后的sql
+     */
+    public static String parameterizeDb2Sql(String sql) {
+        DB2Lexer lexer = new DB2Lexer(CharStreams.fromString(sql));
+        CommonTokenStream tokens = new CommonTokenStream(lexer);
+        DB2Parser parser = new DB2Parser(tokens);
+        // 解析SQL为语法树
+        ParseTree tree = parser.sqlStatement();
+        Db2SqlVisitor visitor = new Db2SqlVisitor();
+        visitor.visit(tree);
+        return visitor.parameterizeSql.toString();
+    }
+
+    /**
+    DB2 里面库表对象命名可能是两种形式，一种是双引号包裹，另一种是无双引号包裹。例如: "t1", t1 都是可行的。
+    区别:
+    在 DB2 里默认是不区分大小写的, t1、T1 在数据库里都是指代的T1, 即转化为大写形式；只有带双引号才显式的申明大小写，
+    即 "t1" 在数据库里为t1, "T1" 在数据库里为T1。另外对象名为数据库关键字时也必须使用双引号, 不过一般不建议这么用。
+    */
+    public static String normalizeName(String name) {
+        if (name == null) {
+            return null;
+        } else {
+            if (name.length() > 2) {
+                char c0 = name.charAt(0);
+                char x0 = name.charAt(name.length() - 1);
+                if (c0 == '"' && x0 == '"') {
+                    return name.substring(1, name.length() - 1);
+                }
+            }
+            return name.toUpperCase();
+        }
+    }
+
+    public static List<Table> extractTableFromSQL(String sql, String currentSchema) {
+        List<Table> tables = new ArrayList<>();
+
+        SQLStatement stmt = SQLUtils.parseSingleStatement(sql, RuleConstant.DB_TYPE);
+        TableVisitor visitor = new TableVisitor();
+        stmt.accept(visitor);
+        List<SQLExprTableSource> tablesSources = visitor.getTables();
+
+        for (SQLExprTableSource tableSource : tablesSources) {
+            //  获取表名
+            String tableName = normalizeName(tableSource.getTableName());
+            //  获取库名
+            String schemaName = normalizeName((tableSource.getSchema()));
+
+            Table table = Table.newBuilder().setName(tableName).setSchema(
+                    StringUtils.isNotEmpty(schemaName) ? schemaName : currentSchema).build();
+
+            if (!tables.stream().anyMatch(t -> t.equals(table))) {
+                tables.add(table);
+            }
+        }
+        return tables;
+    }
+
+    /***
+     * 解析sql
+     * @param sql sql语句
+     * @param parserTypeEnum 指定接卸器类型
+     * @return sql类型，ddl,dml,dql,dcl的枚举类型
+     */
+    public static SqlParserResult parserSqlResult(String sql, ParserTypeEnum parserTypeEnum) {
+        SqlParserResult sqlParserResult = new SqlParserResult(ParserTypeEnum.UNKNOWN, SqlTypeEnum.UNKNOWN);
+        if (parserTypeEnum != null) {
+            try {
+                switch (parserTypeEnum) {
+                    case DRUID:
+                        return druidParserSql(sql);
+                    case ANTLR:
+                        return antlrParserSql(sql);
+                    default:
+                        break;
+                }
+            } catch (Throwable e) {
+                log.error("{} parser failed:{},sql={}", parserTypeEnum.name(), ExceptionUtils.getFullStackTrace(e), sql);
+                // 解析器无法解析类型
+                sqlParserResult.setParserTypeEnum(ParserTypeEnum.UNKNOWN);
+                sqlParserResult.setSqlTypeEnum(SqlTypeEnum.UNKNOWN);
+            }
+        } else {
+            try {
+                return druidParserSql(sql);
+            } catch (Throwable e) {
+                log.error("druid parser failed:{},sql={}", ExceptionUtils.getFullStackTrace(e), sql);
+                try {
+                    return antlrParserSql(sql);
+                } catch (Throwable exc) {
+                    log.error("antlr parser failed:{},sql={}", ExceptionUtils.getFullStackTrace(exc), sql);
+                    // 解析器无法解析类型
+                    sqlParserResult.setParserTypeEnum(ParserTypeEnum.UNKNOWN);
+                    sqlParserResult.setSqlTypeEnum(SqlTypeEnum.UNKNOWN);
+                }
+                return sqlParserResult;
+            }
+        }
+        return sqlParserResult;
+    }
+
+    private static SqlParserResult antlrParserSql(String sql) throws Throwable {
+        SqlParserResult sqlParserResult = new SqlParserResult(ParserTypeEnum.ANTLR, SqlTypeEnum.UNKNOWN);
+        if (sql.charAt(sql.length() - 1) != ';') {
+            sql += RuleConstant.SEMICOLON;
+        }
+        DB2Lexer lexer = new DB2Lexer(CharStreams.fromString(sql));
+        CommonTokenStream tokens = new CommonTokenStream(lexer);
+        DB2Parser parser = new DB2Parser(tokens);
+        ParseTree tree = parser.sqlStatement();
+        ParseTreeWalker walker = new ParseTreeWalker();
+        SqlTypeExtractor extractor = new SqlTypeExtractor();
+        walker.walk(extractor, tree);
+        sqlParserResult.setParserTypeEnum(ParserTypeEnum.ANTLR);
+        sqlParserResult.setSqlTypeEnum(extractor.getSqlTypeEnum());
+        return sqlParserResult;
+    }
+
+    private static SqlParserResult druidParserSql(String sql) throws Throwable {
+        SqlParserResult sqlParserResult = new SqlParserResult(ParserTypeEnum.UNKNOWN, SqlTypeEnum.UNKNOWN);
+        // 用druid进行解析
+        List<SQLStatement> list = SQLUtils.parseStatements(sql, RuleConstant.DB_TYPE);
+        if (CollectionUtils.isNotEmpty(list)) {
+            sqlParserResult.setParserTypeEnum(ParserTypeEnum.DRUID);
+            for (SQLStatement sqlStatement : list) {
+                if (sqlStatement instanceof SQLCreateStatement || sqlStatement instanceof SQLAlterStatement
+                        || sqlStatement instanceof SQLDropStatement) {
+                    sqlParserResult.setSqlTypeEnum(SqlTypeEnum.DDL);
+                    return sqlParserResult;
+                }
+                if (sqlStatement instanceof SQLGrantStatement) {
+                    sqlParserResult.setSqlTypeEnum(SqlTypeEnum.DCL);
+                    return sqlParserResult;
+                }
+                if (sqlStatement instanceof SQLInsertStatement || sqlStatement instanceof SQLUpdateStatement
+                        || sqlStatement instanceof SQLDeleteStatement
+                        || sqlStatement instanceof SQLSelectStatement) {
+                    sqlParserResult.setSqlTypeEnum(SqlTypeEnum.DML);
+                    return sqlParserResult;
+                }
+                sqlParserResult.setSqlTypeEnum(SqlTypeEnum.DML);
+                return sqlParserResult;
+            }
+        }
+        return sqlParserResult;
+    }
+
+    private static class TableVisitor extends DB2ASTVisitorAdapter {
+        private final List<SQLExprTableSource> tables = new ArrayList<>();
+
+        @Override
+        public boolean visit(SQLExprTableSource x) {
+            tables.add(x);
+            return super.visit(x);
+        }
+
+        public List<SQLExprTableSource> getTables() {
+            return tables;
+        }
+    }
+
+    /***
+     * DB2值替换为?的visitor
+     */
+    @Data
+    @EqualsAndHashCode(callSuper = false)
+    static class Db2SqlVisitor extends DB2ParserBaseVisitor<String> {
+        /***
+         * 返回参数处理后的sql
+         */
+        private StringBuilder parameterizeSql = new StringBuilder(100);
+
+        @Override
+        public String visitTerminal(TerminalNode node) {
+            String originalText = node.getText();
+            // 日期格式字符串不替换为?
+            String regex = ".*(yyyy).*|(.*mm.*)|(.*dd.*)|(.*hh.*)|(.*mi.*)|(.*ss.*)";
+            boolean isMatch = originalText.toLowerCase().matches(regex);
+            if (isMatch) {
+                parameterizeSql.append(originalText).append(" ");
+                return originalText;
+            }
+            // 数值替换为?
+            if (node.getSymbol().getType() == 2237 || node.getSymbol().getType() == 2238
+                    || node.getSymbol().getType() == 2239 || node.getSymbol().getType() == 1638
+                    || node.getSymbol().getType() == 1782) {
+                parameterizeSql.append("?").append(" ");
+                return "?";
+            } else if (node.getSymbol().getType() == -1) {
+                parameterizeSql.append(RuleConstant.SEMICOLON);
+            } else {
+                parameterizeSql.append(originalText).append(" ");
+            }
+            return originalText;
+        }
+    }
+
+    @Data
+    @EqualsAndHashCode(callSuper = false)
+    private static class SqlTypeExtractor extends DB2ParserBaseListener {
+        private SqlTypeEnum sqlTypeEnum = SqlTypeEnum.UNKNOWN;
+
+        @Override
+        public void enterSelectStatement(DB2Parser.SelectStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DML;
+        }
+
+        @Override
+        public void enterInsertStatement(DB2Parser.InsertStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DML;
+        }
+
+        @Override
+        public void enterUpdateStatement(DB2Parser.UpdateStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DML;
+        }
+
+        @Override
+        public void enterDeleteStatement(DB2Parser.DeleteStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DML;
+        }
+
+        @Override
+        public void enterCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
+
+        @Override
+        public void enterCreateSequenceStatement(DB2Parser.CreateSequenceStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
+
+        @Override
+        public void enterCreateIndexStatement(DB2Parser.CreateIndexStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
+
+        @Override
+        public void enterCreateViewStatement(DB2Parser.CreateViewStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
+
+        @Override
+        public void enterCreateProcedureStatement(DB2Parser.CreateProcedureStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
+
+        @Override
+        public void enterCreateFunctionStatement(DB2Parser.CreateFunctionStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
+
+        @Override
+        public void enterCreateTriggerStatement(DB2Parser.CreateTriggerStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
+
+        @Override
+        public void enterAlterTableStatement(DB2Parser.AlterTableStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
+
+        @Override
+        public void enterAlterIndexStatement(DB2Parser.AlterIndexStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
+
+        @Override
+        public void enterAlterSequenceStatement(DB2Parser.AlterSequenceStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
+
+        @Override
+        public void enterAlterViewStatement(DB2Parser.AlterViewStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
+
+        @Override
+        public void enterAlterTriggerStatement(DB2Parser.AlterTriggerStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
+
+        @Override
+        public void enterAlterProcedureStatement(DB2Parser.AlterProcedureStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
+
+        @Override
+        public void enterAlterFunctionStatement(DB2Parser.AlterFunctionStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
+
+        @Override
+        public void enterDropTableClause(DB2Parser.DropTableClauseContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
+
+        @Override
+        public void enterDropIndexClause(DB2Parser.DropIndexClauseContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
+
+        @Override
+        public void enterDropViewClause(DB2Parser.DropViewClauseContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
+
+        @Override
+        public void enterDropSequenceClause(DB2Parser.DropSequenceClauseContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
+
+        @Override
+        public void enterDropProcedureClause(DB2Parser.DropProcedureClauseContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
+
+        @Override
+        public void enterDropTriggerClause(DB2Parser.DropTriggerClauseContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
+
+        @Override
+        public void enterDropFunctionClause(DB2Parser.DropFunctionClauseContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
+
+        @Override
+        public void enterGrantStatement(DB2Parser.GrantStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DCL;
+        }
+
+        @Override
+        public void enterGrantDatabaseAuthority(DB2Parser.GrantDatabaseAuthorityContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DCL;
+        }
+
+        @Override
+        public void enterGrantFunctionOrProcedureStatement(DB2Parser.GrantFunctionOrProcedureStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DCL;
+        }
+
+        @Override
+        public void enterGrantSchemaStatement(DB2Parser.GrantSchemaStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DCL;
+        }
+
+        @Override
+        public void enterGrantSequenceStatement(DB2Parser.GrantSequenceStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DCL;
+        }
+
+        @Override
+        public void enterGrantTableStatement(DB2Parser.GrantTableStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DCL;
+        }
+    }
+}
