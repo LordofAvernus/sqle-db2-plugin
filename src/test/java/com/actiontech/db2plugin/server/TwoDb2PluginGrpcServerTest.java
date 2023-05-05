@@ -1162,7 +1162,10 @@ public class TwoDb2PluginGrpcServerTest {
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
-            driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
+            String[] parserSqls = Vo.parseSql.split(RuleConstant.SEMICOLON);
+            for (String sql : parserSqls) {
+                driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(sql)).build());
+            }
             // audit sql改成列表
             List<AuditSQL> auditSQLList = new ArrayList<>();
             for (String auditSql : Vo.auditSqls) {
@@ -1178,8 +1181,11 @@ public class TwoDb2PluginGrpcServerTest {
             driverBlockingStub.ping(PingRequest.newBuilder().setSession(initResponse.getSession()).build());
             if (isExecuteDb) {
                 if (StringUtils.isNotEmpty(Vo.execSql)) {
-                    driverBlockingStub.exec(ExecRequest.newBuilder().setSession(initResponse.getSession())
-                            .setSql(ExecSQL.newBuilder().setQuery(Vo.execSql)).build());
+                    String[] execSqls = Vo.execSql.split(RuleConstant.SEMICOLON);
+                    for (String sql : execSqls) {
+                        driverBlockingStub.exec(ExecRequest.newBuilder().setSession(initResponse.getSession())
+                                .setSql(ExecSQL.newBuilder().setQuery(sql)).build());
+                    }
                 }
             }
         } catch (Throwable e) {
@@ -1206,7 +1212,10 @@ public class TwoDb2PluginGrpcServerTest {
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
-            driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
+            String[] parserSqls = Vo.parseSql.split(RuleConstant.SEMICOLON);
+            for (String sql : parserSqls) {
+                driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(sql)).build());
+            }
             // audit sql改成列表
             List<AuditSQL> auditSQLList = new ArrayList<>();
             for (String auditSql : Vo.auditSqls) {
@@ -1222,8 +1231,11 @@ public class TwoDb2PluginGrpcServerTest {
             driverBlockingStub.ping(PingRequest.newBuilder().setSession(initResponse.getSession()).build());
             if (isExecuteDb) {
                 if (StringUtils.isNotEmpty(Vo.execSql)) {
-                    driverBlockingStub.exec(ExecRequest.newBuilder().setSession(initResponse.getSession())
-                            .setSql(ExecSQL.newBuilder().setQuery(Vo.execSql)).build());
+                    String[] execSqls = Vo.execSql.split(RuleConstant.SEMICOLON);
+                    for (String sql : execSqls) {
+                        driverBlockingStub.exec(ExecRequest.newBuilder().setSession(initResponse.getSession())
+                                .setSql(ExecSQL.newBuilder().setQuery(sql)).build());
+                    }
                 }
             }
         } catch (Throwable e) {
@@ -1250,7 +1262,10 @@ public class TwoDb2PluginGrpcServerTest {
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
-            driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
+            String[] parserSqls = Vo.parseSql.split(RuleConstant.SEMICOLON);
+            for (String sql : parserSqls) {
+                driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(sql)).build());
+            }
             // audit sql改成列表
             List<AuditSQL> auditSQLList = new ArrayList<>();
             for (String auditSql : Vo.auditSqls) {
@@ -1266,8 +1281,11 @@ public class TwoDb2PluginGrpcServerTest {
             driverBlockingStub.ping(PingRequest.newBuilder().setSession(initResponse.getSession()).build());
             if (isExecuteDb) {
                 if (StringUtils.isNotEmpty(Vo.execSql)) {
-                    driverBlockingStub.exec(ExecRequest.newBuilder().setSession(initResponse.getSession())
-                            .setSql(ExecSQL.newBuilder().setQuery(Vo.execSql)).build());
+                    String[] execSqls = Vo.execSql.split(RuleConstant.SEMICOLON);
+                    for (String sql : execSqls) {
+                        driverBlockingStub.exec(ExecRequest.newBuilder().setSession(initResponse.getSession())
+                                .setSql(ExecSQL.newBuilder().setQuery(sql)).build());
+                    }
                 }
             }
         } catch (Throwable e) {
@@ -1294,7 +1312,10 @@ public class TwoDb2PluginGrpcServerTest {
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
-            driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
+            String[] parserSqls = Vo.parseSql.split(RuleConstant.SEMICOLON);
+            for (String sql : parserSqls) {
+                driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(sql)).build());
+            }
             // audit sql改成列表
             List<AuditSQL> auditSQLList = new ArrayList<>();
             for (String auditSql : Vo.auditSqls) {
@@ -1340,7 +1361,10 @@ public class TwoDb2PluginGrpcServerTest {
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
-            driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
+            String[] parserSqls = Vo.parseSql.split(RuleConstant.SEMICOLON);
+            for (String sql : parserSqls) {
+                driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(sql)).build());
+            }
             // audit sql改成列表
             List<AuditSQL> auditSQLList = new ArrayList<>();
             for (String auditSql : Vo.auditSqls) {
@@ -1386,7 +1410,10 @@ public class TwoDb2PluginGrpcServerTest {
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
-            driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
+            String[] parserSqls = Vo.parseSql.split(RuleConstant.SEMICOLON);
+            for (String sql : parserSqls) {
+                driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(sql)).build());
+            }
             // audit sql改成列表
             List<AuditSQL> auditSQLList = new ArrayList<>();
             for (String auditSql : Vo.auditSqls) {
@@ -1403,8 +1430,11 @@ public class TwoDb2PluginGrpcServerTest {
             if (isExecuteDb) {
                 // exec方法
                 if (StringUtils.isNotEmpty(Vo.execSql)) {
-                    driverBlockingStub.exec(ExecRequest.newBuilder().setSession(initResponse.getSession())
-                            .setSql(ExecSQL.newBuilder().setQuery(Vo.execSql)).build());
+                    String[] execSqls = Vo.execSql.split(RuleConstant.SEMICOLON);
+                    for (String sql : execSqls) {
+                        driverBlockingStub.exec(ExecRequest.newBuilder().setSession(initResponse.getSession())
+                                .setSql(ExecSQL.newBuilder().setQuery(sql)).build());
+                    }
                 }
             }
         } catch (Throwable e) {
