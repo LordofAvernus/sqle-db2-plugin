@@ -71,6 +71,7 @@ public class Rule31 extends AbstractRuleHandler {
             return listener.getParseTree();
         }
 
+        @Override
         public void enterSqlStatement(DB2Parser.SqlStatementContext ctx) {
             List<ParseTree> children = ctx.children;
             List<String> list = new ArrayList<>();
