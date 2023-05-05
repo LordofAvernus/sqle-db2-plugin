@@ -811,7 +811,7 @@ public class TwoDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
                 .setLevel(RuleConstant.WARN)
                 .build());
-        Vo.parseSql = "SELECT t.ID,t2.ID FROM TABLE24 t,TABLE24_1 t2;";
+        Vo.parseSql = "delete from table24 where id in (SELECT t.ID,t2.ID FROM TABLE24_1 t,TABLE24_2 t2);";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;

@@ -817,7 +817,18 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
                 .setLevel(RuleConstant.WARN)
                 .build());
+        //Vo.parseSql = "SELECT t.ID,t2.ID FROM TABLE24 t,TABLE24_1 t2 where t.id =1 and t2.id =2;";
+        //Vo.parseSql = "SELECT t.ID,t2.ID FROM TABLE24 t,TABLE24_1 t2 where t.id = t2.id;";
+        //Vo.parseSql = "select t.id,t2.id from table24 left join table24_1 on t.id = t2.id;";
         Vo.parseSql = "SELECT t.ID,t2.ID FROM TABLE24 t,TABLE24_1 t2;";
+        //Vo.parseSql = "insert into table24 (id) SELECT t.ID,t2.ID FROM TABLE24 t,TABLE24_1 t2;";
+        //Vo.parseSql = "insert into table24 (id) values (1,2)";
+        //Vo.parseSql = "delete from table24 where id in SELECT t.ID,t2.ID FROM TABLE24_1 t,TABLE24_2 t2;";
+        //Vo.parseSql = "delete from table24 where id =1;";
+        //Vo.parseSql = "delete from table24 where id in (SELECT t.ID,t2.ID FROM TABLE24_1 t,TABLE24_2 t2 );";
+        //Vo.parseSql = "update table24 a,table24_1 b set id = 1 where a.id =b.id;";
+        //Vo.parseSql = "update table24 set name = 2 where id in (SELECT t.ID,t2.ID FROM TABLE24_1 t,TABLE24_2 t2);";
+        //Vo.parseSql = "update table24,table24_1 set name = 1;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
