@@ -412,7 +412,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.WARN)
                 .addParams(com.actiontech.db2plugin.grpc.Param.newBuilder()
                         .setKey(RuleConstant.CONSTANT_SQL_LENGTH)
-                        .setValue("10")
+                        .setValue("25")
                         .setDesc("SQL长度")
                         .setType(RuleConstant.PARAM_TYPE_INT).build())
                 .build());
@@ -669,7 +669,7 @@ public class OneDb2PluginGrpcServerTest {
                         .setDesc("最大连接表数")
                         .setType(RuleConstant.PARAM_TYPE_INT).build())
                 .build());
-        Vo.parseSql = "UPDATE table19,table19_1,table19_2,table19_3 SET table19.col1 = 'new value 1',table19_1.col2 = 'new value 2',table19_2.col3 = 'new value 3',table19_3.col4 = 'new value 4' WHERE table19.id = table19_1.id AND table19_1.id = table19_2.id AND table19_2.id = table19_3.id;AND table19_3.id = table19_4.id;";
+        Vo.parseSql = "UPDATE TABLE19 SET COL1 = (SELECT id FROM TABLE19_1  WHERE ID = (SELECT id FROM TABLE19_2 WHERE id = (SELECT id FROM TABLE19_3 WHERE id =1))) WHERE ID  = 1;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -817,7 +817,18 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
                 .setLevel(RuleConstant.WARN)
                 .build());
+        //Vo.parseSql = "SELECT t.ID,t2.ID FROM TABLE24 t,TABLE24_1 t2 where t.id =1 and t2.id =2;";
+        //Vo.parseSql = "SELECT t.ID,t2.ID FROM TABLE24 t,TABLE24_1 t2 where t.id = t2.id;";
+        //Vo.parseSql = "select t.id,t2.id from table24 left join table24_1 on t.id = t2.id;";
         Vo.parseSql = "SELECT t.ID,t2.ID FROM TABLE24 t,TABLE24_1 t2;";
+        //Vo.parseSql = "insert into table24 (id) SELECT t.ID,t2.ID FROM TABLE24 t,TABLE24_1 t2;";
+        //Vo.parseSql = "insert into table24 (id) values (1,2)";
+        //Vo.parseSql = "delete from table24 where id in SELECT t.ID,t2.ID FROM TABLE24_1 t,TABLE24_2 t2;";
+        //Vo.parseSql = "delete from table24 where id =1;";
+        //Vo.parseSql = "delete from table24 where id in (SELECT t.ID,t2.ID FROM TABLE24_1 t,TABLE24_2 t2 );";
+        //Vo.parseSql = "update table24 a,table24_1 b set id = 1 where a.id =b.id;";
+        //Vo.parseSql = "update table24 set name = 2 where id in (SELECT t.ID,t2.ID FROM TABLE24_1 t,TABLE24_2 t2);";
+        //Vo.parseSql = "update table24 set name=(select name from table24_1 );";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -1098,7 +1109,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.ERROR)
                 .addParams(com.actiontech.db2plugin.grpc.Param.newBuilder()
                         .setKey(RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME)
-                        .setValue("1")
+                        .setValue("2")
                         .setDesc("最大表扫描行数")
                         .setType(RuleConstant.PARAM_TYPE_INT).build())
                 .build());
