@@ -9,6 +9,7 @@ import com.alibaba.druid.sql.ast.statement.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 
 import java.util.Arrays;
 import java.util.List;
@@ -45,9 +46,11 @@ public class Rule28 extends AbstractRuleHandler {
             if (sqlStatement instanceof SQLAlterTableStatement) {
                 SQLAlterTableStatement sqlAlterTableStatement = (SQLAlterTableStatement) sqlStatement;
                 List<SQLAlterTableItem> sqlAlterTableItems = sqlAlterTableStatement.getItems();
-                for (SQLAlterTableItem sqlAlterTableItem : sqlAlterTableItems) {
-                    if (sqlAlterTableItem instanceof SQLAlterTableDropPrimaryKey) {
-                        return new Response(level, desc);
+                if (CollectionUtils.isNotEmpty(sqlAlterTableItems)) {
+                    for (SQLAlterTableItem sqlAlterTableItem : sqlAlterTableItems) {
+                        if (sqlAlterTableItem instanceof SQLAlterTableDropPrimaryKey) {
+                            return new Response(level, desc);
+                        }
                     }
                 }
             }

@@ -4,6 +4,10 @@ import com.actiontech.db2plugin.bean.Param;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
+import com.alibaba.druid.sql.SQLUtils;
+import com.alibaba.druid.sql.ast.SQLStatement;
+import com.alibaba.druid.sql.ast.statement.SQLSelectStatement;
+import com.alibaba.druid.sql.dialect.db2.ast.stmt.DB2CreateTableStatement;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
@@ -49,11 +53,12 @@ public class Rule10 extends AbstractRuleHandler {
     public Response handle(String sql, List<String> sqlList) throws Throwable {
         Response response = new Response();
         response.setMessage(desc);
-        String[] sqls = sql.split(RuleConstant.SEMICOLON);
-        for (String splitSql : sqls) {
-            if (splitSql.length() > Integer.parseInt(params.stream().filter(x -> RuleConstant.CONSTANT_SQL_LENGTH.equals(x.getKey())).collect(Collectors.toList()).get(0).getValue())) {
+        List<SQLStatement> list = SQLUtils.parseStatements(sql, RuleConstant.DB_TYPE);
+        for (SQLStatement sqlStatement : list) {
+            if (sqlStatement.toString().length() > Integer.parseInt(params.stream().filter(x -> RuleConstant.CONSTANT_SQL_LENGTH.equals(x.getKey())).collect(Collectors.toList()).get(0).getValue())) {
                 response.setLevel(level);
                 response.setMessage(desc);
+                return response;
             }
         }
         return response;

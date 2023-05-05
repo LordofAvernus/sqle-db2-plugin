@@ -352,11 +352,8 @@ public class TwoDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DDL_CONVENTION)
                 .setLevel(RuleConstant.WARN)
                 .build());
-        Vo.parseSql = "CREATE TABLE table8 (\n" +
-                "    bookid integer NOT NULL PRIMARY KEY,\n" +
-                "    bookName char(20) NOT NULL,\n" +
-                "    categoryId integer NOT NULL REFERENCES table8_1(id)\n" +
-                ");";
+        Vo.parseSql = "ALTER TABLE table8 ADD FOREIGN KEY (id) REFERENCES table8_1(id)";
+        //Vo.parseSql = "ALTER TABLE table8 ADD PRIMARY KEY (id)";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = "drop table table8;";
