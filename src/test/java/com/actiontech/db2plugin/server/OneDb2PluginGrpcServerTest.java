@@ -669,7 +669,7 @@ public class OneDb2PluginGrpcServerTest {
                         .setDesc("最大连接表数")
                         .setType(RuleConstant.PARAM_TYPE_INT).build())
                 .build());
-        Vo.parseSql = "UPDATE TABLE19 SET COL1 = (SELECT id FROM TABLE19_1  WHERE ID = (SELECT id FROM TABLE19_2 WHERE id = (SELECT id FROM TABLE19_3 WHERE id =1)));";
+        Vo.parseSql = "UPDATE TABLE19 SET COL1 = (SELECT id FROM TABLE19_1  WHERE ID = (SELECT id FROM TABLE19_2 WHERE id = (SELECT id FROM TABLE19_3 WHERE id =1))) WHERE ID  = 1;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
