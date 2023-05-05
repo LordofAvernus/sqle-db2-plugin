@@ -412,7 +412,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.WARN)
                 .addParams(com.actiontech.db2plugin.grpc.Param.newBuilder()
                         .setKey(RuleConstant.CONSTANT_SQL_LENGTH)
-                        .setValue("10")
+                        .setValue("25")
                         .setDesc("SQL长度")
                         .setType(RuleConstant.PARAM_TYPE_INT).build())
                 .build());
@@ -1109,7 +1109,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.ERROR)
                 .addParams(com.actiontech.db2plugin.grpc.Param.newBuilder()
                         .setKey(RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME)
-                        .setValue("1")
+                        .setValue("2")
                         .setDesc("最大表扫描行数")
                         .setType(RuleConstant.PARAM_TYPE_INT).build())
                 .build());

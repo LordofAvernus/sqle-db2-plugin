@@ -204,6 +204,13 @@ CREATE TABLE table34 (
                          name char(8),
                          age integer
 );
+insert into table34 (id,name,age) values (1,'小花',18);
+insert into table34 (id,name,age) values (2,'小名',18);
+insert into table34 (id,name,age) values (3,'小明',18);
+insert into table34 (id,name,age) values (4,'小陆',18);
+insert into table34 (id,name,age) values (5,'2',18);
+insert into table34 (id,name,age) values (6,'2',19);
+insert into table34 (id,name,age) values (7,'2',20);
 
 --规则35执行初始化sql
 CREATE TABLE table35 (
