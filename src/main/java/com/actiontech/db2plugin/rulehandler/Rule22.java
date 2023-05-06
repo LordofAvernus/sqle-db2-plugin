@@ -137,7 +137,8 @@ public class Rule22 extends AbstractRuleHandler {
         String wheres = where.toString();
         if (StringUtils.isNotEmpty(wheres)) {
             while (wheres.contains(RuleConstant.NOT_IN) || wheres.contains(RuleConstant.NOT_LIKE) ||
-                    wheres.contains(RuleConstant.NOT_EXISTS) || wheres.contains(RuleConstant.SPECIAL_CHARACTER)) {
+                    wheres.contains(RuleConstant.NOT_EXISTS) || wheres.contains(RuleConstant.IS_NOT_NULL)||
+                    wheres.contains(RuleConstant.NOT_BETWEEN)) {
                 return true;
             }
         }
