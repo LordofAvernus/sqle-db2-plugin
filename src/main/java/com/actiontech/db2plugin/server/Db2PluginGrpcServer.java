@@ -375,7 +375,6 @@ public class Db2PluginGrpcServer {
                     nodes.add(node.build());
                 }
                 resp.addAllNodes(nodes);
-                throw new ParserException();
             } catch (ParserException ex) {
                 try {
                     List<String> sqlList = SqlParserUtil.splitStatementToPieces(sql);
@@ -431,20 +430,10 @@ public class Db2PluginGrpcServer {
                 List<String> sqls = sqlList.stream().map(AuditSQL::getQuery).collect(Collectors.toList());
                 AuditResults.Builder auditResults;
                 AuditResult.Builder builder;
-                AuditResult auditResult;
                 // 要显示的规则等级列表
                 List<String> levelList = Arrays.asList(RuleConstant.NOTICE, RuleConstant.WARN, RuleConstant.ERROR);
                 for (String sql : sqls) {
                     auditResults = AuditResults.newBuilder();
-                    // 判断是否为db2 sql,不是db2就报语法不支持；是继续后面的操作
-                    if (!isDb2Sql(sql)) {
-                        builder = AuditResult.newBuilder();
-                        auditResult = builder.setLevel(RuleConstant.WARN)
-                                .setMessage(RuleConstant.NOT_SUPPORT_SQL).build();
-                        auditResults.addResults(auditResult);
-                        auditResponse.addAuditResults(auditResults);
-                        continue;
-                    }
                     // 解析sql获取sql的解析类型及sql类型，不能解析的提示：不支持的SQL
                     SqlParserResult sqlParserResult = getSqlParserResult(auditResponse, auditResults, sql);
                     if (sqlParserResult == null) {
@@ -487,21 +476,6 @@ public class Db2PluginGrpcServer {
             responseObserver.onCompleted();
             long end = System.currentTimeMillis();
             log.info("audit耗时：{}毫秒", (end - start));
-        }
-
-        /**
-         * 判断sql是否为Db2 sql
-         *
-         * @param sql sql语句
-         * @return true:是；false:否
-         */
-        private boolean isDb2Sql(String sql) {
-            DB2Lexer lexer = new DB2Lexer(CharStreams.fromString(sql));
-            CommonTokenStream tokens = new CommonTokenStream(lexer);
-            DB2Parser parser = new DB2Parser(tokens);
-            ParseTree tree = parser.sqlStatement();
-            log.info(tree.getText());
-            return parser.getNumberOfSyntaxErrors() <= 0;
         }
 
         /***
