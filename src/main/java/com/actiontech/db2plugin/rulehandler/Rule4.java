@@ -7,6 +7,7 @@ import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.ast.statement.SQLDropIndexStatement;
+import com.alibaba.druid.sql.ast.statement.SQLDropStatement;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
@@ -49,10 +50,12 @@ public class Rule4 extends AbstractRuleHandler {
         response.setMessage(desc);
         List<SQLStatement> list = SQLUtils.parseStatements(sql, RuleConstant.DB_TYPE);
         for (SQLStatement sqlStatement : list) {
-            if (!(sqlStatement instanceof SQLDropIndexStatement)) {
-                response.setLevel(level);
-                response.setMessage(desc);
-                return response;
+            if (sqlStatement instanceof SQLDropStatement) {
+                if (!(sqlStatement instanceof SQLDropIndexStatement)) {
+                    response.setLevel(level);
+                    response.setMessage(desc);
+                    return response;
+                }
             }
         }
         return response;
