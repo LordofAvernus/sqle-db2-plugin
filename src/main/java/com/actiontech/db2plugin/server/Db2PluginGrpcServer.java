@@ -1,6 +1,8 @@
 package com.actiontech.db2plugin.server;
 
 import ch.qos.logback.classic.Level;
+import com.actiontech.db2plugin.antlr4.DB2Lexer;
+import com.actiontech.db2plugin.antlr4.DB2Parser;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.bean.RuleCache;
 import com.actiontech.db2plugin.bean.SqlParserResult;
@@ -33,6 +35,9 @@ import io.grpc.netty.shaded.io.netty.util.internal.logging.InternalLoggerFactory
 import io.grpc.netty.shaded.io.netty.util.internal.logging.Slf4JLoggerFactory;
 import io.grpc.stub.StreamObserver;
 import lombok.extern.slf4j.Slf4j;
+import org.antlr.v4.runtime.CharStreams;
+import org.antlr.v4.runtime.CommonTokenStream;
+import org.antlr.v4.runtime.tree.ParseTree;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang.exception.ExceptionUtils;
@@ -159,7 +164,7 @@ public class Db2PluginGrpcServer {
      * Driver实现类
      */
     public static class DriverImpl extends DriverGrpc.DriverImplBase {
-        public static DSN dsn = new DSN();
+        public static Dsn dsn = new Dsn();
         public static List<AbstractRuleHandler> rules = new ArrayList<>();
         private static Connection conn = null;
 
@@ -254,11 +259,11 @@ public class Db2PluginGrpcServer {
                     DriverImpl.dsn.port = dsn.getPort();
                     DriverImpl.dsn.user = dsn.getUser();
                     DriverImpl.dsn.password = dsn.getPassword();
-                    DriverImpl.dsn.databaseName = dsn.getDatabase();
+                    DriverImpl.dsn.databaseName = dsn.getDatabase().trim();
                     conn = Db2Util.newConn(dsn);
                     // 切换数据库
                     if (StringUtils.isNotBlank(dsn.getDatabase())) {
-                        preparedStatement = conn.prepareStatement("SET CURRENT SCHEMA = " + dsn.getDatabase());
+                        preparedStatement = conn.prepareStatement("SET CURRENT SCHEMA = " + dsn.getDatabase().trim());
                         preparedStatement.executeUpdate();
                     }
                 } catch (Throwable e) {
@@ -306,7 +311,7 @@ public class Db2PluginGrpcServer {
 
         private static void addRequestRules(InitRequest request) throws ClassNotFoundException, InstantiationException, IllegalAccessException {
             for (Rule rule : request.getRulesList()) {
-                int ruleNo = Integer.valueOf(rule.getName().split(RuleConstant.UNDERLINE)[RuleConstant.CONST_1]);
+                int ruleNo = Integer.parseInt(rule.getName().split(RuleConstant.UNDERLINE)[RuleConstant.CONST_1]);
                 Class<?> aClass = Class.forName(String.format("%s%d", RuleConstant.PRE_RULE, ruleNo));
                 AbstractRuleHandler pluginRule = (AbstractRuleHandler) aClass.newInstance();
                 pluginRule.setConnection(conn);
@@ -370,7 +375,6 @@ public class Db2PluginGrpcServer {
                     nodes.add(node.build());
                 }
                 resp.addAllNodes(nodes);
-                throw new ParserException();
             } catch (ParserException ex) {
                 try {
                     List<String> sqlList = SqlParserUtil.splitStatementToPieces(sql);
@@ -422,12 +426,10 @@ public class Db2PluginGrpcServer {
                     responseObserver.onCompleted();
                     return;
                 }
-                List<String> sqls = new ArrayList<>();
                 // 转换sql语句
-                sqls.addAll(sqlList.stream().map(AuditSQL::getQuery).collect(Collectors.toList()));
+                List<String> sqls = sqlList.stream().map(AuditSQL::getQuery).collect(Collectors.toList());
                 AuditResults.Builder auditResults;
                 AuditResult.Builder builder;
-                AuditResult auditResult = null;
                 // 要显示的规则等级列表
                 List<String> levelList = Arrays.asList(RuleConstant.NOTICE, RuleConstant.WARN, RuleConstant.ERROR);
                 for (String sql : sqls) {
@@ -478,10 +480,10 @@ public class Db2PluginGrpcServer {
 
         /***
          * 获取当前sql解析结果
-         * @param auditResponse
-         * @param auditResults
-         * @param sql
-         * @return
+         * @param auditResponse 校验响应
+         * @param auditResults 校验结果
+         * @param sql sql语句
+         * @return 校验结果
          */
         private static SqlParserResult getSqlParserResult(AuditResponse.Builder auditResponse,
                                                           AuditResults.Builder auditResults, String sql) {
@@ -502,10 +504,10 @@ public class Db2PluginGrpcServer {
 
         /***
          * 有解析器解析成功类型处理
-         * @param sql
-         * @param sqlParserResult
-         * @param rule
-         * @return
+         * @param sql sql语句
+         * @param sqlParserResult sql解析结果
+         * @param rule 规则
+         * @return 是否有解析类型
          */
         private static boolean hasParserTypeHandle(String sql, SqlParserResult sqlParserResult,
                                                    AbstractRuleHandler rule) {
@@ -532,9 +534,7 @@ public class Db2PluginGrpcServer {
                             break;
                         }
                     }
-                    if (!isMatch) {
-                        return true;
-                    }
+                    return !isMatch;
                 }
             }
             return false;
@@ -542,12 +542,12 @@ public class Db2PluginGrpcServer {
 
         /***
          * 处理规则
-         * @param sqls
-         * @param auditResults
-         * @param builder
-         * @param levelList
-         * @param sql
-         * @param rule
+         * @param sqls sql列表
+         * @param auditResults 校验结果
+         * @param builder audit builder
+         * @param levelList 级别列表
+         * @param sql sql语句
+         * @param rule 规则
          */
         private static void handleRule(List<String> sqls, AuditResults.Builder auditResults,
                                        AuditResult.Builder builder, List<String> levelList, String sql,
@@ -686,7 +686,7 @@ public class Db2PluginGrpcServer {
                 while (resultSet.next()) {
                     String schemaName = resultSet.getString("NAME");
                     database = Database.newBuilder();
-                    database.setName(schemaName);
+                    database.setName(schemaName.trim());
                     databases.add(database.build());
                 }
             } catch (Throwable e) {
@@ -699,14 +699,13 @@ public class Db2PluginGrpcServer {
             responseObserver.onCompleted();
         }
 
-        static class DSN {
+        static class Dsn {
             String host;
             String port;
             String user;
             String password;
             // DatabaseName is the default database to connect.
             String databaseName;
-            String serviceName;
         }
     }
 
