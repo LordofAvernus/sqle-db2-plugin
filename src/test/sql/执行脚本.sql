@@ -98,7 +98,14 @@ create table table21_1(ID  INTEGER primary key NOT NULL,column1 integer,column2 
 INSERT INTO DB2INST1.TABLE21_1
 (ID, COLUMN1, COLUMN2)
 VALUES(10, 10, 10);
-
+--规则22
+create table table22(ID  INTEGER primary key NOT NULL,AGE integer,NAME VARCHAR(250));
+INSERT INTO DB2INST1.TABLE22
+(ID, AGE, NAME)
+VALUES(1, 2, 'test');
+INSERT INTO DB2INST1.TABLE22
+(ID, AGE, NAME)
+VALUES(2, 1, 'aaa');
 --规则23
 create table table23(ID  INTEGER primary key NOT NULL,col1 integer,age integer);
 create table table23_1(ID  INTEGER primary key NOT NULL,age integer);

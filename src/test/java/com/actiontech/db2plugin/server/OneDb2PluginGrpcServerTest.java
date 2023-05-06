@@ -756,10 +756,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
                 .setLevel(RuleConstant.NOTICE)
                 .build());
-//        Vo.parseSql = "select id from table22 where id not like 1;";
-//        Vo.parseSql = "insert into table20(id) select id  from table20_1  where id <> 1;";
-        Vo.parseSql = "UPDATE table20 SET col1 = select id from table20_1 where id not in (1);";
-//        Vo.parseSql = "delete from table20 where id not in (1);";
+        Vo.parseSql = "select * from table22 where name NOT IN('test','aaa');";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
