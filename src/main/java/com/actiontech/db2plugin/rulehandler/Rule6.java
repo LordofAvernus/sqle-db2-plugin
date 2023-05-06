@@ -19,6 +19,7 @@ import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
 
 import java.util.ArrayList;
@@ -61,12 +62,14 @@ public class Rule6 extends AbstractRuleHandler {
         Response response = new Response();
         response.setMessage(desc);
         List<String> parseTree = AuthorityConstraintListener.authorityRule(sql);
-        for (String string : parseTree) {
-            if (StringUtils.isNotEmpty(string)) {
-                if (RuleConstant.TRIGGER.equals(string.toLowerCase())) {
-                    response.setLevel(level);
-                    response.setMessage(desc);
-                    return response;
+        if (CollectionUtils.isNotEmpty(parseTree)) {
+            for (String string : parseTree) {
+                if (StringUtils.isNotEmpty(string)) {
+                    if (RuleConstant.TRIGGER.equals(string.toLowerCase())) {
+                        response.setLevel(level);
+                        response.setMessage(desc);
+                        return response;
+                    }
                 }
             }
         }
@@ -84,7 +87,8 @@ public class Rule6 extends AbstractRuleHandler {
             DB2Parser parser = new DB2Parser(tokens);
             ParseTreeWalker walker = new ParseTreeWalker();
             AuthorityConstraintListener listener = new AuthorityConstraintListener();
-            walker.walk(listener, parser.createTriggerStatement());
+            //walker.walk(listener, parser.createTriggerStatement());
+            walker.walk(listener, parser.sqlStatement());
             return listener.getParseTree();
         }
 
