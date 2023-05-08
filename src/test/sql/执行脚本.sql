@@ -26,37 +26,37 @@ INSERT INTO DB2INST1.TABLE5
 (ID, NAME)
 VALUES(1, 'Brazil');
 --规则6执行初始化sql
-CREATE TABLE table6 (id integer NOT NULL PRIMARY KEY,name char(8));
+CREATE TABLE table6 (id integer NOT NULL PRIMARY KEY,name varchar(8));
 CREATE TRIGGER table6_trigger before update on table6 referencing old as o new as n for each row when ( n.name = '2' ) set n.name = '3';
 
 --规则7执行初始化sql
 CREATE TABLE table7 (
                         id integer NOT NULL PRIMARY KEY,
-                        name char(8)
+                        name varchar(8)
 );
 
 --规则8执行初始化sql
 CREATE TABLE table8_1 (
                           id integer NOT NULL PRIMARY KEY,
-                          name char(8)
+                          name varchar(8)
 );
 CREATE TABLE table8 (
                         bookid integer NOT NULL PRIMARY KEY,
-                        bookName char(20) NOT NULL,
+                        bookName varchar(20) NOT NULL,
                         categoryId integer NOT NULL REFERENCES table8_1(id)
 );
 --规则9执行初始化sql
 CREATE TABLE table9 (
                         id integer NOT NULL PRIMARY KEY,
-                        name char(18)
+                        name varchar(18)
 );
 INSERT INTO table9 (id,name) values (1,'小明');
 
 --规则10执行初始化sql
 CREATE TABLE table10 (
                          id integer NOT NULL PRIMARY KEY,
-                         name char(8),
-                         hobby char(8)
+                         name varchar(8),
+                         hobby varchar(8)
 );
 
 --规则13
@@ -131,50 +131,50 @@ VALUES(1, 4);
 --规则24执行初始化sql
 CREATE TABLE table24 (
                          id integer NOT NULL PRIMARY KEY,
-                         name char(8)
+                         name varchar(8)
 );
 CREATE TABLE table24_1 (
                            id integer NOT NULL PRIMARY KEY,
-                           name char(8)
+                           name varchar(8)
 );
 CREATE TABLE table24_2 (
                            id integer NOT NULL PRIMARY KEY,
-                           name char(8)
+                           name varchar(8)
 );
 
 --规则25执行初始化sql
 CREATE TABLE table25 (
                          id integer NOT NULL PRIMARY KEY,
-                         name char(8)
+                         name varchar(8)
 );
 CREATE TABLE table25_1 (
                            id integer NOT NULL PRIMARY KEY,
-                           name char(8)
+                           name varchar(8)
 );
 
 --规则26执行初始化sql
 CREATE TABLE table26 (
                          id integer NOT NULL PRIMARY KEY,
-                         name char(8)
+                         name varchar(8)
 );
 
 --规则27执行初始化sql
 CREATE TABLE table27 (
                          id integer NOT NULL PRIMARY KEY,
-                         name char(8)
+                         name varchar(8)
 );
 
 --规则28执行初始化sql
 CREATE TABLE table28 (
                          id integer NOT NULL PRIMARY KEY,
-                         name char(8)
+                         name varchar(8)
 );
 
 --规则29执行初始化sql
 CREATE TABLE table29 (
                          id integer NOT NULL PRIMARY KEY,
-                         name char(8),
-                         value char(8)
+                         name varchar(8),
+                         value varchar(8)
 );
 
 --规则30执行初始化sql
@@ -183,32 +183,32 @@ CREATE TABLE table30 (id integer);
 --规则31执行初始化sql
 CREATE TABLE table31 (
                          id integer NOT NULL PRIMARY KEY,
-                         name char(8)
+                         name varchar(8)
 );
 
 --规则32执行初始化sql
 CREATE TABLE table32 (
                          id integer NOT NULL PRIMARY KEY,
-                         name char(8),
+                         name varchar(8),
                          age integer
 );
 CREATE TABLE table32_1 (
                            id integer NOT NULL PRIMARY KEY,
-                           name char(8),
+                           name varchar(8),
                            age integer
 );
 
 --规则33执行初始化sql
 CREATE TABLE table33 (
                          book_id integer NOT NULL PRIMARY KEY,
-                         name char(8),
+                         name varchar(8),
                          age integer
 );
 
 --规则34执行初始化sql
 CREATE TABLE table34 (
                          id integer NOT NULL PRIMARY KEY,
-                         name char(8),
+                         name varchar(18),
                          age integer
 );
 insert into table34 (id,name,age) values (1,'小花',18);
@@ -222,11 +222,11 @@ insert into table34 (id,name,age) values (7,'2',20);
 --规则35执行初始化sql
 CREATE TABLE table35 (
                          id integer NOT NULL PRIMARY KEY,
-                         name char(8),
+                         name varchar(18),
                          age integer
 );
 CREATE TABLE table35_1 (
                            book_id integer NOT NULL PRIMARY KEY,
-                           name char(8),
+                           name varchar(18),
                            id integer
 );
