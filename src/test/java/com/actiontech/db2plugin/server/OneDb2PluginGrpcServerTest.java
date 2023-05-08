@@ -552,7 +552,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_NAMING_CONVENTION)
                 .setLevel(RuleConstant.WARN)
                 .build());
-        Vo.parseSql = "CREATE TABLE table15  (id INTEGER primary key NOT NULL , select  VARCHAR(50) );";
+        Vo.parseSql = "CREATE TABLE table15  (id INTEGER , select  VARCHAR(50) );";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;

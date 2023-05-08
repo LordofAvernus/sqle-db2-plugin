@@ -1,16 +1,21 @@
 package com.actiontech.db2plugin.rulehandler;
 
+import com.actiontech.db2plugin.antlr4.DB2Lexer;
+import com.actiontech.db2plugin.antlr4.DB2Parser;
+import com.actiontech.db2plugin.antlr4.DB2ParserBaseListener;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
+import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.util.CommonUtil;
-import com.alibaba.druid.sql.SQLUtils;
-import com.alibaba.druid.sql.ast.SQLIndexDefinition;
-import com.alibaba.druid.sql.ast.SQLStatement;
-import com.alibaba.druid.sql.ast.statement.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
+import org.antlr.v4.runtime.CharStream;
+import org.antlr.v4.runtime.CharStreams;
+import org.antlr.v4.runtime.CommonTokenStream;
+import org.antlr.v4.runtime.tree.ParseTree;
+import org.antlr.v4.runtime.tree.ParseTreeWalker;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -26,6 +31,11 @@ import java.util.List;
 @Slf4j
 @EqualsAndHashCode(callSuper = false)
 public class Rule15 extends AbstractRuleHandler {
+
+    /**
+     * 支持的解析器类型列表
+     */
+    public List<ParserTypeEnum> parserTypeEnumList = Arrays.asList(ParserTypeEnum.ANTLR);
     /**
      * 支持的SQL类型列表
      */
@@ -45,72 +55,8 @@ public class Rule15 extends AbstractRuleHandler {
     public Response handle(String sql, List<String> sqlList) throws Throwable {
         Response response = new Response();
         response.setMessage(desc);
-        List<String> nameList = new ArrayList<>();
-        List<SQLStatement> list = SQLUtils.parseStatements(sql, RuleConstant.DB_TYPE);
-        for (SQLStatement sqlStatement : list) {
-            if (sqlStatement instanceof SQLCreateTableStatement) {
-                SQLCreateTableStatement createTableStatement = (SQLCreateTableStatement) sqlStatement;
-                nameList.add(createTableStatement.getTableName());
-                List<SQLTableElement> sqlCreateTableElements = createTableStatement.getTableElementList();
-                for (SQLTableElement sqlCreateTableElement : sqlCreateTableElements) {
-                    if (sqlCreateTableElement instanceof SQLColumnDefinition) {
-                        nameList.add(((SQLColumnDefinition) sqlCreateTableElement).getName().toString());
-                        for (SQLColumnConstraint sqlColumnConstraint : ((SQLColumnDefinition) sqlCreateTableElement).getConstraints()) {
-                            if (sqlColumnConstraint.getName() != null) {
-                                nameList.add(sqlColumnConstraint.getName().toString());
-                            }
-                        }
-                        continue;
-                    }
-                    if (sqlCreateTableElement instanceof SQLUnique) {
-                        nameList.add(((SQLUnique) sqlCreateTableElement).getName().toString());
-                    }
-                }
-            }
-            if (sqlStatement instanceof SQLAlterIndexStatement) {
-                SQLAlterIndexStatement sqlAlterIndexStatement = (SQLAlterIndexStatement) list.get(0);
-                if (sqlAlterIndexStatement.getRenameTo() != null) {
-                    nameList.add(sqlAlterIndexStatement.getRenameTo().toString());
-                }
-            }
-            if (sqlStatement instanceof SQLCreateIndexStatement) {
-                SQLCreateIndexStatement sqlCreateIndexStatement = (SQLCreateIndexStatement) sqlStatement;
-                SQLIndexDefinition columns = sqlCreateIndexStatement.getIndexDefinition();
-                nameList.add(columns.getName().toString());
-            }
-            if (sqlStatement instanceof SQLAlterTableStatement) {
-                SQLAlterTableStatement sqlAlterTableStatement = (SQLAlterTableStatement) sqlStatement;
-                nameList.add(sqlAlterTableStatement.getTableName());
-                List<SQLAlterTableItem> sqlAlterTableItems = sqlAlterTableStatement.getItems();
-                for (SQLAlterTableItem sqlAlterTableItem : sqlAlterTableItems) {
-                    if (sqlAlterTableItem instanceof SQLAlterTableRenameColumn) {
-                        SQLAlterTableRenameColumn alterTableRenameColumn = (SQLAlterTableRenameColumn) sqlAlterTableItem;
-                        nameList.add(alterTableRenameColumn.getColumn().getSimpleName());
-                        nameList.add(alterTableRenameColumn.getTo().getSimpleName());
-                        continue;
-                    }
-                    if (sqlAlterTableItem instanceof SQLAlterTableAddColumn) {
-                        List<SQLColumnDefinition> columns = ((SQLAlterTableAddColumn) sqlAlterTableItem).getColumns();
-                        for (SQLColumnDefinition s : columns) {
-                            nameList.add(s.getName().toString());
-                            List<SQLColumnConstraint> constraints = s.getConstraints();
-                            for (SQLColumnConstraint sqlColumnConstraint : constraints) {
-                                if (sqlColumnConstraint.getName() == null || sqlColumnConstraint.getName().getSimpleName() == null) {
-                                    continue;
-                                }
-                                nameList.add(sqlColumnConstraint.getName().getSimpleName());
-                            }
-                        }
-                        continue;
-                    }
-                    if (sqlAlterTableItem instanceof SQLAlterTableAddConstraint) {
-                        SQLAlterTableAddConstraint alterTableAddConstraint = (SQLAlterTableAddConstraint) sqlAlterTableItem;
-                        nameList.add(alterTableAddConstraint.getConstraint().getName().getSimpleName());
-                    }
-                }
-            }
-        }
-        for (String name : nameList) {
+        List<String> authorityName = AuthorityConstraintListener.authorityRule(sql);
+        for (String name : authorityName) {
             if (CommonUtil.isDb2Keywords(name)) {
                 response.setLevel(level);
                 response.setMessage(desc);
@@ -118,5 +64,28 @@ public class Rule15 extends AbstractRuleHandler {
             }
         }
         return response;
+    }
+
+    @Data
+    static class AuthorityConstraintListener extends DB2ParserBaseListener {
+         List<String> authorityName = new ArrayList<>();
+        public static List<String> authorityRule(String sql) {
+            CharStream input = CharStreams.fromString(sql);
+            DB2Lexer lexer = new DB2Lexer(input);
+            CommonTokenStream tokens = new CommonTokenStream(lexer);
+            DB2Parser parser = new DB2Parser(tokens);
+            ParseTreeWalker walker = new ParseTreeWalker();
+            AuthorityConstraintListener listener = new AuthorityConstraintListener();
+            walker.walk(listener, parser.sqlStatement());
+            return listener.getAuthorityName();
+        }
+
+        @Override
+        public void enterSqlKeyword(DB2Parser.SqlKeywordContext ctx) {
+            List<ParseTree> children = ctx.children;
+            children.stream().forEach(x -> {
+                authorityName.add(x.getText());
+            });
+        }
     }
 }
