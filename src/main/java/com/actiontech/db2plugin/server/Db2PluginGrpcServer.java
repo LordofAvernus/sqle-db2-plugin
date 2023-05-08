@@ -262,7 +262,7 @@ public class Db2PluginGrpcServer {
                     DriverImpl.dsn.databaseName = dsn.getDatabase().trim();
                     conn = Db2Util.newConn(dsn);
                     // 切换数据库
-                    if (StringUtils.isNotBlank(dsn.getDatabase())) {
+                    if (StringUtils.isNotBlank(dsn.getDatabase().trim())) {
                         preparedStatement = conn.prepareStatement("SET CURRENT SCHEMA = " + dsn.getDatabase().trim());
                         preparedStatement.executeUpdate();
                     }
@@ -670,6 +670,74 @@ public class Db2PluginGrpcServer {
             }
             responseObserver.onNext(txResp.build());
             responseObserver.onCompleted();
+        }
+
+        /***
+         * SQL查询
+         * @param request 请求
+         * @param responseObserver 响应
+         */
+        @Override
+        public void query(QueryRequest request, StreamObserver<QueryResponse> responseObserver) {
+            QueryResponse.Builder response = QueryResponse.newBuilder();
+            Session session = request.getSession();
+            Connection connection = getConnection(session.getId());
+            QuerySQL querySql = request.getSql();
+            QueryConf conf = request.getConf();
+            PreparedStatement statement = null;
+            ResultSet resultSet = null;
+            try {
+                String sql = querySql.getQuery();
+                // remove ';' at the end of the sql
+                if (sql.charAt(sql.length() - 1) == RuleConstant.SINGLE_SEMICOLON) {
+                    sql = sql.substring(0, sql.length() - 1);
+                }
+                statement = connection.prepareStatement(sql);
+                // 查看超时时间，单位：秒
+                statement.setQueryTimeout(conf.getTimeoutSecond());
+                resultSet = statement.executeQuery();
+                QueryResultRow.Builder queryResultRow;
+                List<Param> paramList = new ArrayList<>();
+                ResultSetMetaData metaData = resultSet.getMetaData();
+                int columnCount = metaData.getColumnCount();
+                for (int i = 1; i <= columnCount; i++)  {
+                    String columnName = metaData.getColumnName(i);
+                    String columnLabel = metaData.getColumnLabel(i);
+                    String columnType = metaData.getColumnTypeName(i);
+                    Param.Builder param = Param.newBuilder();
+                    param.setKey(columnName);
+                    param.setDesc(columnLabel);
+                    param.setType(columnType);
+                    if (paramList.stream().noneMatch(q -> q.getKey().equals(columnName))) {
+                        paramList.add(param.build());
+                    }
+                }
+                while (resultSet.next()) {
+                    Object[] row = new Object[resultSet.getMetaData().getColumnCount()];
+                    for (int i = 0; i < row.length; i++) {
+                        row[i] = resultSet.getObject(i + 1);
+                    }
+                    queryResultRow = QueryResultRow.newBuilder();
+                    List list = new ArrayList();
+                    list.addAll(Arrays.stream(row).filter(q -> q != null)
+                            .map(val -> QueryResultValue.newBuilder().setValue(val.toString()).build())
+                            .collect(Collectors.toList()));
+                    list.addAll(Arrays.stream(row).filter(q -> q == null)
+                            .map(val -> QueryResultValue.newBuilder().setValue("").build())
+                            .collect(Collectors.toList()));
+                    queryResultRow.addAllValues(list);
+                    response.addRows(queryResultRow.build());
+                }
+                response.addAllColumn(paramList);
+                responseObserver.onNext(response.build());
+                responseObserver.onCompleted();
+            } catch (Throwable e) {
+                log.error("query method exception:{}", ExceptionUtils.getFullStackTrace(e));
+                responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
+            } finally {
+                closeResultSet(resultSet);
+                closeStatement(statement);
+            }
         }
 
         @Override

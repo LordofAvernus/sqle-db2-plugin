@@ -26,7 +26,7 @@ service Driver {
   rpc Ping(PingRequest) returns (Empty);
   rpc Exec(ExecRequest) returns (ExecResponse);
   rpc Tx(TxRequest) returns (TxResponse);
-  //rpc Query(QueryRequest) returns (QueryResponse);
+  rpc Query(QueryRequest) returns (QueryResponse);
   //rpc Explain(ExplainRequest) returns (ExplainResponse);
 
   // db metadata
