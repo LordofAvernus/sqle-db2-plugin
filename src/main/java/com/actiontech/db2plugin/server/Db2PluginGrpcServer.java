@@ -1,8 +1,6 @@
 package com.actiontech.db2plugin.server;
 
 import ch.qos.logback.classic.Level;
-import com.actiontech.db2plugin.antlr4.DB2Lexer;
-import com.actiontech.db2plugin.antlr4.DB2Parser;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.bean.RuleCache;
 import com.actiontech.db2plugin.bean.SqlParserResult;
@@ -35,9 +33,6 @@ import io.grpc.netty.shaded.io.netty.util.internal.logging.InternalLoggerFactory
 import io.grpc.netty.shaded.io.netty.util.internal.logging.Slf4JLoggerFactory;
 import io.grpc.stub.StreamObserver;
 import lombok.extern.slf4j.Slf4j;
-import org.antlr.v4.runtime.CharStreams;
-import org.antlr.v4.runtime.CommonTokenStream;
-import org.antlr.v4.runtime.tree.ParseTree;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang.exception.ExceptionUtils;
@@ -47,6 +42,10 @@ import plugin.GRPCStdioGrpc;
 import plugin.GrpcController;
 import plugin.GrpcStdio;
 
+import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.sql.*;
@@ -697,6 +696,7 @@ public class Db2PluginGrpcServer {
                 statement.setQueryTimeout(conf.getTimeoutSecond());
                 resultSet = statement.executeQuery();
                 QueryResultRow.Builder queryResultRow;
+                // 获取列定义及描述信息
                 List<Param> paramList = new ArrayList<>();
                 ResultSetMetaData metaData = resultSet.getMetaData();
                 int columnCount = metaData.getColumnCount();
@@ -712,19 +712,32 @@ public class Db2PluginGrpcServer {
                         paramList.add(param.build());
                     }
                 }
+                // 获取列数据
                 while (resultSet.next()) {
+                    List<QueryResultValue> list = new ArrayList<>();
+                    queryResultRow = QueryResultRow.newBuilder();
                     Object[] row = new Object[resultSet.getMetaData().getColumnCount()];
                     for (int i = 0; i < row.length; i++) {
-                        row[i] = resultSet.getObject(i + 1);
+                        String columnTypeName = resultSet.getMetaData().getColumnTypeName(i + 1).toUpperCase();
+                        switch (columnTypeName) {
+                            case "CLOB":
+                            case "DBCLOB":
+                                String clobValue = getClobValue(resultSet, i);
+                                list.add(QueryResultValue.newBuilder().setValue(clobValue).build());
+                                break;
+                            case "BLOB":
+                                list.add(QueryResultValue.newBuilder().setValue(getBlobValue(resultSet, i)).build());
+                                break;
+                            case "BOOLEAN":
+                                row[i] = resultSet.getBoolean(i + 1);
+                                list.add(QueryResultValue.newBuilder().setValue(row[i] != null ? row[i].toString():"false").build());
+                                break;
+                            default:
+                                row[i] = resultSet.getObject(i + 1);
+                                list.add(QueryResultValue.newBuilder().setValue(row[i] != null ? row[i].toString():"").build());
+                                break;
+                        }
                     }
-                    queryResultRow = QueryResultRow.newBuilder();
-                    List list = new ArrayList();
-                    list.addAll(Arrays.stream(row).filter(q -> q != null)
-                            .map(val -> QueryResultValue.newBuilder().setValue(val.toString()).build())
-                            .collect(Collectors.toList()));
-                    list.addAll(Arrays.stream(row).filter(q -> q == null)
-                            .map(val -> QueryResultValue.newBuilder().setValue("").build())
-                            .collect(Collectors.toList()));
                     queryResultRow.addAllValues(list);
                     response.addRows(queryResultRow.build());
                 }
@@ -738,6 +751,45 @@ public class Db2PluginGrpcServer {
                 closeResultSet(resultSet);
                 closeStatement(statement);
             }
+        }
+
+        private static String getBlobValue(ResultSet resultSet, int i) throws SQLException, IOException {
+            String result;
+            InputStream is = null;
+            ByteArrayOutputStream byteArrayOutputStream = null;
+            try {
+                Blob blob = resultSet.getBlob(i + 1);
+                is = blob.getBinaryStream();
+                byteArrayOutputStream = new ByteArrayOutputStream();
+                byte[] buffer = new byte[4096];
+                int len;
+                while ((len = is.read(buffer)) != -1) {
+                    byteArrayOutputStream.write(buffer, 0, len);
+                }
+                result = byteArrayOutputStream.toString("UTF-8");
+                result = StringUtils.isNotEmpty(result) ? result : "";
+            } finally {
+                if (byteArrayOutputStream != null) {
+                    byteArrayOutputStream.close();
+                }
+                if (is != null) {
+                    is.close();
+                }
+            }
+            return result;
+        }
+
+        private static String getClobValue(ResultSet resultSet, int i) throws SQLException, IOException {
+            // 获取Clob对象
+            Clob clob = resultSet.getClob(i + 1);
+            // 从Clob对象获取字符流并转换为字符串
+            BufferedReader reader = new BufferedReader(clob.getCharacterStream());
+            StringBuilder clobValue = new StringBuilder();
+            String line;
+            while((line = reader.readLine()) != null) {
+                clobValue.append(line);
+            }
+            return clobValue.toString();
         }
 
         @Override
