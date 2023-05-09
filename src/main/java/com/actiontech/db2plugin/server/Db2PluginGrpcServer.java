@@ -787,7 +787,7 @@ public class Db2PluginGrpcServer {
             StringBuilder clobValue = new StringBuilder();
             String line;
             while((line = reader.readLine()) != null) {
-                clobValue.append(line);
+                clobValue.append(line).append(RuleConstant.NEW_LINE_KEY);
             }
             return clobValue.toString();
         }
