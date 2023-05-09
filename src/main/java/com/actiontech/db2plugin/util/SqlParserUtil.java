@@ -107,7 +107,7 @@ public class SqlParserUtil {
     /***
      * 判断sql语句是否为select语句
      * @param sql sql语句
-     * @return true:select语句;false：
+     * @return true:select语句;false：否
      */
     public static Boolean isSelectSql(String sql) {
         boolean isSelect = false;
@@ -117,6 +117,21 @@ public class SqlParserUtil {
         }
         return isSelect;
     }
+
+    /***
+     * 判断sql语句是否为执行存储过程
+     * @param sql sql语句
+     * @return true:是;false：否
+     */
+    public static Boolean isCallStatement(String sql) {
+        boolean isCallProcess = false;
+        SQLStatement statement = SQLUtils.parseSingleStatement(sql, RuleConstant.DB_TYPE);
+        if (statement instanceof SQLCallStatement) {
+            isCallProcess = true;
+        }
+        return isCallProcess;
+    }
+
 
     /***
      * 参数化db2 sql

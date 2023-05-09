@@ -600,6 +600,8 @@ public class Db2PluginGrpcServer {
 
         @Override
         public void exec(ExecRequest request, StreamObserver<ExecResponse> responseObserver) {
+            CallableStatement callableStatement = null;
+            PreparedStatement preparedStatement = null;
             Statement statement = null;
             ResultSet resultSet = null;
             ExecResponse.Builder resp = ExecResponse.newBuilder();
@@ -620,15 +622,20 @@ public class Db2PluginGrpcServer {
                     int rowsAffected = resultSet.last() ? resultSet.getRow() : 0;
                     execResult.setLastInsertId(row);
                     execResult.setRowsAffected(rowsAffected);
+                } else if (SqlParserUtil.isCallStatement(sql)) {
+                    callableStatement = connection.prepareCall("call SYSPROC.DB2LK_GENERATE_DDL('-t schema1.tb1 -e',?);");
+                    callableStatement.execute();
+                    execResult.setLastInsertId(0);
+                    execResult.setRowsAffected(callableStatement.getUpdateCount());
                 } else {
-                    statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
-                    statement.executeUpdate(sql);
-                    ResultSet rs = statement.getGeneratedKeys();
+                    preparedStatement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+                    preparedStatement.executeUpdate();
+                    ResultSet rs = preparedStatement.getGeneratedKeys();
                     if (rs.next()) {
                         row = rs.getInt(1);
                     }
                     execResult.setLastInsertId(row);
-                    execResult.setRowsAffected(statement.getUpdateCount());
+                    execResult.setRowsAffected(preparedStatement.getUpdateCount());
                 }
                 resp.setResult(execResult);
             } catch (Throwable e) {
@@ -637,6 +644,8 @@ public class Db2PluginGrpcServer {
             } finally {
                 closeResultSet(resultSet);
                 closeStatement(statement);
+                closeStatement(preparedStatement);
+                closeStatement(callableStatement);
             }
             responseObserver.onNext(resp.build());
             responseObserver.onCompleted();
