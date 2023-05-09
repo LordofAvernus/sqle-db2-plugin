@@ -600,19 +600,36 @@ public class Db2PluginGrpcServer {
 
         @Override
         public void exec(ExecRequest request, StreamObserver<ExecResponse> responseObserver) {
-            PreparedStatement statement = null;
+            Statement statement = null;
             ResultSet resultSet = null;
             ExecResponse.Builder resp = ExecResponse.newBuilder();
             String sessionId = request.getSession().getId();
             try {
+                ExecResult.Builder execResult = ExecResult.newBuilder();
                 Connection connection = getConnection(sessionId);
                 String sql = request.getSql().getQuery();
-                statement = connection.prepareStatement(sql);
-                resultSet = statement.executeQuery();
-                int row = resultSet.getRow();
-                ExecResult.Builder execResult = ExecResult.newBuilder();
-                execResult.setLastInsertId(row);
-                execResult.setRowsAffected(statement.getUpdateCount());
+                // sql末尾分号要去掉，否则connection.prepareStatement()方法报错
+                if (sql.charAt(sql.length() - 1) == RuleConstant.SINGLE_SEMICOLON) {
+                    sql = sql.substring(0, sql.length() - 1);
+                }
+                int row = 0;
+                if (SqlParserUtil.isSelectSql(sql)) {
+                    statement = connection.createStatement(ResultSet.TYPE_SCROLL_SENSITIVE, ResultSet.CONCUR_READ_ONLY);
+                    resultSet = statement.executeQuery(sql);
+                    row = resultSet.getRow();
+                    int rowsAffected = resultSet.last() ? resultSet.getRow() : 0;
+                    execResult.setLastInsertId(row);
+                    execResult.setRowsAffected(rowsAffected);
+                } else {
+                    statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+                    statement.executeUpdate(sql);
+                    ResultSet rs = statement.getGeneratedKeys();
+                    if (rs.next()) {
+                        row = rs.getInt(1);
+                    }
+                    execResult.setLastInsertId(row);
+                    execResult.setRowsAffected(statement.getUpdateCount());
+                }
                 resp.setResult(execResult);
             } catch (Throwable e) {
                 log.error("exec method exception:{}", ExceptionUtils.getFullStackTrace(e));
