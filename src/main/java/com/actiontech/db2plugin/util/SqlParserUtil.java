@@ -6,13 +6,13 @@ import com.actiontech.db2plugin.antlr4.DB2ParserBaseListener;
 import com.actiontech.db2plugin.antlr4.DB2ParserBaseVisitor;
 import com.actiontech.db2plugin.bean.SqlParserResult;
 import com.actiontech.db2plugin.constants.RuleConstant;
+import com.actiontech.db2plugin.enums.JdbcSqlTypeEnum;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.grpc.Table;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.ast.statement.*;
-import com.alibaba.druid.sql.dialect.db2.ast.stmt.DB2CreateTableStatement;
 import com.alibaba.druid.sql.dialect.db2.visitor.DB2ASTVisitorAdapter;
 import com.alibaba.druid.sql.parser.Lexer;
 import com.alibaba.druid.sql.parser.SQLParser;
@@ -106,6 +106,22 @@ public class SqlParserUtil {
     }
 
     /***
+     * 判断jdbc sql类型
+     * @param sql sql语句
+     * @return JdbcSqlTypeEnum枚举
+     */
+    public static JdbcSqlTypeEnum getJdbcSqlType(String sql) {
+        SQLStatement statement = SQLUtils.parseSingleStatement(sql, RuleConstant.DB_TYPE);
+        if (statement instanceof SQLSelectStatement) {
+            return JdbcSqlTypeEnum.SELECT;
+        }
+        if (statement instanceof SQLCallStatement) {
+            return JdbcSqlTypeEnum.CALLSTOREDPROCEDURE;
+        }
+        return JdbcSqlTypeEnum.OTHER;
+    }
+
+    /***
      * 参数化db2 sql
      * @param sql sql语句
      * @return 替换后的sql
@@ -119,6 +135,24 @@ public class SqlParserUtil {
         Db2SqlVisitor visitor = new Db2SqlVisitor();
         visitor.visit(tree);
         return visitor.parameterizeSql.toString();
+    }
+
+    /**
+     * 判断是否为Db2 sql
+     *
+     * @param sql sql语句
+     * @return true:db2;false:非db2
+     */
+    public static boolean isDb2Sql(String sql) {
+        DB2Lexer lexer = new DB2Lexer(CharStreams.fromString(sql));
+        CommonTokenStream tokens = new CommonTokenStream(lexer);
+        DB2Parser parser = new DB2Parser(tokens);
+        try {
+            parser.sqlStatement();
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     /**
@@ -195,6 +229,10 @@ public class SqlParserUtil {
                 return druidParserSql(sql);
             } catch (Throwable e) {
                 log.error("druid parser failed:{},sql={}", ExceptionUtils.getFullStackTrace(e), sql);
+                // 判断是否为oracle sql,不是oracle就报语法不支持；是继续后面的操作
+                if (!SqlParserUtil.isDb2Sql(sql)) {
+                    return sqlParserResult;
+                }
                 try {
                     return antlrParserSql(sql);
                 } catch (Throwable exc) {

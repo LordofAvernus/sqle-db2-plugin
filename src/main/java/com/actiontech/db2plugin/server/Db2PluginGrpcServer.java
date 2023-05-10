@@ -609,26 +609,32 @@ public class Db2PluginGrpcServer {
 
         @Override
         public void exec(ExecRequest request, StreamObserver<ExecResponse> responseObserver) {
-            PreparedStatement statement = null;
+            CallableStatement callableStatement = null;
+            PreparedStatement preparedStatement = null;
             ResultSet resultSet = null;
             ExecResponse.Builder resp = ExecResponse.newBuilder();
             String sessionId = request.getSession().getId();
             try {
+                ExecResult.Builder execResult = ExecResult.newBuilder();
                 Connection connection = getConnection(sessionId);
                 String sql = request.getSql().getQuery();
-                statement = connection.prepareStatement(sql);
-                resultSet = statement.executeQuery();
-                int row = resultSet.getRow();
-                ExecResult.Builder execResult = ExecResult.newBuilder();
-                execResult.setLastInsertId(row);
-                execResult.setRowsAffected(statement.getUpdateCount());
+                // sql末尾分号要去掉，否则connection.prepareStatement()方法报错
+                if (sql.charAt(sql.length() - 1) == RuleConstant.SINGLE_SEMICOLON) {
+                    sql = sql.substring(0, sql.length() - 1);
+                }
+                Map<String, Integer> resultMap = null;
+                // 调用jdbc方法解析
+                resultMap = jdbcHandleSql(sql, connection, callableStatement, preparedStatement, resultSet);
+                execResult.setLastInsertId(resultMap.get(RuleConstant.ROW));
+                execResult.setRowsAffected(resultMap.get(RuleConstant.ROWS_AFFECTED));
                 resp.setResult(execResult);
             } catch (Throwable e) {
                 log.error("exec method exception:{}", ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
             } finally {
                 closeResultSet(resultSet);
-                closeStatement(statement);
+                closeStatement(preparedStatement);
+                closeStatement(callableStatement);
             }
             responseObserver.onNext(resp.build());
             responseObserver.onCompleted();
@@ -639,12 +645,14 @@ public class Db2PluginGrpcServer {
             TxResponse.Builder txResp = TxResponse.newBuilder();
             String sessionId = request.getSession().getId();
             Connection connection = null;
+            CallableStatement callableStatement = null;
+            PreparedStatement preparedStatement = null;
+            ResultSet resultSet = null;
             try {
-                PreparedStatement statement = null;
-                ResultSet resultSet = null;
                 connection = getConnection(sessionId);
                 connection.setAutoCommit(false);
                 String sql;
+                Map<String, Integer> resultMap = null;
                 for (ExecSQL execSql : request.getSqlsList()) {
                     try {
                         ExecResult.Builder execResult = ExecResult.newBuilder();
@@ -653,15 +661,15 @@ public class Db2PluginGrpcServer {
                         if (sql.charAt(sql.length() - 1) == RuleConstant.SINGLE_SEMICOLON) {
                             sql = sql.substring(0, sql.length() - 1);
                         }
-                        statement = connection.prepareStatement(sql);
-                        resultSet = statement.executeQuery();
-                        execResult.setRowsAffected(statement.getUpdateCount());
+                        // 调用jdbc方法解析
+                        resultMap = jdbcHandleSql(sql, connection, callableStatement, preparedStatement, resultSet);
+                        execResult.setLastInsertId(resultMap.get(RuleConstant.ROW));
+                        execResult.setRowsAffected(resultMap.get(RuleConstant.ROWS_AFFECTED));
                         txResp.addResults(execResult);
-                    } catch (SQLException e) {
-                        throw e;
                     } finally {
                         closeResultSet(resultSet);
-                        closeStatement(statement);
+                        closeStatement(preparedStatement);
+                        closeStatement(callableStatement);
                     }
                 }
                 connection.commit();
@@ -673,8 +681,10 @@ public class Db2PluginGrpcServer {
                     }
                 } catch (SQLException ex) {
                     responseObserver.onError(Status.INTERNAL.withDescription(ex.getMessage()).asException());
+                    return;
                 }
                 responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
+                return;
             }
             responseObserver.onNext(txResp.build());
             responseObserver.onCompleted();
@@ -760,6 +770,63 @@ public class Db2PluginGrpcServer {
                 closeResultSet(resultSet);
                 closeStatement(statement);
             }
+        }
+
+
+        /**
+         * jdbc处理sql
+         * @param sql sql语句
+         * @param connection 数据库连接
+         * @param callableStatement 存储过程statement
+         * @param preparedStatement 预编译的statement
+         * @param resultSet 结果集
+         * @return Map，key为：row和rowsAffected；value为：对应的值
+         * @throws Throwable
+         */
+        private static Map<String, Integer> jdbcHandleSql(String sql, Connection connection,
+                                                          CallableStatement callableStatement,
+                                                          PreparedStatement preparedStatement,
+                                                          ResultSet resultSet) throws Throwable {
+            Map<String, Integer> resultMap = new HashMap<>(2);
+            int row = 0;
+            int rowsAffected = 0;
+            switch (SqlParserUtil.getJdbcSqlType(sql)) {
+                case SELECT:
+                    try {
+                        preparedStatement = connection.prepareStatement(sql,
+                                ResultSet.TYPE_SCROLL_SENSITIVE, ResultSet.CONCUR_READ_ONLY);
+                        resultSet = preparedStatement.executeQuery();
+                        if (resultSet.next()) {
+                            row = resultSet.getRow();
+                            rowsAffected = resultSet.last() ? resultSet.getRow() : 0;
+                        }
+                    } catch (SQLException e) {
+                        preparedStatement = connection.prepareStatement(sql);
+                        preparedStatement.executeQuery();
+                    }
+                    resultMap.put(RuleConstant.ROW, row);
+                    resultMap.put(RuleConstant.ROWS_AFFECTED, rowsAffected);
+                    break;
+                case CALLSTOREDPROCEDURE:
+                    callableStatement = connection.prepareCall(sql);
+                    callableStatement.execute();
+                    rowsAffected = callableStatement.getUpdateCount();
+                    resultMap.put(RuleConstant.ROW, row);
+                    resultMap.put(RuleConstant.ROWS_AFFECTED, rowsAffected);
+                    break;
+                default:
+                    preparedStatement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+                    preparedStatement.executeUpdate();
+                    ResultSet rs = preparedStatement.getGeneratedKeys();
+                    if (rs.next()) {
+                        row = rs.getInt(1);
+                    }
+                    rowsAffected = preparedStatement.getUpdateCount();
+                    resultMap.put(RuleConstant.ROW, row);
+                    resultMap.put(RuleConstant.ROWS_AFFECTED, rowsAffected);
+                    break;
+            }
+            return resultMap;
         }
 
         private static String getBlobValue(ResultSet resultSet, int i) throws SQLException, IOException {
