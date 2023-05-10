@@ -5,6 +5,7 @@ import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.bean.RuleCache;
 import com.actiontech.db2plugin.bean.SqlParserResult;
 import com.actiontech.db2plugin.constants.RuleConstant;
+import com.actiontech.db2plugin.enums.JdbcSqlTypeEnum;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.grpc.*;
@@ -624,24 +625,11 @@ public class Db2PluginGrpcServer {
                 if (sql.charAt(sql.length() - 1) == RuleConstant.SINGLE_SEMICOLON) {
                     sql = sql.substring(0, sql.length() - 1);
                 }
-                try {
-                    Map<String, Integer> resultMap = null;
-                    // 调用jdbc方法解析
-                    resultMap = jdbcHandleSql(sql, connection, callableStatement, preparedStatement, resultSet);
-                    execResult.setLastInsertId(resultMap.get(RuleConstant.ROW));
-                    execResult.setRowsAffected(resultMap.get(RuleConstant.ROWS_AFFECTED));
-                } catch (Throwable e) {
-                    int row = 0,rowsAffected = 0;
-                    preparedStatement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
-                    preparedStatement.executeUpdate();
-                    ResultSet rs = preparedStatement.getGeneratedKeys();
-                    if (rs.next()) {
-                        row = rs.getInt(1);
-                    }
-                    rowsAffected = preparedStatement.getUpdateCount();
-                    execResult.setLastInsertId(row);
-                    execResult.setRowsAffected(rowsAffected);
-                }
+                Map<String, Integer> resultMap = null;
+                // 调用jdbc方法解析
+                resultMap = jdbcHandleSql(sql, connection, callableStatement, preparedStatement, resultSet);
+                execResult.setLastInsertId(resultMap.get(RuleConstant.ROW));
+                execResult.setRowsAffected(resultMap.get(RuleConstant.ROWS_AFFECTED));
                 resp.setResult(execResult);
             } catch (Throwable e) {
                 log.error("exec method exception:{}", ExceptionUtils.getFullStackTrace(e));
@@ -676,23 +664,10 @@ public class Db2PluginGrpcServer {
                         if (sql.charAt(sql.length() - 1) == RuleConstant.SINGLE_SEMICOLON) {
                             sql = sql.substring(0, sql.length() - 1);
                         }
-                        try {
-                            // 调用jdbc方法解析
-                            resultMap = jdbcHandleSql(sql, connection, callableStatement, preparedStatement, resultSet);
-                            execResult.setLastInsertId(resultMap.get(RuleConstant.ROW));
-                            execResult.setRowsAffected(resultMap.get(RuleConstant.ROWS_AFFECTED));
-                        } catch (Throwable e) {
-                            int row = 0,rowsAffected = 0;
-                            preparedStatement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
-                            preparedStatement.executeUpdate();
-                            ResultSet rs = preparedStatement.getGeneratedKeys();
-                            if (rs.next()) {
-                                row = rs.getInt(1);
-                            }
-                            rowsAffected = preparedStatement.getUpdateCount();
-                            execResult.setLastInsertId(row);
-                            execResult.setRowsAffected(rowsAffected);
-                        }
+                        // 调用jdbc方法解析
+                        resultMap = jdbcHandleSql(sql, connection, callableStatement, preparedStatement, resultSet);
+                        execResult.setLastInsertId(resultMap.get(RuleConstant.ROW));
+                        execResult.setRowsAffected(resultMap.get(RuleConstant.ROWS_AFFECTED));
                         txResp.addResults(execResult);
                     } finally {
                         closeResultSet(resultSet);
@@ -818,7 +793,28 @@ public class Db2PluginGrpcServer {
             Map<String, Integer> resultMap = new HashMap<>(2);
             int row = 0;
             int rowsAffected = 0;
-            switch (SqlParserUtil.getJdbcSqlType(sql)) {
+            JdbcSqlTypeEnum jdbcSqlTypeEnum = null;
+            // druid解析异常，就执行jdbc的executeUpdate()方法
+            try {
+                jdbcSqlTypeEnum = SqlParserUtil.getJdbcSqlType(sql);
+            } catch (ParserException e) {
+                try {
+                    preparedStatement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+                    preparedStatement.executeUpdate();
+                    ResultSet rs = preparedStatement.getGeneratedKeys();
+                    if (rs.next()) {
+                        row = rs.getInt(1);
+                    }
+                    rowsAffected = preparedStatement.getUpdateCount();
+                    resultMap.put(RuleConstant.ROW, row);
+                    resultMap.put(RuleConstant.ROWS_AFFECTED, rowsAffected);
+                    return resultMap;
+                } catch (Throwable ex) {
+                    throw ex;
+                }
+            }
+            // druid解析正常，就分类进行解析
+            switch (jdbcSqlTypeEnum) {
                 case SELECT:
                     try {
                         preparedStatement = connection.prepareStatement(sql,
