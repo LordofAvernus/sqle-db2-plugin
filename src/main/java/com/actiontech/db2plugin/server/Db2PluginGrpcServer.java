@@ -828,7 +828,7 @@ public class Db2PluginGrpcServer {
                     if (rs.next()) {
                         row = rs.getInt(1);
                     }
-                    rowsAffected = callableStatement.getUpdateCount();
+                    rowsAffected = preparedStatement.getUpdateCount();
                     resultMap.put(RuleConstant.ROW, row);
                     resultMap.put(RuleConstant.ROWS_AFFECTED, rowsAffected);
                     break;
