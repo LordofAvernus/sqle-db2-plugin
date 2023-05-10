@@ -6,6 +6,7 @@ import com.actiontech.db2plugin.antlr4.DB2ParserBaseListener;
 import com.actiontech.db2plugin.antlr4.DB2ParserBaseVisitor;
 import com.actiontech.db2plugin.bean.SqlParserResult;
 import com.actiontech.db2plugin.constants.RuleConstant;
+import com.actiontech.db2plugin.enums.JdbcSqlTypeEnum;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.grpc.Table;
@@ -105,33 +106,20 @@ public class SqlParserUtil {
     }
 
     /***
-     * 判断sql语句是否为select语句
+     * 判断jdbc sql类型
      * @param sql sql语句
-     * @return true:select语句;false：否
+     * @return JdbcSqlTypeEnum枚举
      */
-    public static Boolean isSelectSql(String sql) {
-        boolean isSelect = false;
+    public static JdbcSqlTypeEnum getJdbcSqlType(String sql) {
         SQLStatement statement = SQLUtils.parseSingleStatement(sql, RuleConstant.DB_TYPE);
         if (statement instanceof SQLSelectStatement) {
-            isSelect = true;
+            return JdbcSqlTypeEnum.SELECT;
         }
-        return isSelect;
-    }
-
-    /***
-     * 判断sql语句是否为执行存储过程
-     * @param sql sql语句
-     * @return true:是;false：否
-     */
-    public static Boolean isCallStatement(String sql) {
-        boolean isCallProcess = false;
-        SQLStatement statement = SQLUtils.parseSingleStatement(sql, RuleConstant.DB_TYPE);
         if (statement instanceof SQLCallStatement) {
-            isCallProcess = true;
+            return JdbcSqlTypeEnum.CALLSTOREDPROCEDURE;
         }
-        return isCallProcess;
+        return JdbcSqlTypeEnum.OTHER;
     }
-
 
     /***
      * 参数化db2 sql

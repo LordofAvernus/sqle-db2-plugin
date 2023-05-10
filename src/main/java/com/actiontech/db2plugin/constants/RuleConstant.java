@@ -145,5 +145,10 @@ public class RuleConstant {
      * ';'
      */
     public static final char SINGLE_SEMICOLON = ';';
+    /**
+     * jdbc处理sql使用的常量
+     */
+    public static final String ROW = "row";
+    public static final String ROWS_AFFECTED = "rowsAffected";
 
 }
