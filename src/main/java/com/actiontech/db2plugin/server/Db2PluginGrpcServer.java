@@ -808,14 +808,7 @@ public class Db2PluginGrpcServer {
                     resultMap.put(RuleConstant.ROWS_AFFECTED, rowsAffected);
                     break;
                 case CALLSTOREDPROCEDURE:
-                    int paramCount = sql.split("\\?").length - 1;
-                    if (paramCount > 1) {
-                        throw new RuntimeException("?个数不能超过1个");
-                    }
                     callableStatement = connection.prepareCall(sql);
-                    if (paramCount == 1) {
-                        callableStatement.registerOutParameter(1, Types.VARCHAR);
-                    }
                     callableStatement.execute();
                     rowsAffected = callableStatement.getUpdateCount();
                     resultMap.put(RuleConstant.ROW, row);
