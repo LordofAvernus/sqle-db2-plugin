@@ -16,8 +16,10 @@ import com.actiontech.db2plugin.util.SqlParserUtil;
 import com.alibaba.druid.DbType;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
+import com.alibaba.druid.sql.ast.statement.SQLBlockStatement;
 import com.alibaba.druid.sql.dialect.db2.visitor.DB2OutputVisitor;
 import com.alibaba.druid.sql.parser.ParserException;
+import com.alibaba.druid.sql.parser.SQLExprParser;
 import com.alibaba.druid.sql.visitor.ParameterizedOutputVisitorUtils;
 import com.google.protobuf.ByteString;
 import io.grpc.Server;
@@ -622,11 +624,24 @@ public class Db2PluginGrpcServer {
                 if (sql.charAt(sql.length() - 1) == RuleConstant.SINGLE_SEMICOLON) {
                     sql = sql.substring(0, sql.length() - 1);
                 }
-                Map<String, Integer> resultMap = null;
-                // 调用jdbc方法解析
-                resultMap = jdbcHandleSql(sql, connection, callableStatement, preparedStatement, resultSet);
-                execResult.setLastInsertId(resultMap.get(RuleConstant.ROW));
-                execResult.setRowsAffected(resultMap.get(RuleConstant.ROWS_AFFECTED));
+                try {
+                    Map<String, Integer> resultMap = null;
+                    // 调用jdbc方法解析
+                    resultMap = jdbcHandleSql(sql, connection, callableStatement, preparedStatement, resultSet);
+                    execResult.setLastInsertId(resultMap.get(RuleConstant.ROW));
+                    execResult.setRowsAffected(resultMap.get(RuleConstant.ROWS_AFFECTED));
+                } catch (Throwable e) {
+                    int row = 0,rowsAffected = 0;
+                    preparedStatement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+                    preparedStatement.executeUpdate();
+                    ResultSet rs = preparedStatement.getGeneratedKeys();
+                    if (rs.next()) {
+                        row = rs.getInt(1);
+                    }
+                    rowsAffected = preparedStatement.getUpdateCount();
+                    execResult.setLastInsertId(row);
+                    execResult.setRowsAffected(rowsAffected);
+                }
                 resp.setResult(execResult);
             } catch (Throwable e) {
                 log.error("exec method exception:{}", ExceptionUtils.getFullStackTrace(e));
@@ -661,10 +676,23 @@ public class Db2PluginGrpcServer {
                         if (sql.charAt(sql.length() - 1) == RuleConstant.SINGLE_SEMICOLON) {
                             sql = sql.substring(0, sql.length() - 1);
                         }
-                        // 调用jdbc方法解析
-                        resultMap = jdbcHandleSql(sql, connection, callableStatement, preparedStatement, resultSet);
-                        execResult.setLastInsertId(resultMap.get(RuleConstant.ROW));
-                        execResult.setRowsAffected(resultMap.get(RuleConstant.ROWS_AFFECTED));
+                        try {
+                            // 调用jdbc方法解析
+                            resultMap = jdbcHandleSql(sql, connection, callableStatement, preparedStatement, resultSet);
+                            execResult.setLastInsertId(resultMap.get(RuleConstant.ROW));
+                            execResult.setRowsAffected(resultMap.get(RuleConstant.ROWS_AFFECTED));
+                        } catch (Throwable e) {
+                            int row = 0,rowsAffected = 0;
+                            preparedStatement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+                            preparedStatement.executeUpdate();
+                            ResultSet rs = preparedStatement.getGeneratedKeys();
+                            if (rs.next()) {
+                                row = rs.getInt(1);
+                            }
+                            rowsAffected = preparedStatement.getUpdateCount();
+                            execResult.setLastInsertId(row);
+                            execResult.setRowsAffected(rowsAffected);
+                        }
                         txResp.addResults(execResult);
                     } finally {
                         closeResultSet(resultSet);
