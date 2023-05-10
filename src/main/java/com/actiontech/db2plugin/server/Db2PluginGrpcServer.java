@@ -214,6 +214,15 @@ public class Db2PluginGrpcServer {
                 additionalParam.setValue(RuleConstant.DATABASE_NAME_DEFAULT_VALUE);
                 additionalParam.setDesc(RuleConstant.DATABASE_DESC);
                 additionalParam.setType(RuleConstant.DATABASE_TYPE);
+                // 定义插件已实现的可行功能，显式的告知SQLE
+                resp.addAllEnabledOptionalModule(Arrays.asList(
+                        //OptionalModule.GenRollbackSQL,
+                        OptionalModule.Query
+                        //OptionalModule.Explain,
+                        //OptionalModule.GetTableMeta,
+                        //OptionalModule.ExtractTableFromSQL,
+                        //OptionalModule.EstimateSQLAffectRows
+                        ));
                 // 数据库的特殊参数，例如Db2需要database name，则可使用该参数定义
                 resp.addDatabaseAdditionalParams(additionalParam.build());
                 // 规则列表
