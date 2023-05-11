@@ -2,8 +2,8 @@ package com.actiontech.db2plugin.util;
 
 import com.actiontech.db2plugin.bean.ExplainRecord;
 import com.actiontech.db2plugin.constants.RuleConstant;
-import com.actiontech.db2plugin.grpc.DSN;
-import com.actiontech.db2plugin.grpc.Param;
+import com.actiontech.db2plugin.grpc.*;
+import com.actiontech.db2plugin.plan.*;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
@@ -35,20 +35,14 @@ public class Db2Util {
         List<ExplainRecord> resultList = new ArrayList<>();
         try {
             String statementId = util.generateRandStr();
-            String explainSql = String.format("explain plan set statement_id = '%s' for %s", statementId,rawSql);
+            String explainSql = String.format("EXPLAIN PLAN SET QUERYTAG = '%s' FOR %s", statementId, rawSql);
             statement = conn.createStatement();
             statement.execute(explainSql);
-            String querySql = String.format("select OPERATION,OPTIONS,OBJECT_NAME,ACCESS_PREDICATES,FILTER_PREDICATES "
-                    + "from PLAN_TABLE where STATEMENT_ID = '%s'", statementId);
+            String querySql = String.format("SELECT * FROM EXPLAIN_STATEMENT WHERE QUERYTAG = '%s' AND EXPLAIN_LEVEL = 'P' WITH UR", statementId);
             resultSet = statement.executeQuery(querySql);
             while (resultSet.next()) {
-                ExplainRecord er = new ExplainRecord();
-                er.operation = resultSet.getString("OPERATION");
-                er.option = resultSet.getString("OPTIONS");
-                er.objectName = resultSet.getString("OBJECT_NAME");
-                er.accessPredicates = resultSet.getString("ACCESS_PREDICATES");
-                er.filterPredicates = resultSet.getString("FILTER_PREDICATES");
-                resultList.add(er);
+                System.out.println(resultSet.getString(1).toString());
+                resultList.add(null);
             }
         } catch (SQLException e) {
             throw e;
@@ -133,8 +127,7 @@ public class Db2Util {
         if (dsn == null) {
             return Boolean.TRUE;
         }
-        if (StringUtils.isEmpty(dsn.getHost()) || StringUtils.isEmpty(dsn.getPort())
-                || StringUtils.isEmpty(dsn.getUser()) || StringUtils.isEmpty(dsn.getPassword())) {
+        if (StringUtils.isEmpty(dsn.getHost()) || StringUtils.isEmpty(dsn.getPort()) || StringUtils.isEmpty(dsn.getUser()) || StringUtils.isEmpty(dsn.getPassword())) {
             return Boolean.TRUE;
         }
         return Boolean.FALSE;
@@ -282,4 +275,214 @@ public class Db2Util {
             super(s);
         }
     }
+
+    public static String getSqlddl(Connection conn, String tableName) throws SQLException {
+        Statement statement = null;
+        ResultSet resultSet = null;
+        CallableStatement callableStatement = null;
+        String ddl = "";
+        try {
+            String ddlSql = String.format("CALL SYSPROC.DB2LK_GENERATE_DDL('-e -x -td ; -t %s',?)", tableName);
+            callableStatement = conn.prepareCall(ddlSql);
+            callableStatement.setString(1, "?");
+            callableStatement.execute();
+            String opToken = callableStatement.getString(1);
+            if (StringUtils.isNotEmpty(opToken)) {
+                String querySql = String.format("SELECT OP_TOKEN,OBJ_SCHEMA,OBJ_NAME,OBJ_TYPE,SQL_OPERATION,sql_stmt FROM SYSTOOLS.DB2LOOK_INFO WHERE OBJ_NAME='%s' AND OP_TOKEN= %s order by OP_SEQUENCE ASC;", tableName.toUpperCase(), opToken);
+                statement = conn.createStatement();
+                resultSet = statement.executeQuery(querySql);
+                while (resultSet.next()) {
+                    ddl += resultSet.getString("sql_stmt") + "\n";
+                }
+            }
+        } catch (SQLException e) {
+            throw e;
+        } finally {
+            if (resultSet != null) {
+                resultSet.close();
+            }
+            if (statement != null) {
+                statement.close();
+            }
+            if (callableStatement != null) {
+                callableStatement.close();
+            }
+        }
+        return ddl;
+    }
+
+    public static TabularData getTableIndex(Connection conn, String tableSchema, String tableName) throws SQLException {
+        TabularData.Builder tabularData = TabularData.newBuilder();
+        Statement statement = null;
+        ResultSet rs = null;
+        try {
+            //DatabaseMetaData metaData = conn.getMetaData();
+            String columnName = "COLUMN_NAME";
+            String indexName = "INDNAME";
+            String uniqueness = "UNIQUERULE";
+            String iid = "IID";
+            String indcard = "INDCARD";
+            String nullkeys = "NULLKEYS";
+            String indexType = "INDEXTYPE";
+            String remarks = "REMARKS";
+            // build head
+            tabularData.addColumns(TabularDataHead.newBuilder().setName(columnName).setDesc("列名"));
+            tabularData.addColumns(TabularDataHead.newBuilder().setName(indexName).setDesc("索引名"));
+            tabularData.addColumns(TabularDataHead.newBuilder().setName(uniqueness).setDesc("唯一性"));
+            tabularData.addColumns(TabularDataHead.newBuilder().setName(iid).setDesc("列序列"));
+            tabularData.addColumns(TabularDataHead.newBuilder().setName(indcard).setDesc("基数"));
+            tabularData.addColumns(TabularDataHead.newBuilder().setName(nullkeys).setDesc("是否可以为空"));
+            tabularData.addColumns(TabularDataHead.newBuilder().setName(indexType).setDesc("索引类型"));
+            tabularData.addColumns(TabularDataHead.newBuilder().setName(remarks).setDesc("备注"));
+
+
+            //rs = metaData.getIndexInfo(null, tableSchema.toUpperCase(), tableName.toUpperCase(), false, false);
+            String querySql = String.format("SELECT SUBSTR(COLNAMES ,2) AS COLUMN_NAME,* FROM syscat.INDEXES WHERE TABNAME  = '%s' with ur;", tableName.toUpperCase());
+            statement = conn.createStatement();
+            rs = statement.executeQuery(querySql);
+            while (rs.next()) {
+                TabularDataRows.Builder rows = TabularDataRows.newBuilder();
+                // column name
+                String vcolumnName = rs.getString(columnName);
+                rows.addItems(vcolumnName != null ? vcolumnName : "-");
+                String vIndexName = rs.getString(indexName);
+                rows.addItems(vIndexName != null ? vIndexName : "-");
+                String vUniqueness = rs.getString(uniqueness);
+                rows.addItems("U".equals(vUniqueness) ? "YES" : "NO");
+                String vIID = rs.getString(iid);
+                rows.addItems(vIID != null ? vIID : "-");
+                String vIndcard = rs.getString(indcard);
+                rows.addItems(vIndcard != null ? vIndcard : "-");
+                String vNullkeys = rs.getString(nullkeys);
+                rows.addItems("Y".equals(vNullkeys) ? "YES" : "NO");
+                String vIndexType = rs.getString(indexType);
+                rows.addItems(vIndexType != null ? vIndexType : "-");
+                String vRemarks = rs.getString(remarks);
+                rows.addItems(vRemarks != null ? vRemarks : "-");
+                tabularData.addRows(rows);
+            }
+        } catch (SQLException e) {
+            throw e;
+        } finally {
+            if (rs != null) {
+                rs.close();
+            }
+            if (statement != null) {
+                statement.close();
+            }
+        }
+        return tabularData.build();
+    }
+
+    public static TabularData getTableColumn(Connection conn, String tableSchema, String tableName) throws SQLException {
+        Statement statement = null;
+        ResultSet rs = null;
+        DatabaseMetaData metaData = conn.getMetaData();
+
+        TabularData.Builder tabularData = TabularData.newBuilder();
+        String columnName = "COLUMN_NAME";
+        String typeName = "TYPE_NAME";
+        String columnSize = "CHAR_OCTET_LENGTH";
+        String isNullable = "IS_NULLABLE";
+        String columnDef = "COLUMN_DEF";
+        String remarks = "REMARKS";
+
+        // build head
+        tabularData.addColumns(TabularDataHead.newBuilder().setName(columnName).setDesc("列名"));
+        tabularData.addColumns(TabularDataHead.newBuilder().setName(typeName).setDesc("列类型"));
+        tabularData.addColumns(TabularDataHead.newBuilder().setName(columnSize).setDesc("列长度"));
+        tabularData.addColumns(TabularDataHead.newBuilder().setName(isNullable).setDesc("是否可以为空"));
+        tabularData.addColumns(TabularDataHead.newBuilder().setName(columnDef).setDesc("默认值"));
+        tabularData.addColumns(TabularDataHead.newBuilder().setName(remarks).setDesc("列说明"));
+
+
+        try {
+            //String querySql = String.format("SELECT * FROM SYSCAT.COLUMNS T WHERE T.TABSCHEMA = '%s' AND T.TABNAME = '%s';", tableSchema.toUpperCase(), tableName.toUpperCase());
+            //statement = conn.createStatement();
+            //resultSet = statement.executeQuery(querySql);
+            rs = metaData.getColumns(null, tableSchema.toUpperCase(), tableName.toUpperCase(), null);
+            while (rs.next()) {
+
+                TabularDataRows.Builder rows = TabularDataRows.newBuilder();
+                // column name
+                String vColumnName = rs.getString(columnName);
+                rows.addItems(vColumnName != null ? vColumnName : "-");
+                // column type
+                String vColumnType = rs.getString(typeName);
+                rows.addItems(vColumnType != null ? vColumnType : "?");
+                //columnSize
+                String vColumnSize = rs.getString(columnSize);
+                rows.addItems(vColumnSize != null ? vColumnSize : "");
+                // isNullable
+                String nullable = rs.getString(isNullable);
+                rows.addItems(nullable != null ? nullable : "-");
+                // columnDef
+                String vColumnDef = rs.getString(columnDef);
+                rows.addItems(vColumnDef != null ? vColumnDef : "");
+                // remarks
+                String vRemarks = rs.getString(remarks);
+                rows.addItems(vRemarks != null ? vRemarks : "");
+                tabularData.addRows(rows);
+            }
+        } catch (SQLException e) {
+            throw e;
+        } finally {
+            if (rs != null) {
+                rs.close();
+            }
+            if (statement != null) {
+                statement.close();
+            }
+        }
+        return tabularData.build();
+    }
+
+    public static TabularData getSqlExplain(Connection conn, String sql) throws SQLException {
+        TabularData.Builder tabularData = TabularData.newBuilder();
+
+        String statementType = "STATEMENT_TYPE";
+        String objectName = "OBJECT_NAME";
+        String objectType = "OBJECT_TYPE";
+        String rowCount = "ROW_COUNT";
+        String pages = "PAGES";
+        String distinct = "DISTINCT";
+        String tablespaceName = "TABLESPACE_NAME";
+        String nullkeys = "NULLKEYS";
+
+        // build head
+        tabularData.addColumns(TabularDataHead.newBuilder().setName(statementType).setDesc("SQL类型"));
+        tabularData.addColumns(TabularDataHead.newBuilder().setName(objectName).setDesc("对象名称"));
+        tabularData.addColumns(TabularDataHead.newBuilder().setName(objectType).setDesc("对象类型的描述性标签"));
+        tabularData.addColumns(TabularDataHead.newBuilder().setName(rowCount).setDesc("估计行数"));
+        tabularData.addColumns(TabularDataHead.newBuilder().setName(pages).setDesc("对象在缓冲池中占用的估计页数"));
+        tabularData.addColumns(TabularDataHead.newBuilder().setName(distinct).setDesc("是否去重"));
+        tabularData.addColumns(TabularDataHead.newBuilder().setName(tablespaceName).setDesc("表空间"));
+        tabularData.addColumns(TabularDataHead.newBuilder().setName(nullkeys).setDesc("是否对空键建立索引"));
+
+
+        DB2PlanAnalyser analyser = new DB2PlanAnalyser(sql, conn.getSchema());
+        analyser.explain(conn);
+        DB2PlanStatement db2PlanStatement = analyser.getDb2PlanStatement();
+        Map<String, DB2PlanObject> map = db2PlanStatement.getMapDataObjects();
+        for (String key : map.keySet()) {
+            DB2PlanObject planObject = map.get(key);
+
+            TabularDataRows.Builder rows = TabularDataRows.newBuilder();
+            rows.addItems(db2PlanStatement.getStatementType() != null ? db2PlanStatement.getStatementType() : "-");
+            rows.addItems(planObject.getObjectName() != null ? planObject.getObjectName() : "-");
+            rows.addItems(planObject.getObjectType() != null ? planObject.getObjectType() : "-");
+            rows.addItems(planObject.getRowCount() != null ? String.valueOf(planObject.getRowCount()) : "-");
+            rows.addItems(planObject.getPages() != null ? String.valueOf(planObject.getPages()) : "-");
+            rows.addItems(planObject.getDistinct() != null ? planObject.getDistinct() : "-");
+            rows.addItems(planObject.getTablespaceName() != null ? planObject.getTablespaceName() : "-");
+            rows.addItems(planObject.getNullKeys() != null ? planObject.getNullKeys() : "-");
+
+
+            tabularData.addRows(rows);
+        }
+
+        return tabularData.build();
+    }
+
+
 }

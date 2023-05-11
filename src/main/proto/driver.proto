@@ -34,6 +34,7 @@ service Driver {
   //rpc GetTableMeta(GetTableMetaRequest) returns (GetTableMetaResponse);
   //rpc ExtractTableFromSQL(ExtractTableFromSQLRequest) returns (ExtractTableFromSQLResponse);
   //rpc EstimateSQLAffectRows(EstimateSQLAffectRowsRequest) returns (EstimateSQLAffectRowsResponse); // Introduced from SQLE v2.2304.0
+  rpc SqlAnalysis(ExplainRequest) returns (SqlAnalysisResponse);
 }
 
 message Empty {}
@@ -43,12 +44,12 @@ message Session {
 }
 
 enum OptionalModule {
-    GenRollbackSQL = 0;
-    Query = 1;
-    Explain = 2;
-    GetTableMeta = 3;
-    ExtractTableFromSQL = 4;
-    EstimateSQLAffectRows = 5;
+  GenRollbackSQL = 0;
+  Query = 1;
+  Explain = 2;
+  GetTableMeta = 3;
+  ExtractTableFromSQL = 4;
+  EstimateSQLAffectRows = 5;
 }
 
 message Param {
@@ -329,4 +330,36 @@ message EstimateSQLAffectRowsRequest {
 message EstimateSQLAffectRowsResponse {
   int64 count = 1;
   string errMessage = 2; // 记录执行失败原因
+}
+
+message SqlAnalysisResponse {
+  SqlExplain sql_explain = 1;
+  TableMetas table_metas = 2;
+}
+
+message SqlExplain {
+  string sql = 1;
+  TabularData classic_resulte = 2;
+  SQLPerformance performance_statistics = 3;
+}
+
+message SQLPerformance {
+  SQLAffectRows affect_rows = 1;
+}
+message SQLAffectRows {
+  int64 count = 1;
+}
+
+message TableMetas {
+  repeated TableMetaItems table_meta_items = 1;
+  string err_message = 2;
+}
+
+message TableMetaItems {
+  string name = 1;
+  string schema = 2;
+  TabularData columns = 3;
+  TabularData indexes = 4;
+  string createTableSQL = 5;
+  string message = 6;
 }
