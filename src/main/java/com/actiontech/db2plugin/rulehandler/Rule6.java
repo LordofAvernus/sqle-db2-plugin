@@ -46,7 +46,6 @@ public class Rule6 extends AbstractRuleHandler {
      */
     public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DDL);
 
-
     String name = "Db2_006";
     String desc = "禁止使用触发器";
     String annotation = "触发器难以开发和维护，不能高效移植，且在复杂的逻辑以及高并发下，容易出现死锁影响业务";
@@ -81,13 +80,11 @@ public class Rule6 extends AbstractRuleHandler {
         private List<String> parseTree;
 
         public static List<String> authorityRule(String sql) {
-            CharStream input = CharStreams.fromString(sql);
-            DB2Lexer lexer = new DB2Lexer(input);
+            DB2Lexer lexer = new DB2Lexer(CharStreams.fromString(sql));
             CommonTokenStream tokens = new CommonTokenStream(lexer);
             DB2Parser parser = new DB2Parser(tokens);
             ParseTreeWalker walker = new ParseTreeWalker();
             AuthorityConstraintListener listener = new AuthorityConstraintListener();
-            //walker.walk(listener, parser.createTriggerStatement());
             walker.walk(listener, parser.sqlStatement());
             return listener.getParseTree();
         }
@@ -101,5 +98,25 @@ public class Rule6 extends AbstractRuleHandler {
             });
             parseTree = strings;
         }
-    }
+
+        @Override
+        public void enterAlterTriggerStatement(DB2Parser.AlterTriggerStatementContext ctx) {
+            List<ParseTree> list = ctx.children;
+            List<String> strings = new ArrayList<>();
+            list.stream().forEach(x -> {
+                strings.add(x.getText());
+            });
+            parseTree = strings;
+        }
+
+        @Override
+        public void enterDropTriggerClause(DB2Parser.DropTriggerClauseContext ctx) {
+            List<ParseTree> list = ctx.children;
+            List<String> strings = new ArrayList<>();
+            list.stream().forEach(x -> {
+                strings.add(x.getText());
+            });
+            parseTree = strings;
+        }
+        }
 }

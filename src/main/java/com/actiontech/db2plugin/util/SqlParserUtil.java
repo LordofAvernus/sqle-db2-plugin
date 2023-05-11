@@ -21,6 +21,7 @@ import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
+import org.antlr.v4.runtime.misc.Interval;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
 import org.antlr.v4.runtime.tree.TerminalNode;
@@ -39,46 +40,6 @@ import java.util.List;
  */
 @Slf4j
 public class SqlParserUtil {
-    /***
-     * 解析sql为字符串列表
-     * @param sql 待解析的sql
-     * @return 字符串列表
-     */
-    public static List<String> splitStatementToPieces(String sql) {
-        if (StringUtils.isEmpty(sql)) {
-            return Collections.emptyList();
-        }
-        List<String> pieces = new ArrayList<>();
-        StringBuilder stringBuilder = new StringBuilder();
-        SQLParser sqlParser = new SQLParser(sql, RuleConstant.DB_TYPE);
-        Lexer lexer = sqlParser.getLexer();
-        Token token = lexer.token();
-        int start = 0;
-        while (token != Token.EOF) {
-            if (token == Token.SEMI) {
-                int pos = lexer.pos();
-                stringBuilder.append(sql.substring(start, pos));
-                if (stringBuilder.charAt(stringBuilder.length() - 1) == ';') {
-                    stringBuilder.deleteCharAt(stringBuilder.length() - 1);
-                }
-                start = pos;
-                pieces.add(stringBuilder.toString());
-                stringBuilder.delete(0, stringBuilder.length());
-            }
-            lexer.nextToken();
-            token = lexer.token();
-        }
-        if (start < sql.length()) {
-            String lastSql = sql.substring(start, sql.length());
-            if (lastSql.charAt(lastSql.length() - 1) == ';') {
-                lastSql = lastSql.substring(0, lastSql.length() - 1);
-            }
-            if (StringUtils.isNotEmpty(lastSql)) {
-                pieces.add(lastSql);
-            }
-        }
-        return pieces;
-    }
 
     /***
      * antlr4解析sql为字符串列表
@@ -111,7 +72,7 @@ public class SqlParserUtil {
      * @param sql sql语句
      * @return sql类型
      */
-    public static String classifySQL(String sql) {
+    public static String classifySql(String sql) {
         if (StringUtils.isEmpty(sql)) {
             return RuleConstant.SQL_TYPE_DDL;
         }
@@ -199,7 +160,7 @@ public class SqlParserUtil {
         }
     }
 
-    public static List<Table> extractTableFromSQL(String sql, String currentSchema) {
+    public static List<Table> extractTableFromSql(String sql, String currentSchema) {
         List<Table> tables = new ArrayList<>();
 
         SQLStatement stmt = SQLUtils.parseSingleStatement(sql, RuleConstant.DB_TYPE);
@@ -252,7 +213,7 @@ public class SqlParserUtil {
                 return druidParserSql(sql);
             } catch (Throwable e) {
                 log.error("druid parser failed:{},sql={}", ExceptionUtils.getFullStackTrace(e), sql);
-                // 判断是否为oracle sql,不是oracle就报语法不支持；是继续后面的操作
+                // 判断是否为db2 sql,不是db2就报语法不支持；是继续后面的操作
                 if (!SqlParserUtil.isDb2Sql(sql)) {
                     return sqlParserResult;
                 }
@@ -272,7 +233,7 @@ public class SqlParserUtil {
 
     private static SqlParserResult antlrParserSql(String sql) throws Throwable {
         SqlParserResult sqlParserResult = new SqlParserResult(ParserTypeEnum.ANTLR, SqlTypeEnum.UNKNOWN);
-        if (sql.charAt(sql.length() - 1) != ';') {
+        if (sql.charAt(sql.length() - 1) != RuleConstant.SINGLE_SEMICOLON) {
             sql += RuleConstant.SEMICOLON;
         }
         DB2Lexer lexer = new DB2Lexer(CharStreams.fromString(sql));
@@ -378,7 +339,9 @@ public class SqlParserUtil {
 
         @Override
         public void enterSubSelect(DB2Parser.SubSelectContext ctx) {
-            sqlTypeEnum = SqlTypeEnum.DML;
+            if (sqlTypeEnum.compareTo(SqlTypeEnum.UNKNOWN) == 0) {
+                sqlTypeEnum = SqlTypeEnum.DML;
+            }
         }
 
         @Override
@@ -541,7 +504,10 @@ public class SqlParserUtil {
         @Override
         public String visitSqlStatement(DB2Parser.SqlStatementContext ctx) {
             if (!ignore) {
-                pieces.add(ctx.getText() + RuleConstant.BLANK_SPACE);
+                int start = ctx.start.getStartIndex();
+                int stop = ctx.stop.getStopIndex();
+                String text = ctx.start.getInputStream().getText(new Interval(start, stop));
+                pieces.add(text);
             } else {
                 ignore = false;
             }

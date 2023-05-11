@@ -24,11 +24,6 @@ import java.util.List;
 @Slf4j
 @EqualsAndHashCode(callSuper = false)
 public class Rule4 extends AbstractRuleHandler {
-
-    /**
-     * 支持的解析器类型列表
-     */
-    public List<ParserTypeEnum> parserTypeEnumList = null;
     /**
      * 支持的SQL类型列表
      */

@@ -28,10 +28,6 @@ import java.util.List;
 @EqualsAndHashCode(callSuper = false)
 public class Rule3 extends AbstractRuleHandler {
     /**
-     * 支持的解析器类型列表
-     */
-    public List<ParserTypeEnum> parserTypeEnumList = null;
-    /**
      * 支持的SQL类型列表
      */
     public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DDL,SqlTypeEnum.DML,SqlTypeEnum.DCL);

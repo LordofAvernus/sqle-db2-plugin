@@ -18,10 +18,8 @@ import com.actiontech.db2plugin.util.SqlParserUtil;
 import com.alibaba.druid.DbType;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
-import com.alibaba.druid.sql.ast.statement.SQLBlockStatement;
 import com.alibaba.druid.sql.dialect.db2.visitor.DB2OutputVisitor;
 import com.alibaba.druid.sql.parser.ParserException;
-import com.alibaba.druid.sql.parser.SQLExprParser;
 import com.alibaba.druid.sql.visitor.ParameterizedOutputVisitorUtils;
 import com.google.protobuf.ByteString;
 import io.grpc.Server;
@@ -385,7 +383,7 @@ public class Db2PluginGrpcServer {
                     stmt.accept(visitor);
                     Node.Builder node = Node.newBuilder();
                     node.setText(out.toString());
-                    node.setType(SqlParserUtil.classifySQL(sql));
+                    node.setType(SqlParserUtil.classifySql(sql));
                     // SQL finger print
                     node.setFingerprint(ParameterizedOutputVisitorUtils.parameterize(node.getText(), DbType.db2));
                     nodes.add(node.build());
@@ -397,7 +395,7 @@ public class Db2PluginGrpcServer {
                     for (String sqlStr : sqlList) {
                         Node.Builder node = Node.newBuilder();
                         node.setText(sqlStr);
-                        node.setType(SqlParserUtil.classifySQL(sql));
+                        node.setType(SqlParserUtil.classifySql(sql));
                         // 自己实现参数值替换为?
                         node.setFingerprint(SqlParserUtil.parameterizeDb2Sql(node.getText()));
                         nodes.add(node.build());
@@ -585,6 +583,7 @@ public class Db2PluginGrpcServer {
             }
             log.info(String.format("Audit规则：[%s][%s]结束;", rule.getName(), rule.getDesc()));
         }
+
         @Override
         public void ping(PingRequest request, StreamObserver<Empty> responseObserver) {
             String sessionId = request.getSession().getId();
