@@ -10,6 +10,7 @@ import com.actiontech.db2plugin.enums.JdbcSqlTypeEnum;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.grpc.Table;
+import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.ast.statement.*;
@@ -77,6 +78,31 @@ public class SqlParserUtil {
             }
         }
         return pieces;
+    }
+
+    /***
+     * antlr4解析sql为字符串列表
+     * @param sql 待解析的sql
+     * @return 字符串列表
+     */
+    public static List<String> antlr4SplitStatementToPieces(String sql) throws Throwable {
+        if (StringUtils.isEmpty(sql)) {
+            return Collections.emptyList();
+        }
+        DB2Parser parser = null;
+        try {
+            parser = Db2PluginGrpcServer.pool.borrowParser(sql);
+            ParseTree tree = parser.sqlStatement();
+            Antlr4SqlSplittingVisitor visitor = new Antlr4SqlSplittingVisitor();
+            visitor.visit(tree);
+            return visitor.pieces;
+        } catch (Throwable e) {
+            throw e;
+        } finally {
+            if (parser != null) {
+                Db2PluginGrpcServer.pool.returnParser(parser);
+            }
+        }
     }
 
     /**
@@ -498,6 +524,35 @@ public class SqlParserUtil {
         @Override
         public void enterGrantTableStatement(DB2Parser.GrantTableStatementContext ctx) {
             sqlTypeEnum = SqlTypeEnum.DCL;
+        }
+    }
+
+    @Data
+    @EqualsAndHashCode(callSuper = false)
+    private static class Antlr4SqlSplittingVisitor extends DB2ParserBaseVisitor<String> {
+        boolean ignore = false;
+        List<String> pieces = new ArrayList<>();
+
+        @Override
+        public String visitSqlStatement(DB2Parser.SqlStatementContext ctx) {
+            if (!ignore) {
+                pieces.add(ctx.getText() + RuleConstant.BLANK_SPACE);
+            } else {
+                ignore = false;
+            }
+            return super.visitSqlStatement(ctx);
+        }
+
+        @Override
+        public String visitBeginDeclareSectionStatement(DB2Parser.BeginDeclareSectionStatementContext ctx) {
+            ignore = true;
+            return super.visitBeginDeclareSectionStatement(ctx);
+        }
+
+        @Override
+        public String visitEndDeclareSectionStatement(DB2Parser.EndDeclareSectionStatementContext ctx) {
+            ignore = false;
+            return super.visitEndDeclareSectionStatement(ctx);
         }
     }
 }

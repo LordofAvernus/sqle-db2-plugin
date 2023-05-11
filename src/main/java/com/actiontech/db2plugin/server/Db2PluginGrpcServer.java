@@ -11,6 +11,7 @@ import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.grpc.*;
 import com.actiontech.db2plugin.interceptor.EnterpriseCheckGrpcInterceptor;
 import com.actiontech.db2plugin.rulehandler.AbstractRuleHandler;
+import com.actiontech.db2plugin.util.Db2ParserPool;
 import com.actiontech.db2plugin.util.Db2Util;
 import com.actiontech.db2plugin.util.OsTypeUtil;
 import com.actiontech.db2plugin.util.SqlParserUtil;
@@ -78,6 +79,10 @@ public class Db2PluginGrpcServer {
      * 规则map
      */
     public static Map<String, AbstractRuleHandler> ruleNameHandler = null;
+    /**
+     * db2 parser pool,从池中获取antlr的parser
+     */
+    public static Db2ParserPool pool = Db2ParserPool.getInstance(20);
 
     public static void main(String[] args) {
         try {
@@ -388,7 +393,7 @@ public class Db2PluginGrpcServer {
                 resp.addAllNodes(nodes);
             } catch (ParserException ex) {
                 try {
-                    List<String> sqlList = SqlParserUtil.splitStatementToPieces(sql);
+                    List<String> sqlList = SqlParserUtil.antlr4SplitStatementToPieces(sql);
                     for (String sqlStr : sqlList) {
                         Node.Builder node = Node.newBuilder();
                         node.setText(sqlStr);
