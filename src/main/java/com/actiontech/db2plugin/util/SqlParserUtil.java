@@ -351,6 +351,11 @@ public class SqlParserUtil {
         }
 
         @Override
+        public void enterSubSelect(DB2Parser.SubSelectContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DML;
+        }
+
+        @Override
         public void enterInsertStatement(DB2Parser.InsertStatementContext ctx) {
             sqlTypeEnum = SqlTypeEnum.DML;
         }
