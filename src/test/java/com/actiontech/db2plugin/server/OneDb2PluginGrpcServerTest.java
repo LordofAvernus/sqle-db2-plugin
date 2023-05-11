@@ -16,6 +16,7 @@ import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.Assert.*;
@@ -552,8 +553,8 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_NAMING_CONVENTION)
                 .setLevel(RuleConstant.WARN)
                 .build());
-        Vo.parseSql = "CREATE TABLE table15  (id INTEGER , select  VARCHAR(50) );";
-        Vo.auditSqls.add(Vo.parseSql);
+        Vo.parseSql = "CREATE TABLE table15(id INTEGER, select VARCHAR(50));CREATE TABLE table15 ( id INTEGER , name VARCHAR(250) );";
+        Vo.auditSqls.addAll(Arrays.asList(Vo.parseSql.split(";")));
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
