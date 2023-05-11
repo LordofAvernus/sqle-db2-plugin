@@ -1,19 +1,21 @@
 package com.actiontech.db2plugin.rulehandler;
 
-import com.actiontech.db2plugin.bean.ExplainRecord;
+import com.actiontech.db2plugin.antlr4.DB2Lexer;
+import com.actiontech.db2plugin.antlr4.DB2Parser;
+import com.actiontech.db2plugin.antlr4.DB2ParserBaseListener;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
-import com.actiontech.db2plugin.util.Db2Util;
-import com.alibaba.druid.sql.SQLUtils;
-import com.alibaba.druid.sql.ast.SQLStatement;
-import com.alibaba.druid.sql.ast.statement.SQLSelectStatement;
-import com.alibaba.druid.sql.dialect.db2.visitor.DB2SchemaStatVisitor;
-import com.alibaba.druid.stat.TableStat;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
+import org.antlr.v4.runtime.CharStream;
+import org.antlr.v4.runtime.CharStreams;
+import org.antlr.v4.runtime.CommonTokenStream;
+import org.antlr.v4.runtime.tree.ParseTree;
+import org.antlr.v4.runtime.tree.ParseTreeWalker;
+import org.apache.commons.collections4.CollectionUtils;
 
-import java.util.Collection;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -40,22 +42,57 @@ public class Rule1 extends AbstractRuleHandler {
     public Response handle(String sql, List<String> sqlList) throws Throwable {
         Response response = new Response();
         response.setMessage(desc);
-        List<SQLStatement> list = SQLUtils.parseStatements(sql, RuleConstant.DB_TYPE);
-        for (SQLStatement sqlStatement : list) {
-            if (sqlStatement instanceof SQLSelectStatement) {
-                SQLSelectStatement sqlSelectStatement = (SQLSelectStatement) sqlStatement;
-                DB2SchemaStatVisitor visitor = new DB2SchemaStatVisitor();
-                sqlSelectStatement.accept(visitor);
-                Collection<TableStat.Column> columns = visitor.getColumns();
-                for (TableStat.Column column : columns) {
-                    if (RuleConstant.ASTERISK.equals(column.getName())) {
-                        response.setLevel(level);
-                        response.setMessage(desc);
-                        return response;
-                    }
+        List<String> parseTree = AuthorityConstraintListener.authorityRule(sql);
+        if (CollectionUtils.isNotEmpty(parseTree)) {
+            for (String colname : parseTree) {
+                if (RuleConstant.ASTERISK.equals(colname) || colname.toLowerCase().contains(RuleConstant.SELECT_ALL)) {
+                    response.setLevel(level);
+                    response.setMessage(desc);
+                    return response;
                 }
             }
         }
         return response;
+    }
+
+    @Data
+    static class AuthorityConstraintListener extends DB2ParserBaseListener {
+        private List<String> parseTree = new ArrayList<>();
+
+        public static List<String> authorityRule(String sql) {
+            CharStream input = CharStreams.fromString(sql);
+            DB2Lexer lexer = new DB2Lexer(input);
+            CommonTokenStream tokens = new CommonTokenStream(lexer);
+            DB2Parser parser = new DB2Parser(tokens);
+            ParseTreeWalker walker = new ParseTreeWalker();
+            AuthorityConstraintListener listener = new AuthorityConstraintListener();
+            //walker.walk(listener, parser.createTriggerStatement());
+            walker.walk(listener, parser.sqlStatement());
+            return listener.getParseTree();
+        }
+
+        @Override
+        public void enterSelectColumns(DB2Parser.SelectColumnsContext ctx) {
+            List<ParseTree> list = ctx.children;
+            list.stream().forEach(x -> {
+                parseTree.add(x.getText());
+            });
+        }
+
+        @Override
+        public void enterSelectStatement(DB2Parser.SelectStatementContext ctx) {
+            List<ParseTree> list = ctx.children;
+            list.stream().forEach(x -> {
+                parseTree.add(x.getText());
+            });
+        }
+
+        @Override
+        public void enterSqlStatement(DB2Parser.SqlStatementContext ctx) {
+            List<ParseTree> list = ctx.children;
+            list.stream().forEach(x -> {
+                parseTree.add(x.getText());
+            });
+        }
     }
 }

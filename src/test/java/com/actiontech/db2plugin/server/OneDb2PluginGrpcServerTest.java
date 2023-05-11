@@ -161,7 +161,8 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DQL_CONVENTION)
                 .setLevel(RuleConstant.ERROR)
                 .build());
-        Vo.parseSql = "select * from TABKE1;";
+        //Vo.parseSql = "select * from TABKE1;";
+        Vo.parseSql ="SELECT id, score ,(SELECT COUNT(*) FROM table3 WHERE table3.id = table2.id) AS count FROM table3;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
