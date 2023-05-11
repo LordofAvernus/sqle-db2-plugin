@@ -640,6 +640,15 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.NOTICE)
                 .build());
         Vo.parseSql = "create table table18 (id char(8) not null primary key, name char(8));";
+        //Vo.parseSql = "CREATE TABLE TB1 ( ID INTEGER , NAME VARCHAR(50 OCTETS) , JOBROLE VARCHAR(30 OCTETS) , JOINDATE DATE , SALARY DOUBLE ) ORGANIZE BY ROW;";
+        //Vo.parseSql = "drop table DB2INST1.table18,table18_1";
+        //Vo.parseSql = "drop index index_name;";
+        //Vo.parseSql = "drop view view_name;";
+        //Vo.parseSql = "alter table slc.tb1 drop primary key;";
+        //Vo.parseSql = "alter view view_sales1 alter id add scope shopper.sales1";
+        //Vo.parseSql = "alter index table_index alter id add scope shopper.sales1";
+        //Vo.parseSql  = "create view view_sales1(id, itemname, qty, price) as select id, itemname, qty, price from shopper.sales1;";
+        //Vo.parseSql = "create unique index sales1_indx on shopper.sales1(id) include (itemname);";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
