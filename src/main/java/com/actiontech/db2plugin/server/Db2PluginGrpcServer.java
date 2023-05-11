@@ -5,6 +5,7 @@ import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.bean.RuleCache;
 import com.actiontech.db2plugin.bean.SqlParserResult;
 import com.actiontech.db2plugin.constants.RuleConstant;
+import com.actiontech.db2plugin.enums.JdbcSqlTypeEnum;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.grpc.*;
@@ -16,8 +17,10 @@ import com.actiontech.db2plugin.util.SqlParserUtil;
 import com.alibaba.druid.DbType;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
+import com.alibaba.druid.sql.ast.statement.SQLBlockStatement;
 import com.alibaba.druid.sql.dialect.db2.visitor.DB2OutputVisitor;
 import com.alibaba.druid.sql.parser.ParserException;
+import com.alibaba.druid.sql.parser.SQLExprParser;
 import com.alibaba.druid.sql.visitor.ParameterizedOutputVisitorUtils;
 import com.google.protobuf.ByteString;
 import io.grpc.Server;
@@ -790,7 +793,28 @@ public class Db2PluginGrpcServer {
             Map<String, Integer> resultMap = new HashMap<>(2);
             int row = 0;
             int rowsAffected = 0;
-            switch (SqlParserUtil.getJdbcSqlType(sql)) {
+            JdbcSqlTypeEnum jdbcSqlTypeEnum = null;
+            // druid解析异常，就执行jdbc的executeUpdate()方法
+            try {
+                jdbcSqlTypeEnum = SqlParserUtil.getJdbcSqlType(sql);
+            } catch (ParserException e) {
+                try {
+                    preparedStatement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+                    preparedStatement.executeUpdate();
+                    ResultSet rs = preparedStatement.getGeneratedKeys();
+                    if (rs.next()) {
+                        row = rs.getInt(1);
+                    }
+                    rowsAffected = preparedStatement.getUpdateCount();
+                    resultMap.put(RuleConstant.ROW, row);
+                    resultMap.put(RuleConstant.ROWS_AFFECTED, rowsAffected);
+                    return resultMap;
+                } catch (Throwable ex) {
+                    throw ex;
+                }
+            }
+            // druid解析正常，就分类进行解析
+            switch (jdbcSqlTypeEnum) {
                 case SELECT:
                     try {
                         preparedStatement = connection.prepareStatement(sql,

@@ -14,10 +14,7 @@ import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.ast.statement.*;
 import com.alibaba.druid.sql.dialect.db2.visitor.DB2ASTVisitorAdapter;
-import com.alibaba.druid.sql.parser.Lexer;
-import com.alibaba.druid.sql.parser.SQLParser;
-import com.alibaba.druid.sql.parser.SQLParserFeature;
-import com.alibaba.druid.sql.parser.Token;
+import com.alibaba.druid.sql.parser.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
@@ -110,7 +107,7 @@ public class SqlParserUtil {
      * @param sql sql语句
      * @return JdbcSqlTypeEnum枚举
      */
-    public static JdbcSqlTypeEnum getJdbcSqlType(String sql) {
+    public static JdbcSqlTypeEnum getJdbcSqlType(String sql) throws ParserException {
         SQLStatement statement = SQLUtils.parseSingleStatement(sql, RuleConstant.DB_TYPE);
         if (statement instanceof SQLSelectStatement) {
             return JdbcSqlTypeEnum.SELECT;
