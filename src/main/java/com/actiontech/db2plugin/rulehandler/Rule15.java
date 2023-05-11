@@ -11,7 +11,6 @@ import com.actiontech.db2plugin.util.CommonUtil;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
-import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.tree.ParseTree;
@@ -68,10 +67,10 @@ public class Rule15 extends AbstractRuleHandler {
 
     @Data
     static class AuthorityConstraintListener extends DB2ParserBaseListener {
-         List<String> authorityName = new ArrayList<>();
+        List<String> authorityName = new ArrayList<>();
+
         public static List<String> authorityRule(String sql) {
-            CharStream input = CharStreams.fromString(sql);
-            DB2Lexer lexer = new DB2Lexer(input);
+            DB2Lexer lexer = new DB2Lexer(CharStreams.fromString(sql));
             CommonTokenStream tokens = new CommonTokenStream(lexer);
             DB2Parser parser = new DB2Parser(tokens);
             ParseTreeWalker walker = new ParseTreeWalker();
