@@ -151,4 +151,6 @@ public class RuleConstant {
     public static final String ROW = "row";
     public static final String ROWS_AFFECTED = "rowsAffected";
 
+    public static final String SELECT_ALL = "select*";
+
 }
