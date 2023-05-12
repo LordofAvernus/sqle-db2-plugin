@@ -308,7 +308,7 @@ public class TwoDb2PluginGrpcServerTest {
 
         try {
             // 执行校验规则
-            execSuggestionOperate(RuleConstant.ERROR, isExecuteDb);
+            execSuggestionOperate(RuleConstant.ERROR, isExecuteDb,"~@~");
         } catch (Throwable e) {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
@@ -418,7 +418,7 @@ public class TwoDb2PluginGrpcServerTest {
 
         try {
             // 执行校验规则
-            execSuggestionOperate(RuleConstant.WARN, isExecuteDb);
+            execSuggestionOperate(RuleConstant.WARN, isExecuteDb, ";");
         } catch (Throwable e) {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
@@ -640,7 +640,7 @@ public class TwoDb2PluginGrpcServerTest {
 
         try {
             // 执行校验规则
-            execSuggestionOperate(RuleConstant.NOTICE, isExecuteDb);
+            execSuggestionOperate(RuleConstant.NOTICE, isExecuteDb, ";");
         } catch (Throwable e) {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
@@ -703,7 +703,7 @@ public class TwoDb2PluginGrpcServerTest {
 
         try {
             // 执行校验规则
-            execSuggestionOperate(RuleConstant.NOTICE, isExecuteDb);
+            execSuggestionOperate(RuleConstant.NOTICE, isExecuteDb, ";");
         } catch (Throwable e) {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
@@ -730,7 +730,7 @@ public class TwoDb2PluginGrpcServerTest {
 
         try {
             // 执行校验规则
-            execSuggestionOperate(RuleConstant.NOTICE, isExecuteDb);
+            execSuggestionOperate(RuleConstant.NOTICE, isExecuteDb, ";");
         } catch (Throwable e) {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
@@ -1068,7 +1068,7 @@ public class TwoDb2PluginGrpcServerTest {
 
         try {
             // 执行校验规则
-            execSuggestionOperate(RuleConstant.WARN, isExecuteDb);
+            execSuggestionOperate(RuleConstant.WARN, isExecuteDb, ";");
         } catch (Throwable e) {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
@@ -1299,7 +1299,7 @@ public class TwoDb2PluginGrpcServerTest {
     /****
      * 执行suggestion方法
      */
-    private void execSuggestionOperate(String level, boolean isExecuteDb) throws Throwable {
+    private void execSuggestionOperate(String level, boolean isExecuteDb, String splitChar) throws Throwable {
         DriverGrpc.DriverBlockingStub driverBlockingStub = null;
         InitResponse initResponse = null;
         try {
@@ -1309,7 +1309,7 @@ public class TwoDb2PluginGrpcServerTest {
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
-            String[] parserSqls = Vo.parseSql.split(RuleConstant.SEMICOLON);
+            String[] parserSqls = Vo.parseSql.split(splitChar);
             for (String sql : parserSqls) {
                 driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(sql)).build());
             }

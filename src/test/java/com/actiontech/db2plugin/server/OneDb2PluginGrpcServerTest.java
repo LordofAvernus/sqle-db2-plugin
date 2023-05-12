@@ -299,8 +299,8 @@ public class OneDb2PluginGrpcServerTest {
         //Vo.parseSql = "CREATE TRIGGER table6_trigger no cascade before insert on table6 referencing new as obj for each row set obj.id=nextval for sales1_seq;";
         //Vo.parseSql = "create trigger table6_trigger no cascade before insert on table7 referencing new as newrow for each ROW mode DB2SQL begin atomic select * from table7;END;";
         //Vo.parseSql = "CREATE TRIGGER table6_trigger before update on table6 referencing old as o new as n for each row when ( n.name = '2' ) set n.name = '3';";
-        Vo.parseSql ="CREATE TRIGGER table6_trigger NO CASCADE BEFORE INSERT on table6 REFERENCING NEW as obj FOR EACH ROW MODE DB2SQL BEGIN ATOMIC (select * from table7 SEMICOLON); END";
-        Vo.auditSqls.add(Vo.parseSql);
+        Vo.parseSql ="CREATE TRIGGER table6_trigger NO CASCADE BEFORE INSERT on table6 REFERENCING NEW as obj FOR EACH ROW MODE DB2SQL BEGIN ATOMIC (select * from table7 SEMICOLON); END~@~";
+        Vo.auditSqls.add("CREATE TRIGGER table6_trigger NO CASCADE BEFORE INSERT on table6 REFERENCING NEW as obj FOR EACH ROW MODE DB2SQL BEGIN ATOMIC (select * from table7 SEMICOLON); END");
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = "drop TRIGGER table6_trigger;";
         Vo.rollbackSql = "";
@@ -308,7 +308,7 @@ public class OneDb2PluginGrpcServerTest {
 
         try {
             // 执行校验规则
-            execSuggestionOperate(RuleConstant.ERROR, isExecuteDb);
+            execSuggestionOperate(RuleConstant.ERROR, isExecuteDb, "~@~");
         } catch (Throwable e) {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
@@ -425,7 +425,7 @@ public class OneDb2PluginGrpcServerTest {
 
         try {
             // 执行校验规则
-            execSuggestionOperate(RuleConstant.WARN, isExecuteDb);
+            execSuggestionOperate(RuleConstant.WARN, isExecuteDb, ";");
         } catch (Throwable e) {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
@@ -647,7 +647,7 @@ public class OneDb2PluginGrpcServerTest {
 
         try {
             // 执行校验规则
-            execSuggestionOperate(RuleConstant.NOTICE, isExecuteDb);
+            execSuggestionOperate(RuleConstant.NOTICE, isExecuteDb, ";");
         } catch (Throwable e) {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
@@ -710,7 +710,7 @@ public class OneDb2PluginGrpcServerTest {
 
         try {
             // 执行校验规则
-            execSuggestionOperate(RuleConstant.NOTICE, isExecuteDb);
+            execSuggestionOperate(RuleConstant.NOTICE, isExecuteDb, ";");
         } catch (Throwable e) {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
@@ -737,7 +737,7 @@ public class OneDb2PluginGrpcServerTest {
 
         try {
             // 执行校验规则
-            execSuggestionOperate(RuleConstant.NOTICE, isExecuteDb);
+            execSuggestionOperate(RuleConstant.NOTICE, isExecuteDb, ";");
         } catch (Throwable e) {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
@@ -1087,7 +1087,7 @@ public class OneDb2PluginGrpcServerTest {
 
         try {
             // 执行校验规则
-            execSuggestionOperate(RuleConstant.WARN, isExecuteDb);
+            execSuggestionOperate(RuleConstant.WARN, isExecuteDb, ";");
         } catch (Throwable e) {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
@@ -1318,7 +1318,7 @@ public class OneDb2PluginGrpcServerTest {
     /****
      * 执行suggestion方法
      */
-    private void execSuggestionOperate(String level, boolean isExecuteDb) throws Throwable {
+    private void execSuggestionOperate(String level, boolean isExecuteDb, String splitChar) throws Throwable {
         DriverGrpc.DriverBlockingStub driverBlockingStub = null;
         InitResponse initResponse = null;
         try {
@@ -1328,7 +1328,7 @@ public class OneDb2PluginGrpcServerTest {
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
-            String[] parserSqls = Vo.parseSql.split(RuleConstant.SEMICOLON);
+            String[] parserSqls = Vo.parseSql.split(splitChar);
             for (String sql : parserSqls) {
                 driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(sql)).build());
             }
