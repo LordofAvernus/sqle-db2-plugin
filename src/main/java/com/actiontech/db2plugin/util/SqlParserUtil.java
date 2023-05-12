@@ -32,6 +32,7 @@ import org.apache.commons.lang.exception.ExceptionUtils;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 /***
  * sql工具类
@@ -52,7 +53,7 @@ public class SqlParserUtil {
         }
         DB2Parser parser = null;
         try {
-            parser = Db2PluginGrpcServer.pool.borrowParser(sql);
+            parser = Db2PluginGrpcServer.pool.borrowParser(sql,5, TimeUnit.SECONDS);
             ParseTree tree = parser.sqlStatement();
             Antlr4SqlSplittingVisitor visitor = new Antlr4SqlSplittingVisitor();
             visitor.visit(tree);
@@ -61,7 +62,7 @@ public class SqlParserUtil {
             throw e;
         } finally {
             if (parser != null) {
-                Db2PluginGrpcServer.pool.returnParser(parser);
+                Db2PluginGrpcServer.pool.releaseParser(parser);
             }
         }
     }
@@ -110,15 +111,22 @@ public class SqlParserUtil {
      * @param sql sql语句
      * @return 替换后的sql
      */
-    public static String parameterizeDb2Sql(String sql) {
-        DB2Lexer lexer = new DB2Lexer(CharStreams.fromString(sql));
-        CommonTokenStream tokens = new CommonTokenStream(lexer);
-        DB2Parser parser = new DB2Parser(tokens);
-        // 解析SQL为语法树
-        ParseTree tree = parser.sqlStatement();
-        Db2SqlVisitor visitor = new Db2SqlVisitor();
-        visitor.visit(tree);
-        return visitor.parameterizeSql.toString();
+    public static String parameterizeDb2Sql(String sql) throws Throwable {
+        DB2Parser parser = null;
+        try {
+            parser = Db2PluginGrpcServer.pool.borrowParser(sql,5, TimeUnit.SECONDS);
+            // 解析SQL为语法树
+            ParseTree tree = parser.sqlStatement();
+            Db2SqlVisitor visitor = new Db2SqlVisitor();
+            visitor.visit(tree);
+            return visitor.parameterizeSql.toString();
+        } catch (Throwable e) {
+            throw e;
+        } finally {
+            if (parser != null) {
+                Db2PluginGrpcServer.pool.releaseParser(parser);
+            }
+        }
     }
 
     /**

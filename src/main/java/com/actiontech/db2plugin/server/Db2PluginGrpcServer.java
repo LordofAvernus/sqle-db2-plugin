@@ -389,6 +389,7 @@ public class Db2PluginGrpcServer {
                     nodes.add(node.build());
                 }
                 resp.addAllNodes(nodes);
+                throw new RuntimeException();
             } catch (ParserException ex) {
                 try {
                     List<String> sqlList = SqlParserUtil.antlr4SplitStatementToPieces(sql);
@@ -778,7 +779,6 @@ public class Db2PluginGrpcServer {
                 closeStatement(statement);
             }
         }
-
 
         /**
          * jdbc处理sql

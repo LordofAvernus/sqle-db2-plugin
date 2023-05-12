@@ -8,6 +8,8 @@ import org.antlr.v4.runtime.CommonTokenStream;
 
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+
 /***
  * db2 antlr4解析器池
  * @author zhsy2
@@ -48,7 +50,26 @@ public class Db2ParserPool {
         }
     }
 
-    public void returnParser(DB2Parser parser) {
+    public DB2Parser borrowParser(String sql, long timeout, TimeUnit unit) throws Throwable {
+        try {
+            // 从池中获取解析器，并设定超时时间
+            DB2Parser parser = parsers.poll(timeout, unit);
+            // 如果获取不到解析器，则抛出超时异常
+            if (parser == null) {
+                throw new RuntimeException("Timeout waiting for a parser");
+            }
+            CharStream input = CharStreams.fromString(sql);
+            DB2Lexer lexer = new DB2Lexer(input);
+            CommonTokenStream tokens = new CommonTokenStream(lexer);
+            parser.setInputStream(tokens);
+            return parser;
+        } catch (Throwable e) {
+            Thread.currentThread().interrupt();
+            throw e;
+        }
+    }
+
+    public void releaseParser(DB2Parser parser) {
         if (parser != null) {
             parser.reset();
             parsers.offer(parser);
@@ -56,15 +77,23 @@ public class Db2ParserPool {
     }
 
     public static void main(String[] args) {
-        Db2ParserPool pool = Db2ParserPool.getInstance(20);
+        Db2ParserPool pool = Db2ParserPool.getInstance(2);
         String sql = "SELECT * FROM table;";
         DB2Parser parser = null;
         try {
-            parser = pool.borrowParser(sql);
+            //parser = pool.borrowParser(sql);
+            // 1秒钟
+            parser = pool.borrowParser(sql,1, TimeUnit.SECONDS);
+            System.out.println(parser);
+            parser = pool.borrowParser(sql,1, TimeUnit.SECONDS);
+            System.out.println(parser);
+            parser = pool.borrowParser(sql,1, TimeUnit.SECONDS);
+            System.out.println(parser);
         } catch (Throwable e) {
             Thread.currentThread().interrupt();
+            e.printStackTrace();
         } finally {
-            pool.returnParser(parser);
+            pool.releaseParser(parser);
         }
     }
 }
