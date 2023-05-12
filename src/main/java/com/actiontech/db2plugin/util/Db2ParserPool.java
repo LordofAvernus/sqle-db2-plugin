@@ -76,24 +76,24 @@ public class Db2ParserPool {
         }
     }
 
-    public static void main(String[] args) {
-        Db2ParserPool pool = Db2ParserPool.getInstance(2);
-        String sql = "SELECT * FROM table;";
-        DB2Parser parser = null;
-        try {
-            //parser = pool.borrowParser(sql);
-            // 1秒钟
-            parser = pool.borrowParser(sql,1, TimeUnit.SECONDS);
-            System.out.println(parser);
-            parser = pool.borrowParser(sql,1, TimeUnit.SECONDS);
-            System.out.println(parser);
-            parser = pool.borrowParser(sql,1, TimeUnit.SECONDS);
-            System.out.println(parser);
-        } catch (Throwable e) {
-            Thread.currentThread().interrupt();
-            e.printStackTrace();
-        } finally {
-            pool.releaseParser(parser);
-        }
-    }
+//    public static void main(String[] args) {
+//        Db2ParserPool pool = Db2ParserPool.getInstance(2);
+//        String sql = "SELECT * FROM table;";
+//        DB2Parser parser = null;
+//        try {
+//            //parser = pool.borrowParser(sql);
+//            // 1秒钟
+//            parser = pool.borrowParser(sql,1, TimeUnit.SECONDS);
+//            System.out.println(parser);
+//            parser = pool.borrowParser(sql,1, TimeUnit.SECONDS);
+//            System.out.println(parser);
+//            parser = pool.borrowParser(sql,1, TimeUnit.SECONDS);
+//            System.out.println(parser);
+//        } catch (Throwable e) {
+//            Thread.currentThread().interrupt();
+//            e.printStackTrace();
+//        } finally {
+//            pool.releaseParser(parser);
+//        }
+//    }
 }
