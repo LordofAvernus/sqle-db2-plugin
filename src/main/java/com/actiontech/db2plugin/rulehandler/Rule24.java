@@ -21,6 +21,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 
 /**
@@ -57,7 +58,8 @@ public class Rule24 extends AbstractRuleHandler {
                 SQLSelectStatement sqlSelectStatement = (SQLSelectStatement) sqlStatement;
                 DB2SchemaStatVisitor visitor = new DB2SchemaStatVisitor();
                 sqlSelectStatement.accept(visitor);
-                List<SQLName> sqlNames = visitor.getOriginalTables();
+                List<SQLName> myList = visitor.getOriginalTables();
+                List<SQLName> sqlNames = myList.stream().distinct().collect(Collectors.toList());
                 if (sqlNames.size() > 1) {
                     Set<TableStat.Relationship> relationships = visitor.getRelationships();
                     if (relationships.size() == 0) {
@@ -74,7 +76,8 @@ public class Rule24 extends AbstractRuleHandler {
                     SQLSelectQuery sqlSelectQuery = select.getQuery();
                     DB2SchemaStatVisitor visitor = new DB2SchemaStatVisitor();
                     sqlSelectQuery.accept(visitor);
-                    List<SQLName> sqlNames = visitor.getOriginalTables();
+                    List<SQLName> myList = visitor.getOriginalTables();
+                    List<SQLName> sqlNames = myList.stream().distinct().collect(Collectors.toList());
                     if (sqlNames.size() > 1) {
                         Set<TableStat.Relationship> relationships = visitor.getRelationships();
                         if (relationships.size() == 0) {
@@ -91,7 +94,8 @@ public class Rule24 extends AbstractRuleHandler {
                 if (sqlExpr != null) {
                     DB2SchemaStatVisitor visitor = new DB2SchemaStatVisitor();
                     sqlExpr.accept(visitor);
-                    List<SQLName> sqlNames = visitor.getOriginalTables();
+                    List<SQLName> myList = visitor.getOriginalTables();
+                    List<SQLName> sqlNames = myList.stream().distinct().collect(Collectors.toList());
                     if (sqlNames.size() > 1) {
                         Set<TableStat.Relationship> relationships = visitor.getRelationships();
                         if (relationships.size() == 0) {
@@ -108,7 +112,8 @@ public class Rule24 extends AbstractRuleHandler {
                 if (sqlExpr != null) {
                     DB2SchemaStatVisitor visitor = new DB2SchemaStatVisitor();
                     sqlExpr.accept(visitor);
-                    List<SQLName> sqlNames = visitor.getOriginalTables();
+                    List<SQLName> myList = visitor.getOriginalTables();
+                    List<SQLName> sqlNames = myList.stream().distinct().collect(Collectors.toList());
                     if (sqlNames.size() > 1) {
                         Set<TableStat.Relationship> relationships = visitor.getRelationships();
                         if (relationships.size() == 0) {
@@ -120,7 +125,8 @@ public class Rule24 extends AbstractRuleHandler {
                 }
                 DB2SchemaStatVisitor visitor = new DB2SchemaStatVisitor();
                 sqlUpdateStatement.accept(visitor);
-                List<SQLName> sqlNames = visitor.getOriginalTables();
+                List<SQLName> myList = visitor.getOriginalTables();
+                List<SQLName> sqlNames = myList.stream().distinct().collect(Collectors.toList());
                 if (sqlNames.size() > 1) {
                     Set<TableStat.Relationship> relationships = visitor.getRelationships();
                     if (relationships.size() == 0) {
