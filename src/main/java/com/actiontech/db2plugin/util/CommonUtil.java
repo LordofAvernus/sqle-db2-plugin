@@ -78,7 +78,6 @@ public class CommonUtil {
                 {"WINDOW", ""},{"WITH", ""},{"WITHIN", ""},{"WITHOUT", ""},{"WHILE", ""},{"X", ""},{"XML", ""},{"XMLAGG", ""},
                 {"XMLATTRIBUTES", ""},{"XMLCAST", ""},{"XMLELEMENT", ""},{"XMLEXISTS", ""},{"XMLFOREST", ""},{"XMLNAMESPACES", ""},
                 {"XMLPARSE", ""},{"XMLPI", ""},{"XMLQUERY", ""},{"XMLSCHEMA", ""},{"XMLSERIALIZE", ""},{"XOR", ""},{"YEAR", ""}
-
         }).collect(Collectors.collectingAndThen(Collectors.toMap(data -> data[0], data -> data[1]),
                 Collections::<String, String>unmodifiableMap));
         return db2Keywords.get(s.toUpperCase().replace("\"", "")) != null;
