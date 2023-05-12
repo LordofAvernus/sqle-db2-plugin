@@ -11,16 +11,15 @@ import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.grpc.*;
 import com.actiontech.db2plugin.interceptor.EnterpriseCheckGrpcInterceptor;
 import com.actiontech.db2plugin.rulehandler.AbstractRuleHandler;
+import com.actiontech.db2plugin.util.Db2ParserPool;
 import com.actiontech.db2plugin.util.Db2Util;
 import com.actiontech.db2plugin.util.OsTypeUtil;
 import com.actiontech.db2plugin.util.SqlParserUtil;
 import com.alibaba.druid.DbType;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
-import com.alibaba.druid.sql.ast.statement.SQLBlockStatement;
 import com.alibaba.druid.sql.dialect.db2.visitor.DB2OutputVisitor;
 import com.alibaba.druid.sql.parser.ParserException;
-import com.alibaba.druid.sql.parser.SQLExprParser;
 import com.alibaba.druid.sql.visitor.ParameterizedOutputVisitorUtils;
 import com.google.protobuf.ByteString;
 import io.grpc.Server;
@@ -78,6 +77,10 @@ public class Db2PluginGrpcServer {
      * 规则map
      */
     public static Map<String, AbstractRuleHandler> ruleNameHandler = null;
+    /**
+     * db2 parser pool,从池中获取antlr的parser
+     */
+    public static Db2ParserPool pool = Db2ParserPool.getInstance(20);
 
     public static void main(String[] args) {
         try {
@@ -380,19 +383,20 @@ public class Db2PluginGrpcServer {
                     stmt.accept(visitor);
                     Node.Builder node = Node.newBuilder();
                     node.setText(out.toString());
-                    node.setType(SqlParserUtil.classifySQL(sql));
+                    node.setType(SqlParserUtil.classifySql(sql));
                     // SQL finger print
                     node.setFingerprint(ParameterizedOutputVisitorUtils.parameterize(node.getText(), DbType.db2));
                     nodes.add(node.build());
                 }
                 resp.addAllNodes(nodes);
+                throw new RuntimeException();
             } catch (ParserException ex) {
                 try {
-                    List<String> sqlList = SqlParserUtil.splitStatementToPieces(sql);
+                    List<String> sqlList = SqlParserUtil.antlr4SplitStatementToPieces(sql);
                     for (String sqlStr : sqlList) {
                         Node.Builder node = Node.newBuilder();
                         node.setText(sqlStr);
-                        node.setType(SqlParserUtil.classifySQL(sql));
+                        node.setType(SqlParserUtil.classifySql(sql));
                         // 自己实现参数值替换为?
                         node.setFingerprint(SqlParserUtil.parameterizeDb2Sql(node.getText()));
                         nodes.add(node.build());
@@ -580,6 +584,7 @@ public class Db2PluginGrpcServer {
             }
             log.info(String.format("Audit规则：[%s][%s]结束;", rule.getName(), rule.getDesc()));
         }
+
         @Override
         public void ping(PingRequest request, StreamObserver<Empty> responseObserver) {
             String sessionId = request.getSession().getId();
@@ -774,7 +779,6 @@ public class Db2PluginGrpcServer {
                 closeStatement(statement);
             }
         }
-
 
         /**
          * jdbc处理sql
