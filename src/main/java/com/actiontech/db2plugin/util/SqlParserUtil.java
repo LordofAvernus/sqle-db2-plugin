@@ -43,28 +43,44 @@ import java.util.concurrent.TimeUnit;
 public class SqlParserUtil {
 
     /***
-     * antlr4解析sql为字符串列表
+     * 解析sql为字符串列表
      * @param sql 待解析的sql
      * @return 字符串列表
      */
-    public static List<String> antlr4SplitStatementToPieces(String sql) throws Throwable {
+    public static List<String> splitStatementToPieces(String sql) {
         if (StringUtils.isEmpty(sql)) {
             return Collections.emptyList();
         }
-        DB2Parser parser = null;
-        try {
-            parser = Db2PluginGrpcServer.pool.borrowParser(sql,5, TimeUnit.SECONDS);
-            ParseTree tree = parser.sqlStatement();
-            Antlr4SqlSplittingVisitor visitor = new Antlr4SqlSplittingVisitor();
-            visitor.visit(tree);
-            return visitor.pieces;
-        } catch (Throwable e) {
-            throw e;
-        } finally {
-            if (parser != null) {
-                Db2PluginGrpcServer.pool.releaseParser(parser);
+        List<String> pieces = new ArrayList<>();
+        StringBuilder stringBuilder = new StringBuilder();
+        SQLParser sqlParser = new SQLParser(sql, RuleConstant.DB_TYPE);
+        Lexer lexer = sqlParser.getLexer();
+        Token token = lexer.token();
+        int start = 0;
+        while (token != Token.EOF) {
+            if (token == Token.SEMI) {
+                int pos = lexer.pos();
+                stringBuilder.append(sql.substring(start, pos));
+                if (stringBuilder.charAt(stringBuilder.length() - 1) == ';') {
+                    stringBuilder.deleteCharAt(stringBuilder.length() - 1);
+                }
+                start = pos;
+                pieces.add(stringBuilder.toString());
+                stringBuilder.delete(0, stringBuilder.length());
+            }
+            lexer.nextToken();
+            token = lexer.token();
+        }
+        if (start < sql.length()) {
+            String lastSql = sql.substring(start, sql.length());
+            if (lastSql.charAt(lastSql.length() - 1) == ';') {
+                lastSql = lastSql.substring(0, lastSql.length() - 1);
+            }
+            if (StringUtils.isNotEmpty(lastSql)) {
+                pieces.add(lastSql);
             }
         }
+        return pieces;
     }
 
     /**
@@ -506,32 +522,22 @@ public class SqlParserUtil {
     @Data
     @EqualsAndHashCode(callSuper = false)
     private static class Antlr4SqlSplittingVisitor extends DB2ParserBaseVisitor<String> {
-        boolean ignore = false;
-        List<String> pieces = new ArrayList<>();
 
+        private List<String> sqlStatements = new ArrayList<>();
+        private StringBuilder currentStatement = new StringBuilder();
+        public List<String> getSqlStatements() {
+            return sqlStatements;
+        }
         @Override
-        public String visitSqlStatement(DB2Parser.SqlStatementContext ctx) {
-            if (!ignore) {
-                int start = ctx.start.getStartIndex();
-                int stop = ctx.stop.getStopIndex();
-                String text = ctx.start.getInputStream().getText(new Interval(start, stop));
-                pieces.add(text);
+        public String visitTerminal(TerminalNode node) {
+            String text = node.getText();
+            if (text.equals(";")) {
+                sqlStatements.add(currentStatement.toString().trim());
+                currentStatement.setLength(0);
             } else {
-                ignore = false;
+                currentStatement.append(text).append(" ");
             }
-            return super.visitSqlStatement(ctx);
-        }
-
-        @Override
-        public String visitBeginDeclareSectionStatement(DB2Parser.BeginDeclareSectionStatementContext ctx) {
-            ignore = true;
-            return super.visitBeginDeclareSectionStatement(ctx);
-        }
-
-        @Override
-        public String visitEndDeclareSectionStatement(DB2Parser.EndDeclareSectionStatementContext ctx) {
-            ignore = false;
-            return super.visitEndDeclareSectionStatement(ctx);
+            return null;
         }
     }
 }

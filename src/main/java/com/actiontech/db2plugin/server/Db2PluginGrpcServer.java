@@ -391,7 +391,7 @@ public class Db2PluginGrpcServer {
                 resp.addAllNodes(nodes);
             } catch (ParserException ex) {
                 try {
-                    List<String> sqlList = SqlParserUtil.antlr4SplitStatementToPieces(sql);
+                    List<String> sqlList = SqlParserUtil.splitStatementToPieces(sql);
                     for (String sqlStr : sqlList) {
                         Node.Builder node = Node.newBuilder();
                         node.setText(sqlStr);
