@@ -355,7 +355,7 @@ public class SqlParserUtil {
             } else if (node.getSymbol().getType() == -1) {
                 parameterizeSql.append(RuleConstant.SEMICOLON);
             } else {
-                parameterizeSql.append(originalText).append(" ");
+                parameterizeSql.append(originalText).append(RuleConstant.BLANK_SPACE);
             }
             return originalText;
         }

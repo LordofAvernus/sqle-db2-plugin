@@ -300,7 +300,7 @@ public class TwoDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.ERROR)
                 .build());
         //Vo.parseSql = "CREATE TRIGGER table6_trigger no cascade before insert on table6 referencing new as obj for each row set obj.id=nextval for sales1_seq;";
-        Vo.parseSql = "CREATE TRIGGER table6_trigger AFTER INSERT ON table6 FOR EACH ROW UPDATE name SET name = name+1;";
+        Vo.parseSql = "CREATE TRIGGER table6_1_trigger AFTER INSERT ON table6 FOR EACH ROW MODE DB2SQL UPDATE table6 SET NAME = NAME+1;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = "drop TRIGGER table6_trigger;";
