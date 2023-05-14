@@ -2075,7 +2075,7 @@ triggerDefinition
 	triggerActivationTime triggerEvent ON tableName
 	(REFERENCING
 		((OLD | NEW | OLD_TABLE | NEW_TABLE | (OLD TABLE) | (NEW TABLE)) AS? correlationName)+)?
-	triggerGranularity MODE_ DB2SQL triggerDefinitionOption? triggeredAction
+	triggerGranularity (MODE_ DB2SQL)? triggerDefinitionOption? triggeredAction
 	)
 	;
 
