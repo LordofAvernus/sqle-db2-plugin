@@ -3197,6 +3197,12 @@ public interface DB2ParserVisitor<T> extends ParseTreeVisitor<T> {
 	 */
 	T visitAlterHashOrganization(DB2Parser.AlterHashOrganizationContext ctx);
 	/**
+	 * Visit a parse tree produced by {@link DB2Parser#alterRowOrganization}.
+	 * @param ctx the parse tree
+	 * @return the visitor result
+	 */
+	T visitAlterRowOrganization(DB2Parser.AlterRowOrganizationContext ctx);
+	/**
 	 * Visit a parse tree produced by {@link DB2Parser#partitioningClauseElement}.
 	 * @param ctx the parse tree
 	 * @return the visitor result
