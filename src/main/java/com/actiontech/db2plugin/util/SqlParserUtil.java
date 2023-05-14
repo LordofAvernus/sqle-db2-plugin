@@ -51,17 +51,26 @@ public class SqlParserUtil {
         if (StringUtils.isEmpty(sql)) {
             return Collections.emptyList();
         }
+        final String BEGIN_TOKEN = "BEGIN";
+        final String END_TOKEN = "END";
         List<String> pieces = new ArrayList<>();
-        StringBuilder stringBuilder = new StringBuilder();
+        StringBuilder stringBuilder = new StringBuilder(sql.length());
         SQLParser sqlParser = new SQLParser(sql, RuleConstant.DB_TYPE);
         Lexer lexer = sqlParser.getLexer();
         Token token = lexer.token();
         int start = 0;
+        boolean inBlock = false;
         while (token != Token.EOF) {
-            if (token == Token.SEMI) {
+            if ((token == Token.IDENTIFIER || token == Token.BEGIN) && lexer.stringVal().equalsIgnoreCase(BEGIN_TOKEN)) {
+                inBlock = true;
+            }
+            if ((token == Token.IDENTIFIER || token == Token.END) && lexer.stringVal().equalsIgnoreCase(END_TOKEN)) {
+                inBlock = false;
+            }
+            if (token == Token.SEMI && !inBlock) {
                 int pos = lexer.pos();
                 stringBuilder.append(sql.substring(start, pos));
-                if (stringBuilder.charAt(stringBuilder.length() - 1) == ';') {
+                if (stringBuilder.charAt(stringBuilder.length() - 1) == RuleConstant.SINGLE_SEMICOLON) {
                     stringBuilder.deleteCharAt(stringBuilder.length() - 1);
                 }
                 start = pos;
@@ -71,9 +80,10 @@ public class SqlParserUtil {
             lexer.nextToken();
             token = lexer.token();
         }
+        // 处理剩余的sql
         if (start < sql.length()) {
-            String lastSql = sql.substring(start, sql.length());
-            if (lastSql.charAt(lastSql.length() - 1) == ';') {
+            String lastSql = sql.substring(start);
+            if (lastSql.charAt(lastSql.length() - 1) == RuleConstant.SINGLE_SEMICOLON) {
                 lastSql = lastSql.substring(0, lastSql.length() - 1);
             }
             if (StringUtils.isNotEmpty(lastSql)) {
