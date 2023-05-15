@@ -6410,3 +6410,7 @@ CEP_SQLIDENTIFIER
 	: [a-zA-Z0-9@#$\-_]+
 	->type(SQLIDENTIFIER)
 	;
+// 2023-05-13添加：支持ROW
+COLUMN_LIST
+    : ID (',' ID)*
+    ;

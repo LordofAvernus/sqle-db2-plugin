@@ -5318,6 +5318,16 @@ public interface DB2ParserListener extends ParseTreeListener {
 	 */
 	void exitAlterHashOrganization(DB2Parser.AlterHashOrganizationContext ctx);
 	/**
+	 * Enter a parse tree produced by {@link DB2Parser#alterRowOrganization}.
+	 * @param ctx the parse tree
+	 */
+	void enterAlterRowOrganization(DB2Parser.AlterRowOrganizationContext ctx);
+	/**
+	 * Exit a parse tree produced by {@link DB2Parser#alterRowOrganization}.
+	 * @param ctx the parse tree
+	 */
+	void exitAlterRowOrganization(DB2Parser.AlterRowOrganizationContext ctx);
+	/**
 	 * Enter a parse tree produced by {@link DB2Parser#partitioningClauseElement}.
 	 * @param ctx the parse tree
 	 */
