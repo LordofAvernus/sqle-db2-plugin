@@ -485,6 +485,12 @@ public class Db2PluginGrpcServer {
                         auditResults.addResults(AuditResult.newBuilder().setLevel(RuleConstant.WARN)
                                 .setMessage(RuleConstant.NOT_SUPPORT_SQL).build());
                     }
+
+                    // 为空时，添加了一条成功信息
+                    if (CollectionUtils.isEmpty(auditResults.getResultsList())) {
+                        auditResults.addResults(AuditResult.newBuilder().setLevel(RuleConstant.NORMAL)
+                                .setMessage("").build());
+                    }
                     auditResponse.addAuditResults(auditResults);
                 }
             } catch (Throwable e) {
@@ -578,8 +584,9 @@ public class Db2PluginGrpcServer {
                     auditResult = builder.setLevel(response.getLevel())
                             .setMessage(response.getMessage()).setRuleName(rule.getName()).build();
                     auditResults.addResults(auditResult);
-                    isWriteResponse = Boolean.TRUE;
                 }
+                // 执行完audit的handle方法，isWriteResponse设置为true
+                isWriteResponse = Boolean.TRUE;
             } catch (Throwable e) {
                 String errMsg = String.format("Audit规则异常：[%s][%s]解析错误;%s",
                         rule.getName(),
