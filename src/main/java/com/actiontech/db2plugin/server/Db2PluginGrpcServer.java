@@ -476,20 +476,7 @@ public class Db2PluginGrpcServer {
                         }
 
                         // 处理规则
-                        isWriteResponseSet.add(handleRule(sqls, auditResults, builder, levelList, sql, rule));
-                    }
-
-                    // 如果规则匹配都失败，那么将sql不支持信息写到auditResponse中
-                    if (!isWriteResponseSet.contains(Boolean.TRUE)) {
-                        auditResults = AuditResults.newBuilder();
-                        auditResults.addResults(AuditResult.newBuilder().setLevel(RuleConstant.WARN)
-                                .setMessage(RuleConstant.NOT_SUPPORT_SQL).build());
-                    }
-
-                    // 为空时，添加了一条成功信息
-                    if (CollectionUtils.isEmpty(auditResults.getResultsList())) {
-                        auditResults.addResults(AuditResult.newBuilder().setLevel(RuleConstant.NORMAL)
-                                .setMessage("").build());
+                        handleRule(sqls, auditResults, builder, levelList, sql, rule);
                     }
                     auditResponse.addAuditResults(auditResults);
                 }
@@ -572,10 +559,9 @@ public class Db2PluginGrpcServer {
          * @param rule 规则
          * @return true:已经写到响应中;false:未写到响应中
          */
-        private static Boolean handleRule(List<String> sqls, AuditResults.Builder auditResults,
+        private static void handleRule(List<String> sqls, AuditResults.Builder auditResults,
                                        AuditResult.Builder builder, List<String> levelList, String sql,
                                        AbstractRuleHandler rule) {
-            Boolean isWriteResponse = Boolean.FALSE;
             // 遍历匹配所有规则
             AuditResult auditResult;
             try {
@@ -585,8 +571,6 @@ public class Db2PluginGrpcServer {
                             .setMessage(response.getMessage()).setRuleName(rule.getName()).build();
                     auditResults.addResults(auditResult);
                 }
-                // 执行完audit的handle方法，isWriteResponse设置为true
-                isWriteResponse = Boolean.TRUE;
             } catch (Throwable e) {
                 String errMsg = String.format("Audit规则异常：[%s][%s]解析错误;%s",
                         rule.getName(),
@@ -595,7 +579,6 @@ public class Db2PluginGrpcServer {
                 log.error(errMsg);
             }
             log.info(String.format("Audit规则：[%s][%s]结束;", rule.getName(), rule.getDesc()));
-            return isWriteResponse;
         }
 
         @Override
