@@ -1,20 +1,20 @@
 package com.actiontech.db2plugin.rulehandler;
 
+import com.actiontech.db2plugin.antlr4.DB2Parser;
+import com.actiontech.db2plugin.antlr4.DB2ParserBaseVisitor;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
+import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
-import com.alibaba.druid.sql.SQLUtils;
-import com.alibaba.druid.sql.ast.SQLStatement;
-import com.alibaba.druid.sql.ast.statement.SQLColumnDefinition;
-import com.alibaba.druid.sql.ast.statement.SQLTableElement;
-import com.alibaba.druid.sql.dialect.db2.ast.stmt.DB2CreateTableStatement;
+import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.collections4.CollectionUtils;
+import org.antlr.v4.runtime.tree.ParseTree;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 审核规则7
@@ -26,6 +26,10 @@ import java.util.List;
 @Slf4j
 @EqualsAndHashCode(callSuper = false)
 public class Rule7 extends AbstractRuleHandler {
+    /**
+     * 支持的解析器类型列表
+     */
+    public List<ParserTypeEnum> parserTypeEnumList = Arrays.asList(ParserTypeEnum.ANTLR);
     /**
      * 支持的SQL类型列表
      */
@@ -44,30 +48,40 @@ public class Rule7 extends AbstractRuleHandler {
     public Response handle(String sql, List<String> sqlList) throws Throwable {
         Response response = new Response();
         response.setMessage(desc);
-        List<SQLStatement> list = SQLUtils.parseStatements(sql, RuleConstant.DB_TYPE);
-        for (SQLStatement sqlStatement : list) {
-            if (sqlStatement instanceof DB2CreateTableStatement) {
-                DB2CreateTableStatement sqlCreateTableStatement = (DB2CreateTableStatement) sqlStatement;
-                List<SQLTableElement> tableElementList = sqlCreateTableStatement.getTableElementList();
-                if (CollectionUtils.isEmpty(tableElementList)) {
-                    continue;
-                }
-                boolean hasPrimaryKey = false;
-                for (SQLTableElement sqlTableElement : tableElementList) {
-                    if (sqlTableElement instanceof SQLColumnDefinition) {
-                        SQLColumnDefinition columnDefinition = (SQLColumnDefinition) sqlTableElement;
-                        if (columnDefinition.isPrimaryKey()) {
-                            hasPrimaryKey = true;
-                            break;
-                        }
-                    }
-                }
-                if (!hasPrimaryKey) {
-                    response.setLevel(RuleConstant.ERROR);
-                    return response;
-                }
+        DB2Parser parser = null;
+        try {
+            parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
+            // 解析SQL为语法树
+            ParseTree tree = parser.sqlStatement();
+            PrimaryKeySqlVisitor visitor = new PrimaryKeySqlVisitor();
+            visitor.visit(tree);
+            if (!visitor.hasPrimaryKey) {
+                return new Response(level, desc);
+            }
+        } catch (Throwable e) {
+            throw e;
+        } finally {
+            if (parser != null) {
+                Db2PluginGrpcServer.pool.releaseParser(parser);
             }
         }
         return response;
+    }
+
+    @Data
+    @EqualsAndHashCode(callSuper = false)
+    static class PrimaryKeySqlVisitor extends DB2ParserBaseVisitor<String> {
+        // 判断是否含有主键
+        Boolean hasPrimaryKey = false;
+        @Override
+        public String visitCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
+            for (DB2Parser.CreateTableColumnDefinitionContext columnDefinitionContext : ctx.createTableColumnDefinition()) {
+                if (columnDefinitionContext.PRIMARY() != null) {
+                    hasPrimaryKey = true;
+                    break;
+                }
+            }
+            return super.visitCreateTableStatement(ctx);
+        }
     }
 }
