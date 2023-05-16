@@ -2156,7 +2156,7 @@ customVolatileClause
 createTableColumnDefinition
 	: (
 	columnName dataType?
-	(PRIMARY KEY NOT NULL | NOT NULL)?
+	(PRIMARY KEY NOT NULL | NOT NULL PRIMARY KEY| NOT NULL)?
 	generatedClause?
 	createTableColumnConstraint?
 	defaultClause?
