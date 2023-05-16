@@ -55,6 +55,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.stream.Collectors;
 
 import static io.grpc.health.v1.HealthCheckResponse.ServingStatus.SERVING;
@@ -264,64 +265,76 @@ public class Db2PluginGrpcServer {
 
         @Override
         public void init(InitRequest request, StreamObserver<InitResponse> responseObserver) {
-            InitResponse.Builder resp = InitResponse.newBuilder();
-            com.actiontech.db2plugin.grpc.DSN dsn = request.getDsn();
-
-            if (!Db2Util.isEmpty(dsn)) {
-                PreparedStatement preparedStatement = null;
-                try {
-                    DriverImpl.dsn.host = dsn.getHost();
-                    DriverImpl.dsn.port = dsn.getPort();
-                    DriverImpl.dsn.user = dsn.getUser();
-                    DriverImpl.dsn.password = dsn.getPassword();
-                    DriverImpl.dsn.databaseName = dsn.getDatabase().trim();
-                    conn = Db2Util.newConn(dsn);
-                    // 切换数据库
-                    if (StringUtils.isNotBlank(dsn.getDatabase().trim())) {
-                        preparedStatement = conn.prepareStatement("SET CURRENT SCHEMA = " + dsn.getDatabase().trim());
-                        preparedStatement.executeUpdate();
+            ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
+            try {
+                if (!lock.writeLock().tryLock(5, TimeUnit.SECONDS)) {
+                    responseObserver.onError(Status.INTERNAL.withDescription("获取init锁失败，请重试！").asException());
+                    return;
+                }
+            } catch (java.lang.InterruptedException e) {
+                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
+                return;
+            }
+            try {
+                InitResponse.Builder resp = InitResponse.newBuilder();
+                DSN dsn = request.getDsn();
+                if (!Db2Util.isEmpty(dsn)) {
+                    PreparedStatement preparedStatement = null;
+                    try {
+                        DriverImpl.dsn.host = dsn.getHost();
+                        DriverImpl.dsn.port = dsn.getPort();
+                        DriverImpl.dsn.user = dsn.getUser();
+                        DriverImpl.dsn.password = dsn.getPassword();
+                        DriverImpl.dsn.databaseName = dsn.getDatabase().trim();
+                        conn = Db2Util.newConn(dsn);
+                        // 切换数据库
+                        if (StringUtils.isNotBlank(dsn.getDatabase().trim())) {
+                            preparedStatement = conn.prepareStatement("SET CURRENT SCHEMA = " + dsn.getDatabase().trim());
+                            preparedStatement.executeUpdate();
+                        }
+                    } catch (Throwable e) {
+                        responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
+                    } finally {
+                        if (preparedStatement != null) {
+                            try {
+                                preparedStatement.close();
+                            } catch (SQLException ex) {
+                                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(ex)).asException());
+                            }
+                        }
                     }
+                }
+                DriverImpl.rules.clear();
+                try {
+                    // 添加请求中的规则到规则集合DriverImpl.rules中
+                    addRequestRules(request);
+                    // 使用uuid作为sessionId
+                    String sessionId = UUID.randomUUID().toString().replaceAll(RuleConstant.STRIKE_THROUGH, RuleConstant.BLANK);
+                    resp.setSession(Session.newBuilder().setId(sessionId).build());
+                    RuleCache ruleCache = new RuleCache();
+                    ruleCache.setDsn(dsn);
+                    ruleCache.setConn(conn);
+                    ruleCache.setRules(rules);
+                    ruleCache.setExplainMap(new ConcurrentHashMap<>(20));
+                    if (sessionMap.containsKey(sessionId)) {
+                        throw new RuntimeException("sessionId already exists");
+                    }
+                    sessionMap.put(sessionId, ruleCache);
                 } catch (Throwable e) {
-                    responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
-                } finally {
-                    if (preparedStatement != null) {
+                    if (conn != null) {
                         try {
-                            preparedStatement.close();
+                            conn.close();
                         } catch (SQLException ex) {
                             responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(ex)).asException());
                         }
                     }
+                    responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
                 }
+                responseObserver.onNext(resp.build());
+                responseObserver.onCompleted();
+            } finally {
+                lock.writeLock().unlock();
             }
-            DriverImpl.rules.clear();
-            try {
-                // 添加请求中的规则到规则集合DriverImpl.rules中
-                addRequestRules(request);
-                // 使用uuid作为sessionId
-                String sessionId = UUID.randomUUID().toString().replaceAll(RuleConstant.STRIKE_THROUGH, RuleConstant.BLANK);
-                resp.setSession(Session.newBuilder().setId(sessionId).build());
-                RuleCache ruleCache = new RuleCache();
-                ruleCache.setDsn(dsn);
-                ruleCache.setConn(conn);
-                ruleCache.setRules(rules);
-                ruleCache.setExplainMap(new ConcurrentHashMap<>(20));
-                if (sessionMap.containsKey(sessionId)) {
-                    throw new RuntimeException("sessionId already exists");
-                }
-                sessionMap.put(sessionId, ruleCache);
-            } catch (Throwable e) {
-                if (conn != null) {
-                    try {
-                        conn.close();
-                    } catch (SQLException ex) {
-                        log.error("conn close异常:{}", ExceptionUtils.getFullStackTrace(ex));
-                        responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(ex)).asException());
-                    }
-                }
-                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
-            }
-            responseObserver.onNext(resp.build());
-            responseObserver.onCompleted();
         }
 
         private static void addRequestRules(InitRequest request) throws ClassNotFoundException, InstantiationException, IllegalAccessException {
