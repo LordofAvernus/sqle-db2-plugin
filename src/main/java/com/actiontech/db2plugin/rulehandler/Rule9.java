@@ -53,12 +53,26 @@ public class Rule9 extends AbstractRuleHandler {
         CommonTokenStream tokens = new CommonTokenStream(lexer);
         DB2Parser parser = new DB2Parser(tokens);
         ParseTree tree = parser.query();
-        for (int i = 0; i < tree.getChildCount(); i++) {
-            ParseTree child = tree.getChild(i);
-            if (child instanceof DB2Parser.SubSelectContext) {
-                return new Response(level,desc);
-            }
+        if (hasSubQuery(tree)) {
+            return new Response(level, desc);
         }
         return response;
+    }
+
+     private boolean hasSubQuery(ParseTree tree) {
+        boolean result = false;
+        for (int i = 0; i < tree.getChildCount(); i++) {
+            ParseTree child = tree.getChild(i);
+            if (child instanceof DB2Parser.SelectStatementContext) {
+                result = true;
+                break;
+            } else if (child.getChildCount() > 0) {
+                result = hasSubQuery(child);
+                if (result) {
+                    break;
+                }
+            }
+        }
+        return result;
     }
 }
