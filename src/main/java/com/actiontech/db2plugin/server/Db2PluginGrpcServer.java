@@ -55,6 +55,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.stream.Collectors;
 
 import static io.grpc.health.v1.HealthCheckResponse.ServingStatus.SERVING;
@@ -171,7 +172,6 @@ public class Db2PluginGrpcServer {
      */
     public static class DriverImpl extends DriverGrpc.DriverImplBase {
         public static Dsn dsn = new Dsn();
-        public static List<AbstractRuleHandler> rules = new ArrayList<>();
         private static Connection conn = null;
 
         /***
@@ -233,7 +233,7 @@ public class Db2PluginGrpcServer {
                 // 数据库的特殊参数，例如Db2需要database name，则可使用该参数定义
                 resp.addDatabaseAdditionalParams(additionalParam.build());
                 // 规则列表
-                ArrayList<Rule> rules = new ArrayList<>();
+                List<Rule> ruleList = Collections.synchronizedList(new ArrayList<>());
                 for (AbstractRuleHandler rule : AbstractRuleHandler.rules) {
                     Rule.Builder ruleBuilder = Rule.newBuilder();
                     ruleBuilder.setName(rule.getName());
@@ -252,9 +252,9 @@ public class Db2PluginGrpcServer {
                             ruleBuilder.addParams(builder.build());
                         }
                     }
-                    rules.add(ruleBuilder.build());
+                    ruleList.add(ruleBuilder.build());
                 }
-                resp.addAllRules(rules);
+                resp.addAllRules(ruleList);
             } catch (Exception e) {
                 responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
             }
@@ -265,8 +265,7 @@ public class Db2PluginGrpcServer {
         @Override
         public void init(InitRequest request, StreamObserver<InitResponse> responseObserver) {
             InitResponse.Builder resp = InitResponse.newBuilder();
-            com.actiontech.db2plugin.grpc.DSN dsn = request.getDsn();
-
+            DSN dsn = request.getDsn();
             if (!Db2Util.isEmpty(dsn)) {
                 PreparedStatement preparedStatement = null;
                 try {
@@ -293,17 +292,15 @@ public class Db2PluginGrpcServer {
                     }
                 }
             }
-            DriverImpl.rules.clear();
             try {
-                // 添加请求中的规则到规则集合DriverImpl.rules中
-                addRequestRules(request);
                 // 使用uuid作为sessionId
                 String sessionId = UUID.randomUUID().toString().replaceAll(RuleConstant.STRIKE_THROUGH, RuleConstant.BLANK);
                 resp.setSession(Session.newBuilder().setId(sessionId).build());
                 RuleCache ruleCache = new RuleCache();
                 ruleCache.setDsn(dsn);
                 ruleCache.setConn(conn);
-                ruleCache.setRules(rules);
+                // 设置前端传过来的规则列表
+                ruleCache.setRules(addRequestRules(request));
                 ruleCache.setExplainMap(new ConcurrentHashMap<>(20));
                 if (sessionMap.containsKey(sessionId)) {
                     throw new RuntimeException("sessionId already exists");
@@ -314,7 +311,6 @@ public class Db2PluginGrpcServer {
                     try {
                         conn.close();
                     } catch (SQLException ex) {
-                        log.error("conn close异常:{}", ExceptionUtils.getFullStackTrace(ex));
                         responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(ex)).asException());
                     }
                 }
@@ -324,7 +320,8 @@ public class Db2PluginGrpcServer {
             responseObserver.onCompleted();
         }
 
-        private static void addRequestRules(InitRequest request) throws ClassNotFoundException, InstantiationException, IllegalAccessException {
+        private static List<AbstractRuleHandler> addRequestRules(InitRequest request) throws Throwable {
+            List<AbstractRuleHandler> ruleList = new ArrayList<>();
             for (Rule rule : request.getRulesList()) {
                 int ruleNo = Integer.parseInt(rule.getName().split(RuleConstant.UNDERLINE)[RuleConstant.CONST_1]);
                 Class<?> aClass = Class.forName(String.format("%s%d", RuleConstant.PRE_RULE, ruleNo));
@@ -350,8 +347,9 @@ public class Db2PluginGrpcServer {
                         pluginRule.params.add(beanParam);
                     }
                 }
-                rules.add(pluginRule);
+                ruleList.add(pluginRule);
             }
+            return ruleList;
         }
 
         @Override
