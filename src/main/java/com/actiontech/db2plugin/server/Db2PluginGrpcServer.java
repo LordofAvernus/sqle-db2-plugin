@@ -172,7 +172,6 @@ public class Db2PluginGrpcServer {
      */
     public static class DriverImpl extends DriverGrpc.DriverImplBase {
         public static Dsn dsn = new Dsn();
-        public static List<AbstractRuleHandler> rules = new ArrayList<>();
         private static Connection conn = null;
 
         /***
@@ -234,7 +233,7 @@ public class Db2PluginGrpcServer {
                 // 数据库的特殊参数，例如Db2需要database name，则可使用该参数定义
                 resp.addDatabaseAdditionalParams(additionalParam.build());
                 // 规则列表
-                ArrayList<Rule> rules = new ArrayList<>();
+                List<Rule> ruleList = Collections.synchronizedList(new ArrayList<>());
                 for (AbstractRuleHandler rule : AbstractRuleHandler.rules) {
                     Rule.Builder ruleBuilder = Rule.newBuilder();
                     ruleBuilder.setName(rule.getName());
@@ -253,9 +252,9 @@ public class Db2PluginGrpcServer {
                             ruleBuilder.addParams(builder.build());
                         }
                     }
-                    rules.add(ruleBuilder.build());
+                    ruleList.add(ruleBuilder.build());
                 }
-                resp.addAllRules(rules);
+                resp.addAllRules(ruleList);
             } catch (Exception e) {
                 responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
             }
@@ -265,79 +264,64 @@ public class Db2PluginGrpcServer {
 
         @Override
         public void init(InitRequest request, StreamObserver<InitResponse> responseObserver) {
-            ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
-            try {
-                if (!lock.writeLock().tryLock(5, TimeUnit.SECONDS)) {
-                    responseObserver.onError(Status.INTERNAL.withDescription("获取init锁失败，请重试！").asException());
-                    return;
-                }
-            } catch (java.lang.InterruptedException e) {
-                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
-                return;
-            }
-            try {
-                InitResponse.Builder resp = InitResponse.newBuilder();
-                DSN dsn = request.getDsn();
-                if (!Db2Util.isEmpty(dsn)) {
-                    PreparedStatement preparedStatement = null;
-                    try {
-                        DriverImpl.dsn.host = dsn.getHost();
-                        DriverImpl.dsn.port = dsn.getPort();
-                        DriverImpl.dsn.user = dsn.getUser();
-                        DriverImpl.dsn.password = dsn.getPassword();
-                        DriverImpl.dsn.databaseName = dsn.getDatabase().trim();
-                        conn = Db2Util.newConn(dsn);
-                        // 切换数据库
-                        if (StringUtils.isNotBlank(dsn.getDatabase().trim())) {
-                            preparedStatement = conn.prepareStatement("SET CURRENT SCHEMA = " + dsn.getDatabase().trim());
-                            preparedStatement.executeUpdate();
-                        }
-                    } catch (Throwable e) {
-                        responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
-                    } finally {
-                        if (preparedStatement != null) {
-                            try {
-                                preparedStatement.close();
-                            } catch (SQLException ex) {
-                                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(ex)).asException());
-                            }
-                        }
-                    }
-                }
-                DriverImpl.rules.clear();
+            InitResponse.Builder resp = InitResponse.newBuilder();
+            DSN dsn = request.getDsn();
+            if (!Db2Util.isEmpty(dsn)) {
+                PreparedStatement preparedStatement = null;
                 try {
-                    // 添加请求中的规则到规则集合DriverImpl.rules中
-                    addRequestRules(request);
-                    // 使用uuid作为sessionId
-                    String sessionId = UUID.randomUUID().toString().replaceAll(RuleConstant.STRIKE_THROUGH, RuleConstant.BLANK);
-                    resp.setSession(Session.newBuilder().setId(sessionId).build());
-                    RuleCache ruleCache = new RuleCache();
-                    ruleCache.setDsn(dsn);
-                    ruleCache.setConn(conn);
-                    ruleCache.setRules(rules);
-                    ruleCache.setExplainMap(new ConcurrentHashMap<>(20));
-                    if (sessionMap.containsKey(sessionId)) {
-                        throw new RuntimeException("sessionId already exists");
+                    DriverImpl.dsn.host = dsn.getHost();
+                    DriverImpl.dsn.port = dsn.getPort();
+                    DriverImpl.dsn.user = dsn.getUser();
+                    DriverImpl.dsn.password = dsn.getPassword();
+                    DriverImpl.dsn.databaseName = dsn.getDatabase().trim();
+                    conn = Db2Util.newConn(dsn);
+                    // 切换数据库
+                    if (StringUtils.isNotBlank(dsn.getDatabase().trim())) {
+                        preparedStatement = conn.prepareStatement("SET CURRENT SCHEMA = " + dsn.getDatabase().trim());
+                        preparedStatement.executeUpdate();
                     }
-                    sessionMap.put(sessionId, ruleCache);
                 } catch (Throwable e) {
-                    if (conn != null) {
+                    responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
+                } finally {
+                    if (preparedStatement != null) {
                         try {
-                            conn.close();
+                            preparedStatement.close();
                         } catch (SQLException ex) {
                             responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(ex)).asException());
                         }
                     }
-                    responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
                 }
-                responseObserver.onNext(resp.build());
-                responseObserver.onCompleted();
-            } finally {
-                lock.writeLock().unlock();
             }
+            try {
+                // 使用uuid作为sessionId
+                String sessionId = UUID.randomUUID().toString().replaceAll(RuleConstant.STRIKE_THROUGH, RuleConstant.BLANK);
+                resp.setSession(Session.newBuilder().setId(sessionId).build());
+                RuleCache ruleCache = new RuleCache();
+                ruleCache.setDsn(dsn);
+                ruleCache.setConn(conn);
+                // 设置前端传过来的规则列表
+                ruleCache.setRules(addRequestRules(request));
+                ruleCache.setExplainMap(new ConcurrentHashMap<>(20));
+                if (sessionMap.containsKey(sessionId)) {
+                    throw new RuntimeException("sessionId already exists");
+                }
+                sessionMap.put(sessionId, ruleCache);
+            } catch (Throwable e) {
+                if (conn != null) {
+                    try {
+                        conn.close();
+                    } catch (SQLException ex) {
+                        responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(ex)).asException());
+                    }
+                }
+                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
+            }
+            responseObserver.onNext(resp.build());
+            responseObserver.onCompleted();
         }
 
-        private static void addRequestRules(InitRequest request) throws ClassNotFoundException, InstantiationException, IllegalAccessException {
+        private static List<AbstractRuleHandler> addRequestRules(InitRequest request) throws Throwable {
+            List<AbstractRuleHandler> ruleList = new ArrayList<>();
             for (Rule rule : request.getRulesList()) {
                 int ruleNo = Integer.parseInt(rule.getName().split(RuleConstant.UNDERLINE)[RuleConstant.CONST_1]);
                 Class<?> aClass = Class.forName(String.format("%s%d", RuleConstant.PRE_RULE, ruleNo));
@@ -363,8 +347,9 @@ public class Db2PluginGrpcServer {
                         pluginRule.params.add(beanParam);
                     }
                 }
-                rules.add(pluginRule);
+                ruleList.add(pluginRule);
             }
+            return ruleList;
         }
 
         @Override
