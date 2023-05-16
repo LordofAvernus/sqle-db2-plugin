@@ -55,7 +55,6 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.locks.ReentrantReadWriteLock;
 import java.util.stream.Collectors;
 
 import static io.grpc.health.v1.HealthCheckResponse.ServingStatus.SERVING;
@@ -299,8 +298,10 @@ public class Db2PluginGrpcServer {
                 RuleCache ruleCache = new RuleCache();
                 ruleCache.setDsn(dsn);
                 ruleCache.setConn(conn);
-                // 设置前端传过来的规则列表
-                ruleCache.setRules(addRequestRules(request));
+                // 规则list增加安全控制
+                List<AbstractRuleHandler> ruleList = new CopyOnWriteArrayList<>();
+                ruleList.addAll(addRequestRules(request));
+                ruleCache.setRules(ruleList);
                 ruleCache.setExplainMap(new ConcurrentHashMap<>(20));
                 if (sessionMap.containsKey(sessionId)) {
                     throw new RuntimeException("sessionId already exists");
