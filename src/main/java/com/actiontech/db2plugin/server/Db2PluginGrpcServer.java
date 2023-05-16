@@ -53,6 +53,7 @@ import java.nio.charset.StandardCharsets;
 import java.sql.*;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
@@ -417,7 +418,7 @@ public class Db2PluginGrpcServer {
         public void audit(AuditRequest request, StreamObserver<AuditResponse> responseObserver) {
             String sessionId = request.getSession().getId();
             Connection connection = null;
-            List<AbstractRuleHandler> rules = null;
+            List<AbstractRuleHandler> rules = new CopyOnWriteArrayList<>();
             AuditResponse.Builder auditResponse = AuditResponse.newBuilder();
             try {
                 RuleCache ruleCache = sessionMap.get(sessionId);
@@ -425,7 +426,7 @@ public class Db2PluginGrpcServer {
                     connection = ruleCache.getConn();
                 }
                 if (ruleCache != null && CollectionUtils.isNotEmpty(ruleCache.getRules())) {
-                    rules = ruleCache.getRules();
+                    rules.addAll(ruleCache.getRules());
                 }
                 if (CollectionUtils.isEmpty(rules)) {
                     responseObserver.onError(Status.INTERNAL.withDescription("rules can not be empty").asException());
