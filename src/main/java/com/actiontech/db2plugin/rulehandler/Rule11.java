@@ -7,11 +7,14 @@ import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
+import com.alibaba.druid.sql.parser.Token;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
+import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang.StringUtils;
 
 import java.util.Arrays;
 import java.util.HashSet;
@@ -61,6 +64,10 @@ public class Rule11 extends AbstractRuleHandler {
             TableNameListener listener = new TableNameListener();
             walker.walk(listener, parser.sqlStatement());
             tableName = listener.tableName;
+            // 表名为空返回
+            if (StringUtils.isEmpty(tableName)) {
+                return response;
+            }
         } catch (Throwable e) {
             throw e;
         } finally {
@@ -69,6 +76,7 @@ public class Rule11 extends AbstractRuleHandler {
             }
         }
 
+        String finalTableName = tableName;
         // 获取所有注释语句中的表名
         for (String eachSql : sqlList) {
             try {
@@ -77,6 +85,11 @@ public class Rule11 extends AbstractRuleHandler {
                 GetTablesFromCommentListener listener = new GetTablesFromCommentListener();
                 walker.walk(listener, parser.sqlStatement());
                 tableNameSet = listener.tableNameSet;
+                // 找到表名注释就返回
+                if (CollectionUtils.isNotEmpty(tableNameSet)
+                        && tableNameSet.stream().anyMatch(q -> q.equalsIgnoreCase(finalTableName))) {
+                    return response;
+                }
             } catch (Throwable e) {
                 throw e;
             } finally {
@@ -87,7 +100,6 @@ public class Rule11 extends AbstractRuleHandler {
         }
 
         // 校验表名注释是否存在
-        String finalTableName = tableName;
         if (CollectionUtils.isEmpty(tableNameSet)
                 || tableNameSet.stream().noneMatch(q -> q.equalsIgnoreCase(finalTableName))) {
             return new Response(level, desc);
@@ -95,6 +107,9 @@ public class Rule11 extends AbstractRuleHandler {
         return response;
     }
 
+    /***
+     * 获取表名
+     */
     @Data
     private static class TableNameListener extends DB2ParserBaseListener {
         private String tableName;
@@ -105,14 +120,19 @@ public class Rule11 extends AbstractRuleHandler {
         }
     }
 
+    /***
+     * 获取表名注释集合
+     */
     @Data
     private static class GetTablesFromCommentListener extends DB2ParserBaseListener {
         private Set<String> tableNameSet = new HashSet<>();
 
         @Override
         public void enterCommentStatement(DB2Parser.CommentStatementContext ctx) {
-            String tableName = ctx.tableName().getText();
-            tableNameSet.add(tableName);
+            if (ctx.TABLE() != null) {
+                String tableName = ctx.tableName().getText();
+                tableNameSet.add(tableName);
+            }
         }
     }
 }
