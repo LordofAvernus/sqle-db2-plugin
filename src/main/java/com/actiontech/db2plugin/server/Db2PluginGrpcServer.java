@@ -374,7 +374,7 @@ public class Db2PluginGrpcServer {
         public void parse(ParseRequest request, StreamObserver<ParseResponse> responseObserver) {
             ParseResponse.Builder resp = ParseResponse.newBuilder();
             ArrayList<Node> nodes = new ArrayList<>();
-            String sql = request.getSql().getQuery();
+            String sql = request.getSql().getQuery().trim();
             try {
                 List<SQLStatement> stmtList = SQLUtils.parseStatements(sql, DbType.db2);
                 for (SQLStatement stmt : stmtList) {
@@ -447,6 +447,7 @@ public class Db2PluginGrpcServer {
                 // 要显示的规则等级列表
                 List<String> levelList = Arrays.asList(RuleConstant.NOTICE, RuleConstant.WARN, RuleConstant.ERROR);
                 for (String sql : sqls) {
+                    sql = sql.trim();
                     auditResults = AuditResults.newBuilder();
                     // 解析sql获取sql的解析类型及sql类型，不能解析的提示：不支持的SQL
                     SqlParserResult sqlParserResult = getSqlParserResult(auditResponse, auditResults, sql);
@@ -621,7 +622,7 @@ public class Db2PluginGrpcServer {
             try {
                 ExecResult.Builder execResult = ExecResult.newBuilder();
                 Connection connection = getConnection(sessionId);
-                String sql = request.getSql().getQuery();
+                String sql = request.getSql().getQuery().trim();
                 // sql末尾分号要去掉，否则connection.prepareStatement()方法报错
                 if (sql.charAt(sql.length() - 1) == RuleConstant.SINGLE_SEMICOLON) {
                     sql = sql.substring(0, sql.length() - 1);
@@ -660,7 +661,7 @@ public class Db2PluginGrpcServer {
                 for (ExecSQL execSql : request.getSqlsList()) {
                     try {
                         ExecResult.Builder execResult = ExecResult.newBuilder();
-                        sql = execSql.getQuery();
+                        sql = execSql.getQuery().trim();
                         // remove ';' at the end of the sql
                         if (sql.charAt(sql.length() - 1) == RuleConstant.SINGLE_SEMICOLON) {
                             sql = sql.substring(0, sql.length() - 1);
@@ -709,7 +710,7 @@ public class Db2PluginGrpcServer {
             PreparedStatement statement = null;
             ResultSet resultSet = null;
             try {
-                String sql = querySql.getQuery();
+                String sql = querySql.getQuery().trim();
                 // remove ';' at the end of the sql
                 if (sql.charAt(sql.length() - 1) == RuleConstant.SINGLE_SEMICOLON) {
                     sql = sql.substring(0, sql.length() - 1);
