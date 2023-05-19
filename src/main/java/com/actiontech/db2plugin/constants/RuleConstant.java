@@ -29,6 +29,7 @@ public class RuleConstant {
     public static final String ONE_EQUAL_ONE = "1 = 1";
     public static final String DBA = "dba";
     public static final String GRANT = "grant ";
+    public static final String HAVING = "having";
 
     /**
      * 审核规则等级
@@ -108,6 +109,8 @@ public class RuleConstant {
     public static final String NOT_EXISTS = "NOT EXISTS";
     public static final String IS_NOT_NULL = "IS NOT NULL";
     public static final String NOT_BETWEEN = "NOT BETWEEN";
+    public static final String VIEW = "VIEW";
+    public static final String TABLE_NAME = "TABLE_NAME";
 
 
     /**
