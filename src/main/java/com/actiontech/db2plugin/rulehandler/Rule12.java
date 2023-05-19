@@ -1,22 +1,20 @@
 package com.actiontech.db2plugin.rulehandler;
 
+import com.actiontech.db2plugin.antlr4.DB2Parser;
+import com.actiontech.db2plugin.antlr4.DB2ParserBaseListener;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
+import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
-import com.alibaba.druid.sql.SQLUtils;
-import com.alibaba.druid.sql.ast.SQLStatement;
-import com.alibaba.druid.sql.ast.statement.*;
-import com.alibaba.druid.sql.dialect.db2.ast.stmt.DB2CreateTableStatement;
+import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
+import org.antlr.v4.runtime.tree.ParseTreeWalker;
 import org.apache.commons.collections4.CollectionUtils;
 
-import java.lang.reflect.Field;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.stream.Collectors;
+import java.util.*;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 审核规则12
@@ -28,6 +26,10 @@ import java.util.stream.Collectors;
 @Slf4j
 @EqualsAndHashCode(callSuper = false)
 public class Rule12 extends AbstractRuleHandler {
+    /**
+     * 支持的解析器类型列表
+     */
+    public List<ParserTypeEnum> parserTypeEnumList = Arrays.asList(ParserTypeEnum.ANTLR);
 
     /**
      * 支持的SQL类型列表
@@ -40,39 +42,6 @@ public class Rule12 extends AbstractRuleHandler {
     String category = RuleConstant.RULE_TYPE_DDL_CONVENTION;
     String level = RuleConstant.NOTICE;
 
-    /***
-     * 校验列注释是否存在
-     * @param commentOnColumnSqlList 列注释AST
-     * @param tableName 表名
-     * @param columnName 列名
-     * @return true：存在；false：不存在
-     */
-    private static boolean isColumnCommentExist(List<SQLStatement> commentOnColumnSqlList, String tableName, String columnName)
-            throws NoSuchFieldException, IllegalAccessException {
-        // 遍历注释AST中是否有对应的注释
-        // 列注释是否存在，true：存在；false：不存在
-        boolean isCommentExist = false;
-        for (SQLStatement commentStatement : commentOnColumnSqlList) {
-            SQLCommentStatement sqlCommentStatement = (SQLCommentStatement) commentStatement;
-            // 反射获取注释类型、表名及字段名
-            Class<?> aClass = sqlCommentStatement.getClass();
-            Field typeField = aClass.getDeclaredField(RuleConstant.FIELD_TYPE);
-            typeField.setAccessible(true);
-            SQLCommentStatement.Type commentStatementType = (SQLCommentStatement.Type) typeField.get(sqlCommentStatement);
-            Field onField = aClass.getDeclaredField(RuleConstant.FIELD_ON);
-            onField.setAccessible(true);
-            SQLExprTableSource sqlExprTableSource = (SQLExprTableSource) onField.get(sqlCommentStatement);
-            if (sqlCommentStatement.getComment() != null && commentStatementType != null
-                    && RuleConstant.CONSTANT_COLUMN.equals(commentStatementType.name())
-                    && sqlExprTableSource != null && tableName.equals(sqlExprTableSource.getSchema())
-                    && columnName.equals(sqlExprTableSource.getTableName())) {
-                isCommentExist = true;
-                break;
-            }
-        }
-        return !isCommentExist;
-    }
-
     @Override
     public void maintenanceParams() {
     }
@@ -81,63 +50,122 @@ public class Rule12 extends AbstractRuleHandler {
     public Response handle(String sql, List<String> sqlList) throws Throwable {
         Response response = new Response();
         response.setMessage(desc);
-        List<SQLStatement> list = SQLUtils.parseStatements(sql, RuleConstant.DB_TYPE);
-        // 获取所有CREATE TABLE语句
-        List<SQLStatement> createTableSqlList = list.stream().filter(q -> q instanceof DB2CreateTableStatement).collect(Collectors.toList());
-        // 获取所有的ALTER TABLE ADD COLUMN语句
-        List<SQLStatement> alterTableStatementList = list.stream().filter(q -> q instanceof SQLAlterTableStatement).collect(Collectors.toList());
-        // 获取所有的COMMENT ON COLUMN语句
-        List<SQLStatement> commentOnColumnSqlList = new ArrayList<>();
-        List<SQLStatement> eachSqlList;
-        for (String sqlStr : sqlList) {
-            eachSqlList = SQLUtils.parseStatements(sqlStr, RuleConstant.DB_TYPE);
-            commentOnColumnSqlList.addAll(eachSqlList.stream().filter(q -> q instanceof SQLCommentStatement).collect(Collectors.toList()));
+        Map<String, String> sourceMap = null;
+        List<Map<String, String>> targetMapList = new ArrayList<>();
+        DB2Parser parser = null;
+        try {
+            parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
+            ParseTreeWalker walker = new ParseTreeWalker();
+            TableNameListener listener = new TableNameListener();
+            walker.walk(listener, parser.sqlStatement());
+            sourceMap = listener.columnMap;
+        } catch (Throwable e) {
+            throw e;
+        } finally {
+            if (parser != null) {
+                Db2PluginGrpcServer.pool.releaseParser(parser);
+            }
         }
 
-        // 创建表时，列注释校验
-        if (CollectionUtils.isNotEmpty(createTableSqlList)) {
-            for (SQLStatement sqlStatement : createTableSqlList) {
-                DB2CreateTableStatement db2CreateTableStatement = (DB2CreateTableStatement) sqlStatement;
-                // 表名
-                String tableName = db2CreateTableStatement.getTableName();
-                List<SQLTableElement> tableElementList = db2CreateTableStatement.getTableElementList();
-                for (SQLTableElement sqlTableElement : tableElementList) {
-                    SQLColumnDefinition sqlColumnDefinition = (SQLColumnDefinition) sqlTableElement;
-                    // 列名
-                    String columnName = sqlColumnDefinition.getColumnName();
-                    if (isColumnCommentExist(commentOnColumnSqlList, tableName, columnName)) {
-                        return new Response(level, desc);
-                    }
+        if (sourceMap == null || sourceMap.isEmpty()) {
+            return response;
+        }
+
+        // 获取所有注释语句中的"表名_列名"列表
+        for (String eachSql : sqlList) {
+            try {
+                parser = Db2PluginGrpcServer.pool.borrowParser(eachSql, 5, TimeUnit.SECONDS);
+                ParseTreeWalker walker = new ParseTreeWalker();
+                GetCreateTablesFromCommentListener listener = new GetCreateTablesFromCommentListener();
+                walker.walk(listener, parser.sqlStatement());
+                targetMapList.addAll(listener.columnMapList);
+            } catch (Throwable e) {
+                throw e;
+            } finally {
+                if (parser != null) {
+                    Db2PluginGrpcServer.pool.releaseParser(parser);
                 }
             }
         }
 
-        // 修改表时，列注释校验
-        if (CollectionUtils.isNotEmpty(alterTableStatementList)) {
-            for (SQLStatement sqlStatement : alterTableStatementList) {
-                SQLAlterTableStatement sqlAlterTableStatement = (SQLAlterTableStatement) sqlStatement;
-                // 表名
-                String tableName = sqlAlterTableStatement.getTableName();
-                List<SQLAlterTableItem> items = sqlAlterTableStatement.getItems();
-                if (CollectionUtils.isEmpty(items)) {
-                    continue;
-                }
-                for (SQLAlterTableItem item : items) {
-                    if (!item.getClass().equals(SQLAlterTableAddColumn.class)) {
-                        continue;
-                    }
-                    SQLAlterTableAddColumn sqlAlterTableAddColumn = (SQLAlterTableAddColumn) item;
-                    List<SQLColumnDefinition> columns = sqlAlterTableAddColumn.getColumns();
-                    for (SQLColumnDefinition columnDefinition : columns) {
-                        // 列名
-                        String columnName = columnDefinition.getColumnName();
-                        if (isColumnCommentExist(commentOnColumnSqlList, tableName, columnName)) {
-                            return new Response(level, desc);
-                        }
-                    }
-                }
+        if (CollectionUtils.isEmpty(targetMapList)) {
+            return new Response(level, desc);
+        }
+
+        // 校验创建表的列注释是否存在
+        for (Map.Entry<String, String> map : sourceMap.entrySet()) {
+            String tableColumn = map.getKey();
+            if (targetMapList != null && !targetMapList.isEmpty()
+                    && targetMapList.stream().noneMatch(q -> q.containsKey(tableColumn))) {
+                return new Response(level, desc);
             }
         }
+
         return response;
+    }
+
+    /***
+     * 获取创建表表名
+     */
+    @Data
+    private static class TableNameListener extends DB2ParserBaseListener {
+        /**
+         * key：表名_列名；value:列名  key和value都大写
+         */
+        private Map<String, String> columnMap = new HashMap<>();
+
+        @Override
+        public void enterCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
+            String tableName = ctx.tableName().get(0).getText();
+            List<DB2Parser.CreateTableColumnDefinitionContext> columnDefs = ctx.createTableColumnDefinition();
+            for (DB2Parser.CreateTableColumnDefinitionContext columnDef : columnDefs) {
+                String columnName = columnDef.columnName().getText();
+                String key = String.format("%s_%s", tableName, columnName).toUpperCase();
+                if (!columnMap.containsKey(key)) {
+                    columnMap.put(key, columnName);
+                }
+            }
+        }
+
+        @Override
+        public void enterAlterTableStatement(DB2Parser.AlterTableStatementContext ctx) {
+            String tableName = ctx.alterTableName().getText();
+            List<DB2Parser.AlterTableOptionListContext> alterTableOptionListContexts = ctx.alterTableOptionList();
+            for (DB2Parser.AlterTableOptionListContext context : alterTableOptionListContexts) {
+                String columnName = "";
+                if (context.ADD() != null) {
+                    columnName = context.alterTableColumnDefinition().columnName().getText();
+                } else if (context.RENAME() != null) {
+                    columnName = context.targetColumnName().getText();
+                }
+                String key = String.format("%s_%s", tableName, columnName).toUpperCase();
+                if (!columnMap.containsKey(key)) {
+                    columnMap.put(key, columnName);
+                }
+            }
+        }
+    }
+
+    /***
+     * 获取创建表表名注释集合
+     */
+    @Data
+    private static class GetCreateTablesFromCommentListener extends DB2ParserBaseListener {
+        /**
+         * key：表名_列名；value:列名  key和value都大写
+         */
+        private List<Map<String, String>> columnMapList = new ArrayList<>();
+
+        @Override
+        public void enterCommentStatement(DB2Parser.CommentStatementContext ctx) {
+            if (ctx.COLUMN() != null) {
+                String tableName = ctx.tableName().getText();
+                String columnName = ctx.columnName().getText();
+                String key = String.format("%s_%s", tableName, columnName).toUpperCase();
+                Map<String, String> columnMap = new HashMap<>(1);
+                columnMap.put(key, columnName);
+                columnMapList.add(columnMap);
+            }
+        }
     }
 }
