@@ -112,6 +112,8 @@ public class RuleConstant {
     public static final String UPDATE = "UPDATE";
     public static final String INSERT = "INSERT";
     public static final String DELETE = "DELETE";
+    public static final String VIEW = "VIEW";
+    public static final String TABLE_NAME = "TABLE_NAME";
 
 
     /**
