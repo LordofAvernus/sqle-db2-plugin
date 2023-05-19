@@ -53,26 +53,32 @@ public class Rule9 extends AbstractRuleHandler {
         CommonTokenStream tokens = new CommonTokenStream(lexer);
         DB2Parser parser = new DB2Parser(tokens);
         ParseTree tree = parser.query();
-        if (hasSubQuery(tree)) {
-            return new Response(level, desc);
+        // 统计select个数
+        int count = hasSubQuery(tree);
+        if (sql.toUpperCase().startsWith(RuleConstant.SELECT)
+                || sql.toUpperCase().startsWith(RuleConstant.DELETE)) {
+            if (count > 1) {
+                return new Response(level, desc);
+            }
+        }
+        if (sql.toUpperCase().startsWith(RuleConstant.UPDATE)
+                || sql.toUpperCase().startsWith(RuleConstant.INSERT)) {
+            if (count > 0) {
+                return new Response(level, desc);
+            }
         }
         return response;
     }
 
-     private boolean hasSubQuery(ParseTree tree) {
-        boolean result = false;
+    private int hasSubQuery(ParseTree tree) {
+        int count = 0;
         for (int i = 0; i < tree.getChildCount(); i++) {
             ParseTree child = tree.getChild(i);
-            if (child instanceof DB2Parser.SelectStatementContext) {
-                result = true;
-                break;
-            } else if (child.getChildCount() > 0) {
-                result = hasSubQuery(child);
-                if (result) {
-                    break;
-                }
+            if (child.toString().toUpperCase().contains(RuleConstant.SELECT)){
+                count ++;
             }
+            count += hasSubQuery(child);
         }
-        return result;
+        return count;
     }
 }
