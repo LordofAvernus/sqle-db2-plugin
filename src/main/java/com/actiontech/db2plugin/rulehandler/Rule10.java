@@ -1,25 +1,22 @@
 package com.actiontech.db2plugin.rulehandler;
 
-import com.actiontech.db2plugin.antlr4.DB2Lexer;
-import com.actiontech.db2plugin.antlr4.DB2Parser;
-import com.actiontech.db2plugin.antlr4.DB2ParserBaseListener;
 import com.actiontech.db2plugin.bean.Param;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
-import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
-import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
+import com.alibaba.druid.sql.parser.Lexer;
+import com.alibaba.druid.sql.parser.SQLParser;
+import com.alibaba.druid.sql.parser.SQLParserFeature;
+import com.alibaba.druid.sql.parser.Token;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
-import org.antlr.v4.runtime.tree.ParseTreeWalker;
-import org.antlr.v4.runtime.tree.TerminalNode;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
+
 
 /**
  * 审核规则10
@@ -32,10 +29,6 @@ import java.util.stream.Collectors;
 @EqualsAndHashCode(callSuper = false)
 public class Rule10 extends AbstractRuleHandler {
     /**
-     * 支持的解析器类型列表
-     */
-    public List<ParserTypeEnum> parserTypeEnumList = Arrays.asList(ParserTypeEnum.ANTLR);
-    /**
      * 支持的SQL类型列表
      */
     public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DDL, SqlTypeEnum.DML, SqlTypeEnum.DCL);
@@ -44,7 +37,6 @@ public class Rule10 extends AbstractRuleHandler {
     String annotation = "过长的sql可读性较差，难以维护，且容易引发性能问题，默认长度：1024";
     String category = RuleConstant.RULE_TYPE_USAGE_SUGGESTION;
     String level = RuleConstant.WARN;
-
 
     @Override
     public void maintenanceParams() {
@@ -61,38 +53,51 @@ public class Rule10 extends AbstractRuleHandler {
     public Response handle(String sql, List<String> sqlList) throws Throwable {
         Response response = new Response();
         response.setMessage(desc);
-        // 获取目标值
-        int targetSqlLength = Integer.parseInt(params.stream()
+        int targetLength = Integer.parseInt(params.stream()
                 .filter(x -> RuleConstant.CONSTANT_SQL_LENGTH.equals(x.getKey()))
                 .collect(Collectors.toList()).get(0).getValue());
-        DB2Parser parser = null;
-        try {
-            parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
-            ParseTreeWalker walker = new ParseTreeWalker();
-            SqlLengthListener listener = new SqlLengthListener();
-            walker.walk(listener, parser.sqlStatement());
-            if (listener.sqlLength > targetSqlLength) {
-                return new Response(level, desc);
-            }
-        } catch (Throwable e) {
-            throw e;
-        } finally {
-            if (parser != null) {
-                Db2PluginGrpcServer.pool.releaseParser(parser);
-            }
+        int sqlLength = getSqlLength(sql);
+        if (sqlLength > targetLength) {
+            return new Response(level, desc);
         }
         return response;
     }
 
-    @Data
-    private static class SqlLengthListener extends DB2ParserBaseListener {
-        private int sqlLength;
+    public static void main(String[] args) {
+        System.out.println(getSqlLength("--aa SELECT id from /**/ (select id from test);--aa/**/\naaa"));
+    }
 
-        @Override
-        public void enterSqlStatement(DB2Parser.SqlStatementContext ctx) {
-            int start = ctx.start.getStartIndex();
-            int stop = ctx.stop.getStopIndex();
-            sqlLength += (stop - start + 1);
+    /***
+     * 获取sql长度
+     * @param sql 待解析的sql
+     * @return 字符串长度
+     */
+    public static int getSqlLength(String sql) {
+        StringBuilder stringBuilder = new StringBuilder(sql.length());
+        SQLParser sqlParser = new SQLParser(sql, RuleConstant.DB_TYPE, SQLParserFeature.SkipComments);
+        Lexer lexer = sqlParser.getLexer();
+//        if (!lexer.hasComment()) {
+//
+//        }
+        Token token = lexer.token();
+        int start = 0;
+        int pos;
+        while (token != Token.EOF) {
+            switch (token) {
+                case LINE_COMMENT:
+                case MULTI_LINE_COMMENT:
+                    pos = lexer.pos();
+                    stringBuilder.append(sql.substring(start, pos-token.name.length()));
+                    start = pos;
+                    break;
+                default:
+                    pos = lexer.pos();
+                    break;
+            }
+            lexer.nextToken();
+            token = lexer.token();
         }
+        stringBuilder.append(sql.substring(start));
+        return stringBuilder.toString().length();
     }
 }
