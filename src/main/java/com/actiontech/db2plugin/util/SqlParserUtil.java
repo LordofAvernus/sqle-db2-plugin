@@ -1,6 +1,5 @@
 package com.actiontech.db2plugin.util;
 
-import com.actiontech.db2plugin.antlr4.DB2Lexer;
 import com.actiontech.db2plugin.antlr4.DB2Parser;
 import com.actiontech.db2plugin.antlr4.DB2ParserBaseListener;
 import com.actiontech.db2plugin.antlr4.DB2ParserBaseVisitor;
@@ -19,9 +18,9 @@ import com.alibaba.druid.sql.parser.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
-import org.antlr.v4.runtime.CharStreams;
-import org.antlr.v4.runtime.CommonTokenStream;
-import org.antlr.v4.runtime.misc.Interval;
+import org.antlr.v4.runtime.BaseErrorListener;
+import org.antlr.v4.runtime.RecognitionException;
+import org.antlr.v4.runtime.Recognizer;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
 import org.antlr.v4.runtime.tree.TerminalNode;
@@ -162,14 +161,34 @@ public class SqlParserUtil {
      * @return true:db2;false:非db2
      */
     public static boolean isDb2Sql(String sql) {
-        DB2Lexer lexer = new DB2Lexer(CharStreams.fromString(sql));
-        CommonTokenStream tokens = new CommonTokenStream(lexer);
-        DB2Parser parser = new DB2Parser(tokens);
+        DB2Parser parser = null;
         try {
+            parser = Db2PluginGrpcServer.pool.borrowParser(sql.trim(), 5, TimeUnit.SECONDS);
+            Db2ErrorListener errorListener = new Db2ErrorListener();
+            parser.addErrorListener(errorListener);
             parser.sqlStatement();
+            if (errorListener.hasSyntaxError) {
+                return false;
+            }
             return true;
-        } catch (Exception e) {
+        } catch (Throwable e) {
             return false;
+        } finally {
+            if (parser != null) {
+                Db2PluginGrpcServer.pool.releaseParser(parser);
+            }
+        }
+    }
+
+    @Data
+    private static class Db2ErrorListener extends BaseErrorListener {
+        private Boolean hasSyntaxError = false;
+
+        @Override
+        public void syntaxError(Recognizer<?, ?> recognizer, Object offendingSymbol, int line, int charPositionInLine,
+                                String msg, RecognitionException e) {
+            log.warn("Syntax error at line " + line + ", position " + charPositionInLine + ": " + msg);
+            hasSyntaxError = true;
         }
     }
 
@@ -267,19 +286,32 @@ public class SqlParserUtil {
 
     private static SqlParserResult antlrParserSql(String sql) throws Throwable {
         SqlParserResult sqlParserResult = new SqlParserResult(ParserTypeEnum.ANTLR, SqlTypeEnum.UNKNOWN);
-        if (sql.charAt(sql.length() - 1) != RuleConstant.SINGLE_SEMICOLON) {
-            sql += RuleConstant.SEMICOLON;
+        DB2Parser parser = null;
+        try {
+            if (sql.charAt(sql.length() - 1) != RuleConstant.SINGLE_SEMICOLON) {
+                sql += RuleConstant.SEMICOLON;
+            }
+            parser = Db2PluginGrpcServer.pool.borrowParser(sql.trim(), 5, TimeUnit.SECONDS);
+            Db2ErrorListener errorListener = new Db2ErrorListener();
+            parser.addErrorListener(errorListener);
+            ParseTree tree = parser.sqlStatement();
+            // 有语法错误，就返回
+            if (errorListener.hasSyntaxError) {
+                return sqlParserResult;
+            }
+            ParseTreeWalker walker = new ParseTreeWalker();
+            SqlTypeExtractor extractor = new SqlTypeExtractor();
+            walker.walk(extractor, tree);
+            sqlParserResult.setParserTypeEnum(ParserTypeEnum.ANTLR);
+            sqlParserResult.setSqlTypeEnum(extractor.getSqlTypeEnum());
+            return sqlParserResult;
+        } catch (Throwable e) {
+            throw e;
+        } finally {
+            if (parser != null) {
+                Db2PluginGrpcServer.pool.releaseParser(parser);
+            }
         }
-        DB2Lexer lexer = new DB2Lexer(CharStreams.fromString(sql));
-        CommonTokenStream tokens = new CommonTokenStream(lexer);
-        DB2Parser parser = new DB2Parser(tokens);
-        ParseTree tree = parser.sqlStatement();
-        ParseTreeWalker walker = new ParseTreeWalker();
-        SqlTypeExtractor extractor = new SqlTypeExtractor();
-        walker.walk(extractor, tree);
-        sqlParserResult.setParserTypeEnum(ParserTypeEnum.ANTLR);
-        sqlParserResult.setSqlTypeEnum(extractor.getSqlTypeEnum());
-        return sqlParserResult;
     }
 
     private static SqlParserResult druidParserSql(String sql) throws Throwable {
