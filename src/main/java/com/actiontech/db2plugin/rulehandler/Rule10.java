@@ -1,22 +1,17 @@
 package com.actiontech.db2plugin.rulehandler;
 
-import com.actiontech.db2plugin.antlr4.DB2Parser;
-import com.actiontech.db2plugin.antlr4.DB2ParserBaseListener;
 import com.actiontech.db2plugin.bean.Param;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
-import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
-import org.antlr.v4.runtime.tree.ParseTreeWalker;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
@@ -62,34 +57,9 @@ public class Rule10 extends AbstractRuleHandler {
         int targetSqlLength = Integer.parseInt(params.stream()
                 .filter(x -> RuleConstant.CONSTANT_SQL_LENGTH.equals(x.getKey()))
                 .collect(Collectors.toList()).get(0).getValue());
-        DB2Parser parser = null;
-        try {
-            parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
-            ParseTreeWalker walker = new ParseTreeWalker();
-            SqlLengthListener listener = new SqlLengthListener();
-            walker.walk(listener, parser.sqlStatement());
-            if (listener.sqlLength > targetSqlLength) {
-                return new Response(level, desc);
-            }
-        } catch (Throwable e) {
-            throw e;
-        } finally {
-            if (parser != null) {
-                Db2PluginGrpcServer.pool.releaseParser(parser);
-            }
+        if (sql.length() > targetSqlLength) {
+            return new Response(level, desc);
         }
         return response;
-    }
-
-    @Data
-    private static class SqlLengthListener extends DB2ParserBaseListener {
-        private int sqlLength;
-
-        @Override
-        public void enterSqlStatement(DB2Parser.SqlStatementContext ctx) {
-            int start = ctx.start.getStartIndex();
-            int stop = ctx.stop.getStopIndex();
-            sqlLength += (stop - start + 1);
-        }
     }
 }
