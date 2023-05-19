@@ -15,9 +15,7 @@ import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang.exception.ExceptionUtils;
 
 import java.sql.*;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * 获取数据库链接类
@@ -238,6 +236,32 @@ public class Db2Util {
             return getCount(conn, s.toString());
         }
         throw new SqlNotSupportException("unknown select stmt");
+    }
+
+    /***
+     * 从数据库中获取所有视图名
+     * @return 视图集合
+     * @throws SQLException sql异常
+     */
+    public static Set<String> getDatabaseViews(Connection connection) throws Throwable {
+        Set<String> views = new HashSet<>();
+        ResultSet rs = null;
+        try {
+            // Get metadata of the database
+            DatabaseMetaData dbmd = connection.getMetaData();
+            // Get all the view names
+            rs = dbmd.getTables(null, null, null, new String[]{RuleConstant.VIEW});
+            while (rs.next()) {
+                views.add(rs.getString(RuleConstant.TABLE_NAME));
+            }
+        } catch (Throwable e) {
+            throw e;
+        } finally {
+            if (rs != null) {
+                rs.close();
+            }
+        }
+        return views;
     }
 
     private static Boolean checkSqlIsSelectCountStmt(String sql) {

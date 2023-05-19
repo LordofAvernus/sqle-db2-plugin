@@ -559,6 +559,13 @@ public class SqlParserUtil {
         public void enterGrantTableStatement(DB2Parser.GrantTableStatementContext ctx) {
             sqlTypeEnum = SqlTypeEnum.DCL;
         }
+
+        @Override
+        public void enterViewName(DB2Parser.ViewNameContext ctx) {
+            if (sqlTypeEnum.compareTo(SqlTypeEnum.UNKNOWN) == 0) {
+                sqlTypeEnum = SqlTypeEnum.DML;
+            }
+        }
     }
 
     @Data
