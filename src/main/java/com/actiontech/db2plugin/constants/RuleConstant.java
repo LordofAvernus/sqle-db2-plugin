@@ -109,6 +109,8 @@ public class RuleConstant {
     public static final String NOT_EXISTS = "NOT EXISTS";
     public static final String IS_NOT_NULL = "IS NOT NULL";
     public static final String NOT_BETWEEN = "NOT BETWEEN";
+    public static final String VIEW = "VIEW";
+    public static final String TABLE_NAME = "TABLE_NAME";
 
 
     /**
