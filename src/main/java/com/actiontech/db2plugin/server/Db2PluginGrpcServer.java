@@ -453,7 +453,6 @@ public class Db2PluginGrpcServer {
                         continue;
                     }
 
-                    Set<Boolean> isWriteResponseSet = new HashSet<>();
                     // 遍历匹配所有规则
                     for (AbstractRuleHandler rule : rules) {
                         log.info(String.format("Audit规则：[%s][%s]开始;", rule.getName(), rule.getDesc()));
