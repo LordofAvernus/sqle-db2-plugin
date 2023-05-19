@@ -101,7 +101,6 @@ public class RuleConstant {
     public static final String CONSTANT_INDEX_COUNT = "index_count";
     public static final String CONSTANT_TIMESTAMP = "timestamp";
     public static final String CONSTANT_SQL_IS_EMPTY = "sql为空";
-    public static final String SELECT = "SELECT";
     public static final String NOT_IN = "NOT IN";
     public static final String NOT_EQUAL = "!=";
     public static final String NOT = "NOT";
@@ -109,6 +108,10 @@ public class RuleConstant {
     public static final String NOT_EXISTS = "NOT EXISTS";
     public static final String IS_NOT_NULL = "IS NOT NULL";
     public static final String NOT_BETWEEN = "NOT BETWEEN";
+    public static final String SELECT = "SELECT";
+    public static final String UPDATE = "UPDATE";
+    public static final String INSERT = "INSERT";
+    public static final String DELETE = "DELETE";
 
 
     /**
