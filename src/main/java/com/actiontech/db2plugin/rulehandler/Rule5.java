@@ -7,6 +7,7 @@ import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
+import com.actiontech.db2plugin.util.Db2Util;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
@@ -15,11 +16,7 @@ import org.antlr.v4.runtime.tree.ParseTreeWalker;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
 
-import java.sql.DatabaseMetaData;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
@@ -67,10 +64,9 @@ public class Rule5 extends AbstractRuleHandler {
             if (listener.hasViewOperate) {
                 return new Response(level, desc);
             }
-
             // 视图DML操作
             if (StringUtils.isNotEmpty(listener.viewName)) {
-                Set<String> views = getDatabaseViews();
+                Set<String> views = Db2Util.getDatabaseViews(connection);
                 if (CollectionUtils.isNotEmpty(views)) {
                     if (views.stream().anyMatch(q -> q.equalsIgnoreCase(listener.viewName))) {
                         return new Response(level, desc);
@@ -85,32 +81,6 @@ public class Rule5 extends AbstractRuleHandler {
             }
         }
         return response;
-    }
-
-    /***
-     * 从数据库中获取所有视图名
-     * @return 视图集合
-     * @throws SQLException
-     */
-    private Set<String> getDatabaseViews() throws SQLException {
-        Set<String> views = new HashSet<>();
-        ResultSet rs = null;
-        try {
-            // Get metadata of the database
-            DatabaseMetaData dbmd = connection.getMetaData();
-            // Get all the view names
-            rs = dbmd.getTables(null, null, null, new String[]{"VIEW"});
-            while (rs.next()) {
-                views.add(rs.getString("TABLE_NAME"));
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
-        } finally {
-            if (rs != null) {
-                rs.close();
-            }
-        }
-        return views;
     }
 
     @Data
