@@ -29,6 +29,7 @@ public class RuleConstant {
     public static final String ONE_EQUAL_ONE = "1 = 1";
     public static final String DBA = "dba";
     public static final String GRANT = "grant ";
+    public static final String HAVING = "having";
 
     /**
      * 审核规则等级
