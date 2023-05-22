@@ -161,4 +161,6 @@ public class RuleConstant {
 
     public static final String EMPTY = "空";
 
+    public static final String INDEX_COLUMN_COUNT = "index_column_count";
+
 }

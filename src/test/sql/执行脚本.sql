@@ -244,3 +244,11 @@ CREATE TABLE table53 (
                          name varchar(18) NOT null,
                          age integer
 );
+
+--规则54执行初始化sql
+CREATE TABLE table54 (
+                         id integer ,
+                         name varchar(18) NOT null,
+                         age integer,
+                         value varchar(18)
+);

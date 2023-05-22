@@ -1245,6 +1245,48 @@ public class OneDb2PluginGrpcServerTest {
         }
     }
 
+    @Test
+    public void testRule54() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_054")
+                .setDesc("复合索引的列数量不建议超过阀值")
+                .setAnnotation("复合索引会根据索引列数创建对应组合的索引，列数越多，创建的索引越多，每个索引都会增加磁盘空间的开销，同时增加索引维护的开销；具体规则阈值可以根据业务需求调整，最大索引列数量默认值：3")
+                .setCategory(RuleConstant.RULE_TYPE_INDEXING_CONVENTION)
+                .setLevel(RuleConstant.WARN)
+                .addParams(com.actiontech.db2plugin.grpc.Param.newBuilder()
+                        .setKey(RuleConstant.INDEX_COLUMN_COUNT)
+                        .setValue("3")
+                        .setDesc("可配置最大索引列数量，默认3")
+                        .setType(RuleConstant.PARAM_TYPE_INT).build())
+                .build());
+        //Vo.parseSql = "CREATE TABLE table54 (id integer,name varchar(18) NOT null,CONSTRAINT uniq_table53Index UNIQUE (name,id,age,value));";
+        //Vo.parseSql = "CREATE TABLE table54 (id integer,name varchar(18) NOT null,CONSTRAINT uniq_table53Index UNIQUE (name,id,age));";
+        //Vo.parseSql = "CREATE TABLE table54 (id integer,name varchar(18) NOT null);";
+        //Vo.parseSql = "CREATE TABLE table54 (id integer,name varchar(18) NOT null,age varchar(18),unique(id,name,age,value) );";
+        //Vo.parseSql = "alter table table54 add constraint uniq_table53Index unique (id,name,age,value);";
+        Vo.parseSql = "CREATE INDEX table54Index ON table54 (id,name,age,value);";
+        //Vo.parseSql = "CREATE INDEX table54Index ON table54 (id,name,age);";
+        //Vo.parseSql = "alter table table54 add primary key(id,name,age,value);";
+        //Vo.parseSql = "CREATE TABLE table54 (id integer,name varchar(18) NOT null,age varchar(18),primary key(id,name,age,value) );";
+        //Vo.parseSql = "alter table table54 add primary key(value,ce,abi,cesa);";
+
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDmlOperate(RuleConstant.ERROR, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
     ////////////////////////////////////////////////下面是执行接口方法的具体调用/////////////////////////////////////////////
 
     /****
