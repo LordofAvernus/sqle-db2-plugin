@@ -7,20 +7,13 @@ import com.actiontech.db2plugin.bean.Param;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
-import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.actiontech.db2plugin.util.CommonUtil;
-import com.alibaba.druid.sql.SQLUtils;
-import com.alibaba.druid.sql.ast.SQLExpr;
-import com.alibaba.druid.sql.ast.SQLStatement;
-import com.alibaba.druid.sql.ast.statement.*;
-import com.alibaba.druid.sql.dialect.db2.ast.stmt.DB2SelectQueryBlock;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
-import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
@@ -28,7 +21,6 @@ import org.apache.commons.lang.StringUtils;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 /**
  * 审核规则35
@@ -99,7 +91,6 @@ public class Rule36 extends AbstractRuleHandler {
             return listener.getParseTree();
         }
 
-        // 表名
         @Override
         public void enterCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
             List<DB2Parser.TableNameContext> tableNames = ctx.tableName();
@@ -116,14 +107,14 @@ public class Rule36 extends AbstractRuleHandler {
                 parseTree.add(ctx.indexName().getText());
             }
         }
-        // 列名
+
         @Override
         public void enterCreateTableColumnDefinition(DB2Parser.CreateTableColumnDefinitionContext ctx) {
             if (!ctx.columnName().isEmpty()) {
                 parseTree.add(ctx.columnName().getText());
             }
         }
-       // 修改
+
         @Override
         public void enterAlterTableStatement(DB2Parser.AlterTableStatementContext ctx) {
             if (ctx.alterTableName() != null) {
@@ -143,6 +134,7 @@ public class Rule36 extends AbstractRuleHandler {
                 parseTree.addAll(contextsString);
             }
         }
+
         @Override
         public void enterRenameStatement(DB2Parser.RenameStatementContext ctx) {
             if (CollectionUtils.isNotEmpty(ctx.tableName())){
@@ -154,7 +146,7 @@ public class Rule36 extends AbstractRuleHandler {
             }
 
         }
-        // 修改索引
+
         @Override
         public void exitSqlStatement(DB2Parser.SqlStatementContext ctx) {
             DB2Parser.AlterIndexStatementContext alterIndexContext = ctx.alterIndexStatement();
@@ -176,7 +168,6 @@ public class Rule36 extends AbstractRuleHandler {
             }
         }
 
-       // 删除表  索引
         @Override
         public void enterDropStatement(DB2Parser.DropStatementContext ctx) {
             //表
