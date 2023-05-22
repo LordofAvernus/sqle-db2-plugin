@@ -1174,6 +1174,36 @@ public class OneDb2PluginGrpcServerTest {
         }
     }
 
+    @Test
+    public void testRule51() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_051")
+                .setDesc("建议主键命名为PK_表名")
+                .setAnnotation("通过配置该规则可以规范指定业务的主键命名规则")
+                .setCategory(RuleConstant.RULE_TYPE_NAMING_CONVENTION)
+                .setLevel(RuleConstant.NOTICE)
+                .build());
+        Vo.parseSql = "alter table DB2INST1.table51 add primary key(PK_table51);";
+        //Vo.parseSql = "alter table table51.PK_table51 drop primary key;";
+        //Vo.parseSql = "create table DB2INST1.table51(pk_table51 INTEGER primary key NOT NULL,age INTEGER);";
+
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDmlOperate(RuleConstant.NOTICE, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
     ////////////////////////////////////////////////下面是执行接口方法的具体调用/////////////////////////////////////////////
 
     /****

@@ -230,3 +230,10 @@ CREATE TABLE table35_1 (
                            name varchar(18),
                            id integer
 );
+
+--规则51执行初始化sql
+CREATE TABLE table51 (
+                         id integer ,
+                         name varchar(18),
+                         age integer
+);
