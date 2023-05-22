@@ -1287,6 +1287,40 @@ public class OneDb2PluginGrpcServerTest {
         }
     }
 
+    @Test
+    public void testRule55() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_055")
+                .setDesc("请使用'<>'代替'!='")
+                .setAnnotation("'!='是非标准的运算符，'<>'才是SQL中标准的不等于运算符")
+                .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
+                .setLevel(RuleConstant.NOTICE)
+                .build());
+
+        Vo.parseSql = "select * from table55 where id != 1 and name = 2;";
+        //Vo.parseSql = "select * from table55 where  name <> 2;";
+        Vo.parseSql = "insert into table55 select * from table55 where name != 2;";
+        Vo.parseSql = "update table55 set id = 1 where id != 2;";
+        Vo.parseSql = "update table55 set id = 1 where id <> 2;";
+        Vo.parseSql = "delete from table55 where id != 2 and name <> 3;";
+
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDmlOperate(RuleConstant.ERROR, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
     ////////////////////////////////////////////////下面是执行接口方法的具体调用/////////////////////////////////////////////
 
     /****
