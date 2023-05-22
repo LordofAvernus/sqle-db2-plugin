@@ -144,7 +144,6 @@ public class Rule36 extends AbstractRuleHandler {
                 });
                 parseTree.addAll(strings);
             }
-
         }
 
         @Override

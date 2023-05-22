@@ -65,7 +65,7 @@ public class RuleConstant {
     /**
      * 规则长度，目前为35
      */
-    public static final int RULE_LENGTH = 36;
+    public static final int RULE_LENGTH = 37;
     /**
      * SQL语句类型
      */
@@ -114,6 +114,7 @@ public class RuleConstant {
     public static final String DELETE = "DELETE";
     public static final String VIEW = "VIEW";
     public static final String TABLE_NAME = "TABLE_NAME";
+    public static final String SCHEMA = "sys";
 
 
     /**
