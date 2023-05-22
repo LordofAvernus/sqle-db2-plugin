@@ -65,7 +65,7 @@ public class RuleConstant {
     /**
      * 规则长度，目前为35
      */
-    public static final int RULE_LENGTH = 35;
+    public static final int RULE_LENGTH = 36;
     /**
      * SQL语句类型
      */
