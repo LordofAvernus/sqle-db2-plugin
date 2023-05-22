@@ -27,7 +27,7 @@ public class Rule10 extends AbstractRuleHandler {
     /**
      * 支持的解析器类型列表
      */
-    public List<ParserTypeEnum> parserTypeEnumList = Arrays.asList(ParserTypeEnum.ANTLR);
+    public List<ParserTypeEnum> parserTypeEnumList = Arrays.asList(ParserTypeEnum.DRUID, ParserTypeEnum.ANTLR);
     /**
      * 支持的SQL类型列表
      */
