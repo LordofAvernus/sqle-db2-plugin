@@ -63,3 +63,5 @@ DROP TABLE table35;
 DROP TABLE table35_1;
 
 DROP table table51;
+
+DROP table table53;

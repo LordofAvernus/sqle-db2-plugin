@@ -159,4 +159,6 @@ public class RuleConstant {
 
     public static final String SELECT_ALL = "select*";
 
+    public static final String EMPTY = "空";
+
 }

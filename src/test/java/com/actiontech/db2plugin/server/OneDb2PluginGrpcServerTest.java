@@ -1204,6 +1204,47 @@ public class OneDb2PluginGrpcServerTest {
         }
     }
 
+    @Test
+    public void testRule53() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_053")
+                .setDesc("unique索引必须使用固定前缀")
+                .setAnnotation("通过配置该规则可以规范指定业务的unique索引命名规则，具体命名规范可以自定义设置，默认提示值: uniq_")
+                .setCategory(RuleConstant.RULE_TYPE_NAMING_CONVENTION)
+                .setLevel(RuleConstant.ERROR)
+                .addParams(com.actiontech.db2plugin.grpc.Param.newBuilder()
+                        .setKey(RuleConstant.CONSTANT_UNIQUE)
+                        .setValue("uniq_")
+                        .setDesc("可配置索引前缀，默认uniq_")
+                        .setType(RuleConstant.PARAM_TYPE_STRING).build())
+                .build());
+        //Vo.parseSql = "CREATE unique INDEX table53Index ON table53 (id,name);";
+        //Vo.parseSql = "CREATE INDEX table53Index ON table53 (id,name);";
+        //Vo.parseSql = "CREATE unique INDEX Uniq_table53Index ON table53 (id,name);";
+        //Vo.parseSql = "CREATE unique INDEX Uniq2_table53Index ON table53 (id,name);";
+        //Vo.parseSql = "alter table table53 add constraint index_name unique (name);";
+        //Vo.parseSql = "alter table table53 add constraint uniq_table53Index unique (name);";
+        Vo.parseSql = "CREATE TABLE table53 (id integer,name varchar(18) NOT null,CONSTRAINT uniq_table53Index UNIQUE (name));";
+        //Vo.parseSql = "CREATE TABLE table53 (id integer,name varchar(18) NOT null,UNIQUE (name));";
+        //Vo.parseSql = "CREATE TABLE table53 (id integer,name varchar(18) NOT null);";
+
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDmlOperate(RuleConstant.ERROR, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
     ////////////////////////////////////////////////下面是执行接口方法的具体调用/////////////////////////////////////////////
 
     /****
