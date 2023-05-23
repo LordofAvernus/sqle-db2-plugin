@@ -258,3 +258,13 @@ CREATE TABLE table55 (
                          name varchar(18) NOT null,
                          age integer
 );
+--规则56执行初始化sql
+CREATE TABLE table56 (
+                         id integer NOT NULL unique,
+                         name varchar(18) NOT NULL
+);
+CREATE TABLE table56_1 (
+                           id integer ,
+                           name varchar(18) NOT NULL,
+                           CONSTRAINT table56_1_fk foreign key(id) references table56 (id)
+);
