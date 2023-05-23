@@ -96,6 +96,7 @@ public class RuleConstant {
     public static final String CONSTANT_TABLE = "TABLE";
     public static final String CONSTANT_COLUMN = "COLUMN";
     public static final String CONSTANT_UNIQUE = "UNIQUE";
+    public static final String CONSTANT_IDX = "idx_";
     public static final String CONSTANT_BITMAP = "BITMAP";
     public static final String CONSTANT_SQL_LENGTH = "sql_length";
     public static final String CONSTANT_INDEX_COUNT = "index_count";

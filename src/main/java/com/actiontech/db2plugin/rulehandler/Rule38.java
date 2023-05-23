@@ -51,7 +51,7 @@ public class Rule38 extends AbstractRuleHandler {
         param.setKey(RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME);
         param.setValue("idx_");
         param.setDesc("可配置索引前缀，默认idx_");
-        param.setType(RuleConstant.PARAM_TYPE_INT);
+        param.setType(RuleConstant.PARAM_TYPE_STRING);
         params.add(param);
     }
 
@@ -59,7 +59,7 @@ public class Rule38 extends AbstractRuleHandler {
     public Response handle(String sql, List<String> sqlList) throws Throwable {
         Response response = new Response();
         response.setMessage(desc);
-        String uniqueValue = CommonUtil.getRuleValue(params, RuleConstant.CONSTANT_UNIQUE, "idx_");
+        String idxValue = CommonUtil.getRuleValue(params, RuleConstant.CONSTANT_UNIQUE, "idx_");
         DB2Parser parser = null;
         try {
             parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
@@ -69,7 +69,7 @@ public class Rule38 extends AbstractRuleHandler {
             List<String> list = listener.indexName;
             if (CollectionUtils.isNotEmpty(list)) {
                 for (String name : list) {
-                    if (!name.startsWith(uniqueValue.toLowerCase())) {
+                    if (!name.startsWith(idxValue.toLowerCase())) {
                         response.setLevel(level);
                         response.setMessage(desc);
                         return response;
