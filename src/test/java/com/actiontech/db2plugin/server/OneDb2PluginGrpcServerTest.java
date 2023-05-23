@@ -56,7 +56,7 @@ public class OneDb2PluginGrpcServerTest {
                     .setPort("50000")
                     .setUser("db2inst1")
                     .setPassword("123456")
-                    .setDatabase("testdb")
+                    .setDatabase("db2inst1")
                     .addAdditionalParams(Param.newBuilder()
                             .setKey(RuleConstant.DATABASE_NAME)
                             .setValue("testdb")
@@ -1333,6 +1333,36 @@ public class OneDb2PluginGrpcServerTest {
                 .build());
 
         Vo.parseSql = "alter table table56_1 drop foreign KEY table56_1_fk;";
+
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDdlOperate(RuleConstant.ERROR, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
+    @Test
+    public void testRule58() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_058")
+                .setDesc("避免创建冗余索引")
+                .setAnnotation("创建冗余索引可能会导致索引过大，并且降低表的性能。")
+                .setCategory(RuleConstant.RULE_TYPE_DDL_CONVENTION)
+                .setLevel(RuleConstant.WARN)
+                .build());
+
+        Vo.parseSql = "CREATE INDEX TABLE58_index2 ON TABLE58 (id);";
+        Vo.parseSql = "alter table TABLE58 add constraint uniq_table53Index unique (id,name);";
 
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;

@@ -33,11 +33,10 @@ public class Db2Util {
         List<ExplainRecord> resultList = new ArrayList<>();
         try {
             String statementId = util.generateRandStr();
-            String explainSql = String.format("explain plan set statement_id = '%s' for %s", statementId,rawSql);
+            String explainSql = String.format("explain plan set statement_id = '%s' for %s", statementId, rawSql);
             statement = conn.createStatement();
             statement.execute(explainSql);
-            String querySql = String.format("select OPERATION,OPTIONS,OBJECT_NAME,ACCESS_PREDICATES,FILTER_PREDICATES "
-                    + "from PLAN_TABLE where STATEMENT_ID = '%s'", statementId);
+            String querySql = String.format("select OPERATION,OPTIONS,OBJECT_NAME,ACCESS_PREDICATES,FILTER_PREDICATES " + "from PLAN_TABLE where STATEMENT_ID = '%s'", statementId);
             resultSet = statement.executeQuery(querySql);
             while (resultSet.next()) {
                 ExplainRecord er = new ExplainRecord();
@@ -131,8 +130,7 @@ public class Db2Util {
         if (dsn == null) {
             return Boolean.TRUE;
         }
-        if (StringUtils.isEmpty(dsn.getHost()) || StringUtils.isEmpty(dsn.getPort())
-                || StringUtils.isEmpty(dsn.getUser()) || StringUtils.isEmpty(dsn.getPassword())) {
+        if (StringUtils.isEmpty(dsn.getHost()) || StringUtils.isEmpty(dsn.getPort()) || StringUtils.isEmpty(dsn.getUser()) || StringUtils.isEmpty(dsn.getPassword())) {
             return Boolean.TRUE;
         }
         return Boolean.FALSE;
@@ -305,5 +303,35 @@ public class Db2Util {
         public SqlNotSupportException(String s) {
             super(s);
         }
+    }
+
+    public static Set<String> getIndexInfos(Connection connection, String tableSchema, String tableName) {
+        Set<String> columns = new HashSet<>();
+        Statement statement = null;
+        ResultSet rs = null;
+        try {
+            // Get metadata of the database
+            DatabaseMetaData databaseMetaData = connection.getMetaData();
+            if (StringUtils.isEmpty(tableSchema)) {
+                tableSchema = connection.getSchema();
+            }
+            String querySql = String.format("SELECT * from syscat.indexes WHERE TABSCHEMA  = '%s' and TABNAME = '%s';",tableSchema.toUpperCase(), tableName.toUpperCase());
+            statement = connection.createStatement();
+            rs = statement.executeQuery(querySql);
+            while (rs.next()) {
+                columns.add(rs.getString("COLNAMES"));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            if (rs != null) {
+                try {
+                    rs.close();
+                } catch (SQLException e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+        return columns;
     }
 }
