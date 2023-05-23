@@ -37,7 +37,7 @@ public class Rule40 extends AbstractRuleHandler {
     String name = "Db2_040";
     String desc = "避免使用IN (NULL)或者NOT IN (NULL)";
     String annotation = "查询条件永远非真，这将导致查询无匹配到的结果";
-    String category = RuleConstant.RULE_TYPE_DDL_CONVENTION;
+    String category = RuleConstant.RULE_TYPE_DML_CONVENTION;
     String level = RuleConstant.WARN;
 
     @Override
