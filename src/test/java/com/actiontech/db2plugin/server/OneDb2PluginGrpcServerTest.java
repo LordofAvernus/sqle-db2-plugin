@@ -1350,6 +1350,51 @@ public class OneDb2PluginGrpcServerTest {
         }
     }
 
+    @Test
+    public void testRule59() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_059")
+                .setDesc("禁止使用自定义函数")
+                .setAnnotation("自定义函数，维护成本较高")
+                .setCategory(RuleConstant.RULE_TYPE_USAGE_SUGGESTION)
+                .setLevel(RuleConstant.ERROR)
+                .build());
+
+        Vo.parseSql = "create function table59_function()\n" +
+                "       returns  VARCHAR(10)\n" +
+                "       LANGUAGE SQL\n" +
+                "begin atomic\n" +
+                "     return select name from table56;\n" +
+                "END";
+
+        Vo.parseSql = "CREATE FUNCTION table59_function(\"A_ID\" BIGINT)\n" +
+                "  RETURNS VARCHAR(9000)\n" +
+                "  LANGUAGE SQL\n" +
+                "BEGIN\n" +
+                "\tATOMIC\n" +
+                "  DECLARE A_CURR_ID BIGINT DEFAULT 0 ;\n" +
+                "--返回值\n" +
+                "  RETURN A_CURR_ID;\n" +
+                "END";
+        //Vo.parseSql = "create table table24(id int);";
+
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDdlOperate(RuleConstant.ERROR, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
     ////////////////////////////////////////////////下面是执行接口方法的具体调用/////////////////////////////////////////////
 
     /****

@@ -268,3 +268,9 @@ CREATE TABLE table56_1 (
                            name varchar(18) NOT NULL,
                            CONSTRAINT table56_1_fk foreign key(id) references table56 (id)
 );
+
+--规则59执行初始化sql
+CREATE TABLE TABLE59 (
+                         id bigint,
+                         name varchar(20)
+);
