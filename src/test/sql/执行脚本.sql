@@ -230,6 +230,24 @@ CREATE TABLE table35_1 (
                            name varchar(18),
                            id integer
 );
+--规则36执行初始化sql
+create table table36(ID  INTEGER primary key NOT NULL,NAME VARCHAR(250));
+CREATE INDEX table36_index_name ON table36 (id);
+--规则37执行初始化sql
+create table table37(ID  INTEGER primary key NOT NULL,NAME VARCHAR(250));
+CREATE INDEX table37_index_name ON table37 (id);
+--规则38执行初始化sql
+create table table38(ID  INTEGER primary key NOT NULL,NAME VARCHAR(250));
+CREATE  INDEX table38Index ON table38 (id,name);
+--规则40执行初始化sql
+create table table40(ID  INTEGER primary key NOT NULL,NAME VARCHAR(250));
+--规则43执行初始化sql
+create table table43(ID  INTEGER primary key NOT NULL,NAME VARCHAR(250));
+create table table43_1(ID INTEGER primary key NOT NULL,table43_id INTEGER,NAME VARCHAR(250));
+create table table43_2(ID INTEGER primary key NOT NULL,table43_1_id INTEGER,NAME VARCHAR(250));
+create table table43_3(ID INTEGER primary key NOT NULL,table43_2_id INTEGER,NAME VARCHAR(250));
+create table table43_4(ID INTEGER primary key NOT NULL,table43_3_id INTEGER,NAME VARCHAR(250));
+create table table43_5(ID INTEGER primary key NOT NULL,table43_4_id INTEGER,NAME VARCHAR(250));
 
 --规则51执行初始化sql
 CREATE TABLE table51 (
