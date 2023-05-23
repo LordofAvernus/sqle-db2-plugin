@@ -82,6 +82,10 @@ public class Db2PluginGrpcServer {
      * db2 parser pool,从池中获取antlr的parser
      */
     public static Db2ParserPool pool = Db2ParserPool.getInstance(20);
+    /**
+     * 未实现的规则id列表
+     */
+    public static List<Integer> notImplementRuleIdList = Collections.synchronizedList(new ArrayList<>());
 
     public static void main(String[] args) {
         try {
@@ -139,8 +143,12 @@ public class Db2PluginGrpcServer {
             System.out.println("1|2|unix|" + socketPath + "|grpc");
         }
 
+        notImplementRuleIdList = Arrays.asList(38,39,40,41,42,43,44,45,46,47,48,49,50,52,56,57,58,59,60);
         List<AbstractRuleHandler> ruleList = new ArrayList<>();
         for (int i = 1; i <= RuleConstant.RULE_LENGTH; i++) {
+            if (notImplementRuleIdList.contains(i)) {
+                continue;
+            }
             Class<?> aClass = Class.forName(RuleConstant.PRE_RULE + i);
             AbstractRuleHandler ruleHandler = (AbstractRuleHandler) aClass.newInstance();
             // 执行方法maintenanceParams，设置参数
