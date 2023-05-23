@@ -108,6 +108,8 @@ public class RuleConstant {
     public static final String NOT_LIKE = "NOT LIKE";
     public static final String NOT_EXISTS = "NOT EXISTS";
     public static final String IS_NOT_NULL = "IS NOT NULL";
+
+    public static final String NULL = "NULL";
     public static final String NOT_BETWEEN = "NOT BETWEEN";
     public static final String SELECT = "SELECT";
     public static final String UPDATE = "UPDATE";
