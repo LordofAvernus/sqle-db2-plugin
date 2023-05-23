@@ -256,6 +256,7 @@ public class Db2PluginGrpcServer {
                 resp.addAllRules(ruleList);
             } catch (Exception e) {
                 responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
+                return;
             }
             responseObserver.onNext(resp.build());
             responseObserver.onCompleted();
@@ -313,9 +314,11 @@ public class Db2PluginGrpcServer {
                         conn.close();
                     } catch (SQLException ex) {
                         responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(ex)).asException());
+                        return;
                     }
                 }
                 responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
+                return;
             }
             responseObserver.onNext(resp.build());
             responseObserver.onCompleted();
@@ -365,6 +368,7 @@ public class Db2PluginGrpcServer {
             } catch (Throwable e) {
                 log.error("invoke close exception:" + ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
+                return;
             }
             responseObserver.onNext(Empty.newBuilder().build());
             responseObserver.onCompleted();
@@ -409,6 +413,7 @@ public class Db2PluginGrpcServer {
             } catch (Throwable e) {
                 log.error("parse method exception:{}", ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
+                return;
             }
             responseObserver.onNext(resp.build());
             responseObserver.onCompleted();
@@ -484,6 +489,7 @@ public class Db2PluginGrpcServer {
             } catch (Throwable e) {
                 log.error("audit method exception:{}", ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
+                return;
             }
             responseObserver.onNext(auditResponse.build());
             responseObserver.onCompleted();
@@ -607,6 +613,7 @@ public class Db2PluginGrpcServer {
             } catch (Throwable e) {
                 log.error("ping method exception:{}", ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
+                return;
             }
             responseObserver.onNext(Empty.newBuilder().build());
             responseObserver.onCompleted();
@@ -636,6 +643,7 @@ public class Db2PluginGrpcServer {
             } catch (Throwable e) {
                 log.error("exec method exception:{}", ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
+                return;
             } finally {
                 closeResultSet(resultSet);
                 closeStatement(preparedStatement);
@@ -771,6 +779,7 @@ public class Db2PluginGrpcServer {
             } catch (Throwable e) {
                 log.error("query method exception:{}", ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
+                return;
             } finally {
                 closeResultSet(resultSet);
                 closeStatement(statement);
@@ -915,6 +924,7 @@ public class Db2PluginGrpcServer {
             } catch (Throwable e) {
                 log.error("getDatabases method exception:{}", ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
+                return;
             } finally {
                 closeResultSet(resultSet);
                 closeStatement(statement);
