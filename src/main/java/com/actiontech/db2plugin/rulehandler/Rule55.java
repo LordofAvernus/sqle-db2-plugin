@@ -53,8 +53,8 @@ public class Rule55 extends AbstractRuleHandler {
             ParseTreeWalker walker = new ParseTreeWalker();
             RuleListener listener = new RuleListener();
             walker.walk(listener, parser.sqlStatement());
-            boolean falg = listener.flag;
-            if (falg) {
+            boolean flag = listener.flag;
+            if (flag) {
                 return new Response(level, annotation);
             }
         } catch (Throwable e) {
@@ -69,13 +69,12 @@ public class Rule55 extends AbstractRuleHandler {
 
     @Data
     static class RuleListener extends DB2ParserBaseListener {
-
         boolean flag = false;
 
         @Override
         public void enterComparisonOperator(DB2Parser.ComparisonOperatorContext ctx) {
             if (ctx.NE() != null) {
-                if (ctx.NE().getText().equals(RuleConstant.NOT_EQUAL)){
+                if (ctx.NE().getText().equals(RuleConstant.NOT_EQUAL)) {
                     flag = true;
                 }
             }

@@ -143,7 +143,7 @@ public class Db2PluginGrpcServer {
             System.out.println("1|2|unix|" + socketPath + "|grpc");
         }
 
-        notImplementRuleIdList = Arrays.asList(38,39,40,41,42,43,44,45,46,47,48,49,50,52,56,57,58,59,60);
+        notImplementRuleIdList = Arrays.asList(40,41,42,43,44,45,46,47,48,49,50,52,56,57,58,59,60);
         List<AbstractRuleHandler> ruleList = new ArrayList<>();
         for (int i = 1; i <= RuleConstant.RULE_LENGTH; i++) {
             if (notImplementRuleIdList.contains(i)) {
@@ -905,12 +905,14 @@ public class Db2PluginGrpcServer {
         public void getDatabases(GetDatabasesRequest request, StreamObserver<GetDatabasesResponse> responseObserver) {
             ArrayList<Database> databases = new ArrayList<>();
             String sessionId = request.getSession().getId();
-            try (Connection connection = getConnection(sessionId);
-                 Statement statement = connection.createStatement();
-                 ResultSet resultSet = statement.executeQuery("SELECT NAME FROM SYSIBM.SYSSCHEMATA " +
-                         "WHERE NAME NOT LIKE 'SYS%' AND NAME NOT LIKE 'SYSC%' " +
-                         "AND NAME NOT IN('NULLID','SQLJ')"
-                 )) {
+            Statement statement = null;
+            ResultSet resultSet = null;
+            try {
+                Connection connection = getConnection(sessionId);
+                statement = connection.createStatement();
+                resultSet = statement.executeQuery("SELECT NAME FROM SYSIBM.SYSSCHEMATA " +
+                                "WHERE NAME NOT LIKE 'SYS%' AND NAME NOT LIKE 'SYSC%' " +
+                                "AND NAME NOT IN('NULLID','SQLJ')");
                 Database.Builder database;
                 while (resultSet.next()) {
                     String schemaName = resultSet.getString("NAME");
@@ -921,6 +923,9 @@ public class Db2PluginGrpcServer {
             } catch (Throwable e) {
                 log.error("getDatabases method exception:{}", ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
+            } finally {
+                closeResultSet(resultSet);
+                closeStatement(statement);
             }
             GetDatabasesResponse.Builder resp = GetDatabasesResponse.newBuilder();
             resp.addAllDatabases(databases);
