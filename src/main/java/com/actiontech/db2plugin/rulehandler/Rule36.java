@@ -61,8 +61,8 @@ public class Rule36 extends AbstractRuleHandler {
         Response response = new Response();
         response.setMessage(desc);
         DB2Parser parser = null;
-        int maxLength = CommonUtil.getRuleValue(params, RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME, 128);
         try {
+            int maxLength = CommonUtil.getRuleValue(params, RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME, 128);
             parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
             ParseTreeWalker walker = new ParseTreeWalker();
             ByteListener listener = new ByteListener();
@@ -86,11 +86,8 @@ public class Rule36 extends AbstractRuleHandler {
                 Db2PluginGrpcServer.pool.releaseParser(parser);
             }
         }
-
         return response;
-
     }
-
 
     @Data
     static class ByteListener extends DB2ParserBaseListener {

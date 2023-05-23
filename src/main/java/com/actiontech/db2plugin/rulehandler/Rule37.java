@@ -36,7 +36,7 @@ public class Rule37 extends AbstractRuleHandler {
     /**
      * 支持的SQL类型列表
      */
-    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DDL,SqlTypeEnum.DML,SqlTypeEnum.DCL);
+    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DDL, SqlTypeEnum.DML, SqlTypeEnum.DCL);
     String name = "Db2_037";
     String desc = "schema名称禁止以SYS开头";
     String annotation = "DB2官方声明，使用以 SYS 开头的schema名称可能会对将来升级数据库带来潜在的问题。";
@@ -58,10 +58,10 @@ public class Rule37 extends AbstractRuleHandler {
             SchemaListener listener = new SchemaListener();
             walker.walk(listener, parser.sqlStatement());
             List<String> list = listener.parseTree;
-            if (CollectionUtils.isNotEmpty(list)){
+            if (CollectionUtils.isNotEmpty(list)) {
                 for (String name : list) {
                     if (StringUtils.isNotEmpty(name)) {
-                        if (name.indexOf(".") != -1 && name.toLowerCase().startsWith(RuleConstant.SCHEMA)) {
+                        if (name.contains(".") && name.toLowerCase().startsWith(RuleConstant.SCHEMA)) {
                             response.setLevel(level);
                             response.setMessage(desc);
                             return response;
@@ -76,8 +76,6 @@ public class Rule37 extends AbstractRuleHandler {
                 Db2PluginGrpcServer.pool.releaseParser(parser);
             }
         }
-
-
         return response;
     }
 
@@ -107,11 +105,10 @@ public class Rule37 extends AbstractRuleHandler {
             if (!ctx.indexName().isEmpty()) {
                 parseTree.add(ctx.indexName().getText());
             }
-            if (ctx.tableName() != null ) {
+            if (ctx.tableName() != null) {
                 parseTree.add(ctx.tableName().getText());
             }
         }
-
 
         @Override
         public void enterAlterTableStatement(DB2Parser.AlterTableStatementContext ctx) {
@@ -149,14 +146,14 @@ public class Rule37 extends AbstractRuleHandler {
 
         @Override
         public void enterCreateDatabaseStatement(DB2Parser.CreateDatabaseStatementContext ctx) {
-            if (ctx.databaseName() != null){
+            if (ctx.databaseName() != null) {
                 parseTree.add(ctx.databaseName().getText());
             }
         }
 
         @Override
         public void enterSubSelect(DB2Parser.SubSelectContext ctx) {
-            if(ctx.fromClause() != null){
+            if (ctx.fromClause() != null) {
                 List<DB2Parser.TableReferenceContext> tableReferenceContexts = ctx.fromClause().tableReference();
                 if (CollectionUtils.isNotEmpty(tableReferenceContexts)) {
                     List<String> tableReferenceList = new ArrayList<>();

@@ -63,9 +63,9 @@ public class RuleConstant {
 
     public static final DbType DB_TYPE = DbType.valueOf("db2");
     /**
-     * 规则长度，目前为35
+     * 规则长度，目前为60
      */
-    public static final int RULE_LENGTH = 37;
+    public static final int RULE_LENGTH = 60;
     /**
      * SQL语句类型
      */

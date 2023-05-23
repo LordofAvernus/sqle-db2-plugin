@@ -12,9 +12,7 @@ import com.actiontech.db2plugin.util.CommonUtil;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
-import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
-import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
 
 import java.util.ArrayList;
@@ -26,7 +24,7 @@ import java.util.concurrent.TimeUnit;
  * 审核规则53
  *
  * @author zhsy
- * @Date 2023-04-23
+ * @Date 2023-05-23
  */
 @Data
 @Slf4j
@@ -80,7 +78,6 @@ public class Rule53 extends AbstractRuleHandler {
                 Db2PluginGrpcServer.pool.releaseParser(parser);
             }
         }
-
         return response;
     }
 
@@ -127,6 +124,5 @@ public class Rule53 extends AbstractRuleHandler {
                 }
             }
         }
-
     }
 }

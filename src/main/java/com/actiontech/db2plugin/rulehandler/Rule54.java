@@ -14,7 +14,6 @@ import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
-import org.apache.commons.lang.StringUtils;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -25,7 +24,7 @@ import java.util.concurrent.TimeUnit;
  * 审核规则54
  *
  * @author zhsy
- * @Date 2023-04-23
+ * @Date 2023-05-23
  */
 @Data
 @Slf4j
@@ -71,7 +70,6 @@ public class Rule54 extends AbstractRuleHandler {
             if (indexColumnBol) {
                 return new Response(level, annotation);
             }
-
         } catch (Throwable e) {
             throw e;
         } finally {
@@ -79,7 +77,6 @@ public class Rule54 extends AbstractRuleHandler {
                 Db2PluginGrpcServer.pool.releaseParser(parser);
             }
         }
-
         return response;
     }
 
@@ -120,7 +117,5 @@ public class Rule54 extends AbstractRuleHandler {
                 indexColumnBol = true;
             }
         }
-
-
     }
 }
