@@ -1,19 +1,17 @@
 package com.actiontech.db2plugin.rulehandler;
 
-import com.actiontech.db2plugin.antlr4.DB2Lexer;
 import com.actiontech.db2plugin.antlr4.DB2Parser;
 import com.actiontech.db2plugin.antlr4.DB2ParserBaseListener;
 import com.actiontech.db2plugin.bean.Param;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
+import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
+import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.actiontech.db2plugin.util.CommonUtil;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
-import org.antlr.v4.runtime.CharStream;
-import org.antlr.v4.runtime.CharStreams;
-import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
@@ -21,6 +19,7 @@ import org.apache.commons.lang.StringUtils;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 审核规则35
@@ -32,7 +31,10 @@ import java.util.List;
 @Slf4j
 @EqualsAndHashCode(callSuper = false)
 public class Rule36 extends AbstractRuleHandler {
-
+    /**
+     * 支持的解析器类型列表
+     */
+    public List<ParserTypeEnum> parserTypeEnumList = Arrays.asList(ParserTypeEnum.ANTLR);
     /**
      * 支持的SQL类型列表
      */
@@ -58,19 +60,33 @@ public class Rule36 extends AbstractRuleHandler {
     public Response handle(String sql, List<String> sqlList) throws Throwable {
         Response response = new Response();
         response.setMessage(desc);
+        DB2Parser parser = null;
         int maxLength = CommonUtil.getRuleValue(params, RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME, 128);
-        List<String> list = ByteListener.authorityRule(sql);
-        if (CollectionUtils.isNotEmpty(list)){
-            for (String name : list) {
-                if (StringUtils.isNotEmpty(name)) {
-                    if (name.length() > maxLength) {
-                        response.setLevel(level);
-                        response.setMessage(desc);
-                        return response;
+        try {
+            parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
+            ParseTreeWalker walker = new ParseTreeWalker();
+            ByteListener listener = new ByteListener();
+            walker.walk(listener, parser.sqlStatement());
+            List<String> list = listener.parseTree;
+            if (CollectionUtils.isNotEmpty(list)){
+                for (String name : list) {
+                    if (StringUtils.isNotEmpty(name)) {
+                        if (name.length() > maxLength) {
+                            response.setLevel(level);
+                            response.setMessage(desc);
+                            return response;
+                        }
                     }
                 }
             }
+        } catch (Throwable e) {
+            throw e;
+        } finally {
+            if (parser != null) {
+                Db2PluginGrpcServer.pool.releaseParser(parser);
+            }
         }
+
         return response;
 
     }
@@ -79,17 +95,6 @@ public class Rule36 extends AbstractRuleHandler {
     @Data
     static class ByteListener extends DB2ParserBaseListener {
         private List<String> parseTree = new ArrayList<>();
-
-        public static List<String> authorityRule(String sql) {
-            CharStream input = CharStreams.fromString(sql);
-            DB2Lexer lexer = new DB2Lexer(input);
-            CommonTokenStream tokens = new CommonTokenStream(lexer);
-            DB2Parser parser = new DB2Parser(tokens);
-            ParseTreeWalker walker = new ParseTreeWalker();
-            ByteListener listener = new ByteListener();
-            walker.walk(listener, parser.sqlStatement());
-            return listener.getParseTree();
-        }
 
         @Override
         public void enterCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
