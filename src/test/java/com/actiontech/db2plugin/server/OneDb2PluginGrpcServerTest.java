@@ -1352,6 +1352,40 @@ public class OneDb2PluginGrpcServerTest {
     }
 
     @Test
+    public void testRule57() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_057")
+                .setDesc("select语句必须带limit")
+                .setAnnotation("如果查询的扫描行数很大，可能会导致优化器选择错误的索引甚至不走索引；最大查询行数可以根据业务需求调整，默认值：1000")
+                .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
+                .setLevel(RuleConstant.ERROR)
+                .addParams(com.actiontech.db2plugin.grpc.Param.newBuilder()
+                        .setKey(RuleConstant.LIMIT_ROW_COUNT)
+                        .setValue("3")
+                        .setDesc("最大查询行数可以根据业务需求调整，默认值：1000")
+                        .setType(RuleConstant.PARAM_TYPE_INT).build())
+                .build());
+
+        Vo.parseSql = "select * from table57 limit 4,4;";
+
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDmlOperate(RuleConstant.ERROR, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
+    @Test
     public void testRule58() {
         Vo.ruleList = new ArrayList<>();
         Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()

@@ -167,4 +167,6 @@ public class RuleConstant {
 
     public static final String INDEX_COLUMN_COUNT = "index_column_count";
 
+    public static final String LIMIT_ROW_COUNT = "limit_row_count";
+
 }
