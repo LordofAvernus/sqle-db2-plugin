@@ -158,7 +158,6 @@ public class Rule37 extends AbstractRuleHandler {
             }
         }
 
-
         @Override
         public void enterAlterProcedureSQLPLStatement(DB2Parser.AlterProcedureSQLPLStatementContext ctx) {
             if (ctx.PROCEDURE() != null) {
@@ -166,27 +165,26 @@ public class Rule37 extends AbstractRuleHandler {
             }
         }
 
-
         @Override
         public void enterCreateFunctionStatement(DB2Parser.CreateFunctionStatementContext ctx) {
             if (ctx.createFunctionStatementSqlTable() != null) {
                 parseTree.add(ctx.createFunctionStatementSqlTable().functionName().getText());
             }
-           if (ctx.createFunctionStatementSourced() != null) {
-               parseTree.add(ctx.createFunctionStatementSourced().functionName().getText());
-           }
-           if (ctx.createFunctionStatementExternalScalar() != null) {
-               parseTree.add(ctx.createFunctionStatementExternalScalar().functionName().getText());
-           }
-           if (ctx.createFunctionStatementExternalTable() != null) {
-               parseTree.add(ctx.createFunctionStatementExternalTable().functionName().getText());
-           }
-           if (ctx.createFunctionStatementInlineSqlScalar() != null) {
-               parseTree.add(ctx.createFunctionStatementInlineSqlScalar().functionName().getText());
-           }
-           if (ctx.createFunctionStatementCompiledSqlScalar() != null) {
-               parseTree.add(ctx.createFunctionStatementCompiledSqlScalar().functionName().getText());
-           }
+            if (ctx.createFunctionStatementSourced() != null) {
+                parseTree.add(ctx.createFunctionStatementSourced().functionName().getText());
+            }
+            if (ctx.createFunctionStatementExternalScalar() != null) {
+                parseTree.add(ctx.createFunctionStatementExternalScalar().functionName().getText());
+            }
+            if (ctx.createFunctionStatementExternalTable() != null) {
+                parseTree.add(ctx.createFunctionStatementExternalTable().functionName().getText());
+            }
+            if (ctx.createFunctionStatementInlineSqlScalar() != null) {
+                parseTree.add(ctx.createFunctionStatementInlineSqlScalar().functionName().getText());
+            }
+            if (ctx.createFunctionStatementCompiledSqlScalar() != null) {
+                parseTree.add(ctx.createFunctionStatementCompiledSqlScalar().functionName().getText());
+            }
         }
         @Override
         public void enterAlterFunctionStatement(DB2Parser.AlterFunctionStatementContext ctx) {
