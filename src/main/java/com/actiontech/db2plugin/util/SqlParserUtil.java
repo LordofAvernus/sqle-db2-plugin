@@ -561,6 +561,16 @@ public class SqlParserUtil {
         }
 
         @Override
+        public void enterCreateProcedureSQLPLStatement(DB2Parser.CreateProcedureSQLPLStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
+
+        @Override
+        public void enterAlterProcedureSQLPLStatement(DB2Parser.AlterProcedureSQLPLStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
+
+        @Override
         public void enterViewName(DB2Parser.ViewNameContext ctx) {
             if (sqlTypeEnum.compareTo(SqlTypeEnum.UNKNOWN) == 0) {
                 sqlTypeEnum = SqlTypeEnum.DML;

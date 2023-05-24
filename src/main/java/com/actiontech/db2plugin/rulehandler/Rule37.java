@@ -152,22 +152,56 @@ public class Rule37 extends AbstractRuleHandler {
         }
 
         @Override
-        public void enterCreateProcedureStatement(DB2Parser.CreateProcedureStatementContext ctx) {
+        public void enterCreateProcedureSQLPLStatement(DB2Parser.CreateProcedureSQLPLStatementContext ctx) {
             if (ctx.PROCEDURE() != null) {
-                parseTree.add(ctx.PROCEDURE().getText());
-            }
-        }
-        @Override
-        public void enterAlterProcedureStatement(DB2Parser.AlterProcedureStatementContext ctx) {
-            if (ctx.PROCEDURE() != null) {
-                parseTree.add(ctx.PROCEDURE().getText());
+                parseTree.add(ctx.procedureName().getText());
             }
         }
 
-        // TOTO function创建和修改
+
+        @Override
+        public void enterAlterProcedureSQLPLStatement(DB2Parser.AlterProcedureSQLPLStatementContext ctx) {
+            if (ctx.PROCEDURE() != null) {
+                parseTree.add(ctx.procedureName().getText());
+            }
+        }
+
+
         @Override
         public void enterCreateFunctionStatement(DB2Parser.CreateFunctionStatementContext ctx) {
-
+            if (ctx.createFunctionStatementSqlTable() != null) {
+                parseTree.add(ctx.createFunctionStatementSqlTable().functionName().getText());
+            }
+           if (ctx.createFunctionStatementSourced() != null) {
+               parseTree.add(ctx.createFunctionStatementSourced().functionName().getText());
+           }
+           if (ctx.createFunctionStatementExternalScalar() != null) {
+               parseTree.add(ctx.createFunctionStatementExternalScalar().functionName().getText());
+           }
+           if (ctx.createFunctionStatementExternalTable() != null) {
+               parseTree.add(ctx.createFunctionStatementExternalTable().functionName().getText());
+           }
+           if (ctx.createFunctionStatementInlineSqlScalar() != null) {
+               parseTree.add(ctx.createFunctionStatementInlineSqlScalar().functionName().getText());
+           }
+           if (ctx.createFunctionStatementCompiledSqlScalar() != null) {
+               parseTree.add(ctx.createFunctionStatementCompiledSqlScalar().functionName().getText());
+           }
+        }
+        @Override
+        public void enterAlterFunctionStatement(DB2Parser.AlterFunctionStatementContext ctx) {
+            if (ctx.alterFunctionStatementExternal() != null) {
+                parseTree.add(ctx.alterFunctionStatementExternal().functionDesignator1().functionName().getText());
+            }
+            if (ctx.alterFunctionStatementCompiledSqlScalar() != null) {
+                parseTree.add(ctx.alterFunctionStatementCompiledSqlScalar().functionDesignator2().functionName().getText());
+            }
+            if (ctx.alterFunctionStatementInlineSqlScalar() != null) {
+                parseTree.add(ctx.alterFunctionStatementInlineSqlScalar().functionDesignator2().functionName().getText());
+            }
+            if (ctx.alterFunctionStatementSqlTable() != null) {
+                parseTree.add(ctx.alterFunctionStatementSqlTable().functionDesignator2().functionName().getText());
+            }
         }
 
     }
