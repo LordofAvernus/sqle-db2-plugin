@@ -168,6 +168,5 @@ public class Rule36 extends AbstractRuleHandler {
                 }
             }
         }
-
     }
 }

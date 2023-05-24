@@ -150,5 +150,25 @@ public class Rule37 extends AbstractRuleHandler {
                 parseTree.add(ctx.sequenceName().getText());
             }
         }
+
+        @Override
+        public void enterCreateProcedureStatement(DB2Parser.CreateProcedureStatementContext ctx) {
+            if (ctx.PROCEDURE() != null) {
+                parseTree.add(ctx.PROCEDURE().getText());
+            }
+        }
+        @Override
+        public void enterAlterProcedureStatement(DB2Parser.AlterProcedureStatementContext ctx) {
+            if (ctx.PROCEDURE() != null) {
+                parseTree.add(ctx.PROCEDURE().getText());
+            }
+        }
+
+        // TOTO function创建和修改
+        @Override
+        public void enterCreateFunctionStatement(DB2Parser.CreateFunctionStatementContext ctx) {
+
+        }
+
     }
 }
