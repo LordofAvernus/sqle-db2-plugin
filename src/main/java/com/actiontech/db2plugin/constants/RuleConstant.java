@@ -63,9 +63,9 @@ public class RuleConstant {
 
     public static final DbType DB_TYPE = DbType.valueOf("db2");
     /**
-     * 规则长度，目前为35
+     * 规则长度，目前为60
      */
-    public static final int RULE_LENGTH = 35;
+    public static final int RULE_LENGTH = 60;
     /**
      * SQL语句类型
      */
@@ -114,6 +114,7 @@ public class RuleConstant {
     public static final String DELETE = "DELETE";
     public static final String VIEW = "VIEW";
     public static final String TABLE_NAME = "TABLE_NAME";
+    public static final String SCHEMA = "sys";
 
 
     /**
@@ -158,5 +159,9 @@ public class RuleConstant {
     public static final String ROWS_AFFECTED = "rowsAffected";
 
     public static final String SELECT_ALL = "select*";
+
+    public static final String EMPTY = "空";
+
+    public static final String INDEX_COLUMN_COUNT = "index_column_count";
 
 }

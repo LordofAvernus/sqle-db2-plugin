@@ -230,3 +230,31 @@ CREATE TABLE table35_1 (
                            name varchar(18),
                            id integer
 );
+
+--规则51执行初始化sql
+CREATE TABLE table51 (
+                         id integer ,
+                         name varchar(18),
+                         age integer
+);
+
+--规则53执行初始化sql
+CREATE TABLE table53 (
+                         id integer ,
+                         name varchar(18) NOT null,
+                         age integer
+);
+
+--规则54执行初始化sql
+CREATE TABLE table54 (
+                         id integer ,
+                         name varchar(18) NOT null,
+                         age integer,
+                         value varchar(18)
+);
+--规则55执行初始化sql
+CREATE TABLE table55 (
+                         id integer ,
+                         name varchar(18) NOT null,
+                         age integer
+);
