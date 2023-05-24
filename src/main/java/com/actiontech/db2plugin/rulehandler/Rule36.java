@@ -149,7 +149,7 @@ public class Rule36 extends AbstractRuleHandler {
         }
 
         @Override
-        public void exitSqlStatement(DB2Parser.SqlStatementContext ctx) {
+        public void enterSqlStatement(DB2Parser.SqlStatementContext ctx) {
             DB2Parser.AlterIndexStatementContext alterIndexContext = ctx.alterIndexStatement();
             if (alterIndexContext != null) {
                 if (!alterIndexContext.indexName().isEmpty()) {
@@ -166,18 +166,6 @@ public class Rule36 extends AbstractRuleHandler {
                     });
                     parseTree.addAll(strings);
                 }
-            }
-        }
-
-        @Override
-        public void enterDropStatement(DB2Parser.DropStatementContext ctx) {
-            //表
-            if (ctx.dropTableClause() != null) {
-                parseTree.add(ctx.dropTableClause().tableName().getText());
-            }
-            //索引
-            if (ctx.dropIndexClause() != null) {
-                parseTree.add(ctx.dropIndexClause().indexName().getText());
             }
         }
     }
