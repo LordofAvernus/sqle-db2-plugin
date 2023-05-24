@@ -1443,9 +1443,9 @@ public class OneDb2PluginGrpcServerTest {
         Vo.parseSql = "CREATE INDEX table60_index ON table60(id,name);";
         Vo.parseSql = "create sequence table60_sequence as int start with 1 increment by 1;";
         Vo.parseSql = "CREATE TRIGGER table60_trigger NO CASCADE BEFORE INSERT on table60 REFERENCING NEW as obj FOR EACH ROW MODE DB2SQL BEGIN ATOMIC (select * from table60 SEMICOLON); END";
-        Vo.parseSql = "create function table60_function() returns  VARCHAR(10) LANGUAGE SQL begin atomic return select name from table60;END";
-        Vo.parseSql = "CREATE  PROCEDURE  TABLE60_PROCEDURE(IN  emp_id  INTEGER,  OUT  emp_name  VARCHAR(50)) BEGIN SELECT  name  INTO  emp_name  FROM  table60  WHERE  id  =  emp_id; END";
-        Vo.parseSql = "CREATE TABLESPACE TABLE60_TABLESPACE;";
+        //Vo.parseSql = "create function table60_function() returns  VARCHAR(10) LANGUAGE SQL begin atomic return select name from table60;END";
+        //Vo.parseSql = "CREATE  PROCEDURE  TABLE60_PROCEDURE(IN  emp_id  INTEGER,  OUT  emp_name  VARCHAR(50)) BEGIN SELECT  name  INTO  emp_name  FROM  table60  WHERE  id  =  emp_id; END";
+        //Vo.parseSql = "CREATE TABLESPACE TABLE60_TABLESPACE;";
 
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;

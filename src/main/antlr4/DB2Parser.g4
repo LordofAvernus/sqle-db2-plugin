@@ -6521,8 +6521,20 @@ subSelect
 	orderByClause?
 	offsetClause?
 	fetchClause?
+    limitClause?
 	)
 	;
+
+limitClause
+    : LIMIT
+    (
+        (offset=INTEGERLITERAL ',')? limit=limitRowCount| limit=limitRowCount OFFSET offset=INTEGERLITERAL
+    )
+    ;
+
+limitRowCount
+    : INTEGERLITERAL
+    ;
 
 selectIntoStatement
 	: (

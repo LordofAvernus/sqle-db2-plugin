@@ -7978,6 +7978,26 @@ public interface DB2ParserListener extends ParseTreeListener {
 	 */
 	void exitSubSelect(DB2Parser.SubSelectContext ctx);
 	/**
+	 * Enter a parse tree produced by {@link DB2Parser#limitClause}.
+	 * @param ctx the parse tree
+	 */
+	void enterLimitClause(DB2Parser.LimitClauseContext ctx);
+	/**
+	 * Exit a parse tree produced by {@link DB2Parser#limitClause}.
+	 * @param ctx the parse tree
+	 */
+	void exitLimitClause(DB2Parser.LimitClauseContext ctx);
+	/**
+	 * Enter a parse tree produced by {@link DB2Parser#limitRowCount}.
+	 * @param ctx the parse tree
+	 */
+	void enterLimitRowCount(DB2Parser.LimitRowCountContext ctx);
+	/**
+	 * Exit a parse tree produced by {@link DB2Parser#limitRowCount}.
+	 * @param ctx the parse tree
+	 */
+	void exitLimitRowCount(DB2Parser.LimitRowCountContext ctx);
+	/**
 	 * Enter a parse tree produced by {@link DB2Parser#selectIntoStatement}.
 	 * @param ctx the parse tree
 	 */
