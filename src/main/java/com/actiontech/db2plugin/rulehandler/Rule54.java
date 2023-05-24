@@ -68,7 +68,7 @@ public class Rule54 extends AbstractRuleHandler {
             walker.walk(listener, parser.sqlStatement());
             boolean indexColumnBol = listener.indexColumnBol;
             if (indexColumnBol) {
-                return new Response(level, annotation);
+                return new Response(level, desc);
             }
         } catch (Throwable e) {
             throw e;

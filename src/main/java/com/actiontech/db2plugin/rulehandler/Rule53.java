@@ -68,7 +68,7 @@ public class Rule53 extends AbstractRuleHandler {
             String uniqueValue = CommonUtil.getRuleValue(params, RuleConstant.CONSTANT_UNIQUE, "uniq_");
             if (StringUtils.isNotEmpty(uniqueName)) {
                 if (!uniqueName.toLowerCase().startsWith(uniqueValue)) {
-                    return new Response(level, annotation);
+                    return new Response(level, desc);
                 }
             }
         } catch (Throwable e) {

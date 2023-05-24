@@ -55,7 +55,7 @@ public class Rule55 extends AbstractRuleHandler {
             walker.walk(listener, parser.sqlStatement());
             boolean flag = listener.flag;
             if (flag) {
-                return new Response(level, annotation);
+                return new Response(level, desc);
             }
         } catch (Throwable e) {
             throw e;
