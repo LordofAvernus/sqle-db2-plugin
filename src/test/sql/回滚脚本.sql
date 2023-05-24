@@ -72,3 +72,4 @@ DROP table table56_1;
 
 DROP TABLE TABLE58;
 DROP TABLE TABLE59;
+drop table TABLE60;

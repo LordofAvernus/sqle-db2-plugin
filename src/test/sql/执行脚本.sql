@@ -297,3 +297,7 @@ CREATE TABLE TABLE59 (
                          id bigint,
                          name varchar(20)
 );
+--规则60执行初始化sql
+CREATE TABLE TABLE60(id bigint,name varchar(25));
+CREATE view table60_view as select * from table60;
+
