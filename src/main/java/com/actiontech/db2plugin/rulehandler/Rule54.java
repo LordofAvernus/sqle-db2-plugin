@@ -50,7 +50,7 @@ public class Rule54 extends AbstractRuleHandler {
         Param param = new Param();
         param.setKey(RuleConstant.INDEX_COLUMN_COUNT);
         param.setValue("3");
-        param.setDesc("可配置最大索引列数量，默认3");
+        param.setDesc("可配置最大索引列数量");
         param.setType(RuleConstant.PARAM_TYPE_INT);
         params.add(param);
     }

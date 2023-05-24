@@ -50,7 +50,7 @@ public class Rule43 extends AbstractRuleHandler {
         Param param = new Param();
         param.setKey(RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME);
         param.setValue("3");
-        param.setDesc("可配置最大连表数，默认3");
+        param.setDesc("可配置最大连表数");
         param.setType(RuleConstant.PARAM_TYPE_INT);
         params.add(param);
     }

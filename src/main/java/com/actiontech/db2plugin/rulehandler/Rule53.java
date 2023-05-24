@@ -50,7 +50,7 @@ public class Rule53 extends AbstractRuleHandler {
         Param param = new Param();
         param.setKey(RuleConstant.CONSTANT_UNIQUE);
         param.setValue("uniq_");
-        param.setDesc("可配置索引前缀，默认uniq_");
+        param.setDesc("可配置索引前缀");
         param.setType(RuleConstant.PARAM_TYPE_STRING);
         params.add(param);
     }

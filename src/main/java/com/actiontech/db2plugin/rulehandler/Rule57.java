@@ -50,7 +50,7 @@ public class Rule57 extends AbstractRuleHandler {
         Param param = new Param();
         param.setKey(RuleConstant.LIMIT_ROW_COUNT);
         param.setValue("1000");
-        param.setDesc("最大查询行数可以根据业务需求调整，默认值：1000");
+        param.setDesc("最大查询行数可以根据业务需求调整");
         param.setType(RuleConstant.PARAM_TYPE_INT);
         params.add(param);
     }

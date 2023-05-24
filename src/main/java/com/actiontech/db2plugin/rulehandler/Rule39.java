@@ -50,7 +50,7 @@ public class Rule39 extends AbstractRuleHandler {
         Param param = new Param();
         param.setKey(RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME);
         param.setValue("100");
-        param.setDesc("可配置最大表字段数，默认100");
+        param.setDesc("可配置最大表字段数");
         param.setType(RuleConstant.PARAM_TYPE_INT);
         params.add(param);
     }

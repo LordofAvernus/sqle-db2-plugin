@@ -50,7 +50,7 @@ public class Rule45 extends AbstractRuleHandler {
         Param param = new Param();
         param.setKey(RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME);
         param.setValue("5");
-        param.setDesc("可配置阈值，默认5");
+        param.setDesc("可配置阈值");
         param.setType(RuleConstant.PARAM_TYPE_INT);
         params.add(param);
     }
@@ -103,15 +103,17 @@ public class Rule45 extends AbstractRuleHandler {
                     }
                 });
             }
-        }
 
-        @Override
-        public void enterReferentialConstraint(DB2Parser.ReferentialConstraintContext ctx) {
-            List<DB2Parser.ColumnNameContext> columnNameContexts = ctx.columnName();
-            if (CollectionUtils.isNotEmpty(columnNameContexts) && columnNameContexts.size() >1) {
-                indexCount = columnNameContexts.size();
-            }else {
-                indexCount ++;
+            List<DB2Parser.ReferentialConstraintContext> referentialConstraintContexts = ctx.referentialConstraint();
+            if (CollectionUtils.isNotEmpty(referentialConstraintContexts)) {
+                referentialConstraintContexts.forEach(s ->{
+                    List<DB2Parser.ColumnNameContext> columnNameContexts = s.columnName();
+                    if (CollectionUtils.isNotEmpty(columnNameContexts) && columnNameContexts.size() >1) {
+                        indexCount = columnNameContexts.size();
+                    }else {
+                        indexCount ++;
+                    }
+                });
             }
         }
 
