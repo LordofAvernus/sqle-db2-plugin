@@ -169,16 +169,5 @@ public class Rule36 extends AbstractRuleHandler {
             }
         }
 
-        @Override
-        public void enterDropStatement(DB2Parser.DropStatementContext ctx) {
-            //表
-            if (ctx.dropTableClause() != null) {
-                parseTree.add(ctx.dropTableClause().tableName().getText());
-            }
-            //索引
-            if (ctx.dropIndexClause() != null) {
-                parseTree.add(ctx.dropIndexClause().indexName().getText());
-            }
-        }
     }
 }

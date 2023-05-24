@@ -36,7 +36,7 @@ public class Rule37 extends AbstractRuleHandler {
     /**
      * 支持的SQL类型列表
      */
-    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DDL, SqlTypeEnum.DML, SqlTypeEnum.DCL);
+    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DDL);
     String name = "Db2_037";
     String desc = "schema名称禁止以SYS开头";
     String annotation = "DB2官方声明，使用以 SYS 开头的schema名称可能会对将来升级数据库带来潜在的问题。";
@@ -132,19 +132,6 @@ public class Rule37 extends AbstractRuleHandler {
         }
 
         @Override
-        public void enterDropStatement(DB2Parser.DropStatementContext ctx) {
-            if (ctx.dropTableClause() != null) {
-                parseTree.add(ctx.dropTableClause().tableName().getText());
-            }
-            if (ctx.dropIndexClause() != null) {
-                parseTree.add(ctx.dropIndexClause().indexName().getText());
-            }
-            if (ctx.dropViewClause() != null) {
-                parseTree.add(ctx.dropViewClause().viewName().getText());
-            }
-        }
-
-        @Override
         public void enterCreateDatabaseStatement(DB2Parser.CreateDatabaseStatementContext ctx) {
             if (ctx.databaseName() != null) {
                 parseTree.add(ctx.databaseName().getText());
@@ -152,42 +139,13 @@ public class Rule37 extends AbstractRuleHandler {
         }
 
         @Override
-        public void enterSubSelect(DB2Parser.SubSelectContext ctx) {
-            if (ctx.fromClause() != null) {
-                List<DB2Parser.TableReferenceContext> tableReferenceContexts = ctx.fromClause().tableReference();
-                if (CollectionUtils.isNotEmpty(tableReferenceContexts)) {
-                    List<String> tableReferenceList = new ArrayList<>();
-                    tableReferenceContexts.stream().forEach(x -> {
-                        tableReferenceList.add(x.getText());
-                    });
-                    parseTree.addAll(tableReferenceList);
-                }
-            }
-        }
-
-        @Override
-        public void enterInsertStatement(DB2Parser.InsertStatementContext ctx) {
-            if (ctx.tableName() != null) {
-                parseTree.add(ctx.tableName().getText());
-            }
-        }
-
-        @Override
-        public void enterSearchedUpdate(DB2Parser.SearchedUpdateContext ctx) {
-            if (ctx.tableName() != null) {
-                parseTree.add(ctx.tableName().getText());
-            }
-        }
-
-        @Override
-        public void enterSearchedDelete(DB2Parser.SearchedDeleteContext ctx) {
-            if (ctx.tableName() != null) {
-                parseTree.add(ctx.tableName().getText());
-            }
-        }
-
-        @Override
         public void enterCreateSequenceStatement(DB2Parser.CreateSequenceStatementContext ctx) {
+            if (ctx.sequenceName() != null) {
+                parseTree.add(ctx.sequenceName().getText());
+            }
+        }
+        @Override
+        public void enterAlterSequenceStatement(DB2Parser.AlterSequenceStatementContext ctx) {
             if (ctx.sequenceName() != null) {
                 parseTree.add(ctx.sequenceName().getText());
             }
