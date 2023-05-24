@@ -8,6 +8,7 @@ import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
+import com.actiontech.db2plugin.util.CommonUtil;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
@@ -58,17 +59,18 @@ public class Rule45 extends AbstractRuleHandler {
     public Response handle(String sql, List<String> sqlList) throws Throwable {
         Response response = new Response();
         response.setMessage(desc);
+        Integer maxIndex = CommonUtil.getRuleValue(params, RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME, 5);
         DB2Parser parser = null;
         try {
             parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
             ParseTreeWalker walker = new ParseTreeWalker();
             Rule45Listener listener = new Rule45Listener();
             walker.walk(listener, parser.sqlStatement());
-//            if (listener.result){
-//                response.setLevel(level);
-//                response.setMessage(desc);
-//                return response;
-//            }
+            if (listener.indexCount > maxIndex){
+                response.setLevel(level);
+                response.setMessage(desc);
+                return response;
+            }
         } catch (Throwable e) {
             throw e;
         } finally {
@@ -82,14 +84,54 @@ public class Rule45 extends AbstractRuleHandler {
     @Data
     static class Rule45Listener extends DB2ParserBaseListener {
         Integer indexCount = 0;
-        // 外键
+        @Override
+        public void enterCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
+            List<DB2Parser.UniqueConstraintContext> uniqueConstraintContexts = ctx.uniqueConstraint();
+            if (CollectionUtils.isNotEmpty(uniqueConstraintContexts)) {
+                uniqueConstraintContexts.forEach(s ->{
+                    indexCount = s.columnName().size();
+                });
+            }
+            List<DB2Parser.CreateTableColumnDefinitionContext> tableColumnDefinition = ctx.createTableColumnDefinition();
+            if (CollectionUtils.isNotEmpty(tableColumnDefinition)) {
+                tableColumnDefinition.forEach(s ->{
+                    DB2Parser.CreateTableColumnConstraintContext tableColumnConstraint = s.createTableColumnConstraint();
+                    if (tableColumnConstraint != null && tableColumnConstraint.UNIQUE() != null) {
+                         if (s.columnName() != null) {
+                             indexCount ++;
+                         }
+                    }
+                });
+            }
+        }
+
         @Override
         public void enterReferentialConstraint(DB2Parser.ReferentialConstraintContext ctx) {
             List<DB2Parser.ColumnNameContext> columnNameContexts = ctx.columnName();
-            if (CollectionUtils.isNotEmpty(columnNameContexts)) {
+            if (CollectionUtils.isNotEmpty(columnNameContexts) && columnNameContexts.size() >1) {
                 indexCount = columnNameContexts.size();
+            }else {
+                indexCount ++;
             }
         }
+
+        @Override
+        public void enterAlterTableStatement(DB2Parser.AlterTableStatementContext ctx) {
+            List<DB2Parser.AlterTableOptionListContext> contexts = ctx.alterTableOptionList();
+            if (CollectionUtils.isNotEmpty(contexts)) {
+                contexts.forEach(s ->{
+                    DB2Parser.ReferentialConstraintContext referentialConstraintContext = s.referentialConstraint();
+                    if (referentialConstraintContext != null) {
+                        indexCount = referentialConstraintContext.columnName().size();
+                    }
+                    DB2Parser.UniqueConstraintContext uniqueConstraintContext = s.uniqueConstraint();
+                    if (uniqueConstraintContext != null) {
+                        indexCount = uniqueConstraintContext.columnName().size();
+                    }
+                });
+            }
+        }
+
     }
 
 }
