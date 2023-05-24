@@ -149,7 +149,7 @@ public class Rule36 extends AbstractRuleHandler {
         }
 
         @Override
-        public void exitSqlStatement(DB2Parser.SqlStatementContext ctx) {
+        public void enterSqlStatement(DB2Parser.SqlStatementContext ctx) {
             DB2Parser.AlterIndexStatementContext alterIndexContext = ctx.alterIndexStatement();
             if (alterIndexContext != null) {
                 if (!alterIndexContext.indexName().isEmpty()) {
