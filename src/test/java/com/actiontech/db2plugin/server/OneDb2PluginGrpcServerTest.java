@@ -52,8 +52,7 @@ public class OneDb2PluginGrpcServerTest {
         try {
             // 初始参数值
             Vo.dsn = DSN.newBuilder()
-                    //.setHost("10.186.64.107")
-                    .setHost("127.0.0.1")
+                    .setHost("10.186.64.107")
                     .setPort("50000")
                     .setUser("db2inst1")
                     .setPassword("123456")
@@ -1170,6 +1169,43 @@ public class OneDb2PluginGrpcServerTest {
         try {
             // 执行校验规则
             execDmlOperate(RuleConstant.NOTICE, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
+    @Test
+    public void testRule50() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_050")
+                .setDesc("对象命名不建议大小写字母混合")
+                .setAnnotation("数据库对象命名规范，不推荐采用大小写混用的形式建议词语之间使用下划线连接，提高代码可读性")
+                .setCategory(RuleConstant.RULE_TYPE_NAMING_CONVENTION)
+                .setLevel(RuleConstant.NOTICE)
+                .build());
+
+
+        //Vo.parseSql = "CREATE TABLE TABLE50( id bigint,name varchar(25));";
+        Vo.parseSql = "CREATE view table50View as select * from table60;";
+        //Vo.parseSql = "CREATE INDEX table50_index ON table50(id,name);";
+        //Vo.parseSql = "create sequence table50_sequence as int start with 1 increment by 1;";
+        //Vo.parseSql = "CREATE TRIGGER table50_trigger NO CASCADE BEFORE INSERT on table60 REFERENCING NEW as obj FOR EACH ROW MODE DB2SQL BEGIN ATOMIC (select * from table60 SEMICOLON); END";
+        //Vo.parseSql = "create function Ttable50_function() returns  VARCHAR(10) LANGUAGE SQL begin atomic return select name from table60;END";
+        //Vo.parseSql = "CREATE  PROCEDURE  TABLE60_PROCEDURE(IN  emp_id  INTEGER,  OUT  emp_name  VARCHAR(50)) BEGIN SELECT  name  INTO  emp_name  FROM  table60  WHERE  id  =  emp_id; END";
+        //Vo.parseSql = "CREATE TABLESPACE TABLE60_TABLESPACE;";
+
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDdlOperate(RuleConstant.ERROR, isExecuteDb);
         } catch (Throwable e) {
             expectedEx.expect(Throwable.class);
             // 所抛出的错误信息
