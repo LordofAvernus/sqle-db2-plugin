@@ -1178,6 +1178,43 @@ public class OneDb2PluginGrpcServerTest {
     }
 
     @Test
+    public void testRule49() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_049")
+                .setDesc("对象命名只能使用英文、下划线或数字，首字母必须是英文")
+                .setAnnotation("通过配置该规则可以规范指定业务的数据对象命名规则")
+                .setCategory(RuleConstant.RULE_TYPE_NAMING_CONVENTION)
+                .setLevel(RuleConstant.ERROR)
+                .build());
+
+
+        //Vo.parseSql = "CREATE TABLE TABLE50( id bigint,name varchar(25));";
+        Vo.parseSql = "CREATE view _table50View as select * from table60;";
+        //Vo.parseSql = "CREATE INDEX table50_index ON table50(id,name);";
+        //Vo.parseSql = "create sequence table50_sequence as int start with 1 increment by 1;";
+        //Vo.parseSql = "CREATE TRIGGER table50_trigger NO CASCADE BEFORE INSERT on table60 REFERENCING NEW as obj FOR EACH ROW MODE DB2SQL BEGIN ATOMIC (select * from table60 SEMICOLON); END";
+        //Vo.parseSql = "create function Ttable50_function() returns  VARCHAR(10) LANGUAGE SQL begin atomic return select name from table60;END";
+        //Vo.parseSql = "CREATE  PROCEDURE  TABLE60_PROCEDURE(IN  emp_id  INTEGER,  OUT  emp_name  VARCHAR(50)) BEGIN SELECT  name  INTO  emp_name  FROM  table60  WHERE  id  =  emp_id; END";
+        //Vo.parseSql = "CREATE TABLESPACE TABLE60_TABLESPACE;";
+
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDdlOperate(RuleConstant.ERROR, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
+    @Test
     public void testRule50() {
         Vo.ruleList = new ArrayList<>();
         Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()

@@ -249,6 +249,10 @@ create table table43_3(ID INTEGER primary key NOT NULL,table43_2_id INTEGER,NAME
 create table table43_4(ID INTEGER primary key NOT NULL,table43_3_id INTEGER,NAME VARCHAR(250));
 create table table43_5(ID INTEGER primary key NOT NULL,table43_4_id INTEGER,NAME VARCHAR(250));
 
+--规则49执行初始化sql
+CREATE TABLE TABLE49( id bigint,name varchar(25));
+
+
 --规则50执行初始化sql
 CREATE TABLE TABLE50( id bigint,name varchar(25));
 
