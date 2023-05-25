@@ -53,7 +53,7 @@ public class Rule46 extends AbstractRuleHandler {
         try {
             parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
             ParseTreeWalker walker = new ParseTreeWalker();
-            Rule45Listener listener = new Rule45Listener();
+            Rule46Listener listener = new Rule46Listener();
             walker.walk(listener, parser.sqlStatement());
             if (!listener.result){
                 response.setLevel(level);
@@ -71,7 +71,7 @@ public class Rule46 extends AbstractRuleHandler {
     }
 
     @Data
-    static class Rule45Listener extends DB2ParserBaseListener {
+    static class Rule46Listener extends DB2ParserBaseListener {
         boolean result = false;
 
         @Override
