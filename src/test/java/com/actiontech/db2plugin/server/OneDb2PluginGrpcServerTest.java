@@ -164,7 +164,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.ERROR)
                 .build());
         //Vo.parseSql = "select * from TABKE1;";
-        Vo.parseSql ="SELECT id, score ,(SELECT COUNT(*) FROM table3 WHERE table3.id = table2.id) AS count FROM table3;";
+        Vo.parseSql = "SELECT id, score ,(SELECT COUNT(*) FROM table3 WHERE table3.id = table2.id) AS count FROM table3;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -302,7 +302,7 @@ public class OneDb2PluginGrpcServerTest {
         //Vo.parseSql = "CREATE TRIGGER table6_trigger no cascade before insert on table6 referencing new as obj for each row set obj.id=nextval for sales1_seq;";
         //Vo.parseSql = "create trigger table6_trigger no cascade before insert on table7 referencing new as newrow for each ROW mode DB2SQL begin atomic select * from table7;END;";
         //Vo.parseSql = "CREATE TRIGGER table6_trigger before update on table6 referencing old as o new as n for each row when ( n.name = '2' ) set n.name = '3';";
-        Vo.parseSql ="CREATE TRIGGER table6_trigger NO CASCADE BEFORE INSERT on table6 REFERENCING NEW as obj FOR EACH ROW MODE DB2SQL BEGIN ATOMIC (select * from table7 SEMICOLON); END";
+        Vo.parseSql = "CREATE TRIGGER table6_trigger NO CASCADE BEFORE INSERT on table6 REFERENCING NEW as obj FOR EACH ROW MODE DB2SQL BEGIN ATOMIC (select * from table7 SEMICOLON); END";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = "drop TRIGGER table6_trigger;";
@@ -667,6 +667,7 @@ public class OneDb2PluginGrpcServerTest {
                     String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
         }
     }
+
     @Test
     public void testRule19() {
         Vo.ruleList = new ArrayList<>();
@@ -976,7 +977,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.WARN)
                 .build());
         //Vo.parseSql = "select name from table29 where name like '%abc' and id like '' and value = 2;";
-        Vo.parseSql ="select name from table29 where name like '%abc' and id like '' and value = 2;";
+        Vo.parseSql = "select name from table29 where name like '%abc' and id like '' and value = 2;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = "";
@@ -1046,6 +1047,7 @@ public class OneDb2PluginGrpcServerTest {
                     String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
         }
     }
+
     @Test
     public void testRule32() {
         Vo.ruleList = new ArrayList<>();
@@ -1076,6 +1078,7 @@ public class OneDb2PluginGrpcServerTest {
                     String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
         }
     }
+
     @Test
     public void testRule33() {
         Vo.ruleList = new ArrayList<>();
@@ -1204,6 +1207,37 @@ public class OneDb2PluginGrpcServerTest {
                     String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
         }
     }
+
+    @Test
+    public void testRule52() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_052")
+                .setDesc("JOIN字段类型不一致")
+                .setAnnotation("JOIN字段类型不一致会导致类型不匹配发生隐式准换，建议开启此规则，避免索引失效")
+                .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
+                .setLevel(RuleConstant.WARN)
+                .build());
+        Vo.parseSql = "select * from table52 t1 left join table52_1 t2  on t1.id = t2.id join table52_2 t3 on t2.id = t3.name;";
+        //Vo.parseSql = "select * from table52 t1 left join table52_2 t2  on t1.id = t2.id;";
+        //Vo.parseSql = "select * from table52 t1 left join table52_2 t2  on t1.id = t2.name;";
+
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDmlOperate(RuleConstant.WARN, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
 
     @Test
     public void testRule53() {

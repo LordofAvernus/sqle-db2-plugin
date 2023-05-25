@@ -255,6 +255,23 @@ CREATE TABLE table51 (
                          name varchar(18),
                          age integer
 );
+--规则52执行初始化sql
+CREATE TABLE table52 (
+                         id integer ,
+                         name varchar(18),
+                         age integer
+);
+CREATE TABLE table52_1 (
+                           id varchar(18) ,
+                           name varchar(18),
+                           age integer
+);
+CREATE TABLE table52_2 (
+                           id integer ,
+                           name varchar(18),
+                           age integer
+);
+
 
 --规则53执行初始化sql
 CREATE TABLE table53 (
