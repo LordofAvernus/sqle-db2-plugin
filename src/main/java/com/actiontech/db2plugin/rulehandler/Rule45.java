@@ -14,11 +14,14 @@ import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
 import org.apache.commons.collections4.CollectionUtils;
-
+import org.apache.commons.lang.StringUtils;
+import java.sql.*;
+import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+
 
 /**
  * 审核规则35
@@ -65,6 +68,7 @@ public class Rule45 extends AbstractRuleHandler {
             parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
             ParseTreeWalker walker = new ParseTreeWalker();
             Rule45Listener listener = new Rule45Listener();
+            listener.connection=connection;
             walker.walk(listener, parser.sqlStatement());
             if (listener.indexCount > maxIndex){
                 response.setLevel(level);
@@ -84,6 +88,7 @@ public class Rule45 extends AbstractRuleHandler {
     @Data
     static class Rule45Listener extends DB2ParserBaseListener {
         Integer indexCount = 0;
+        Connection connection;
         @Override
         public void enterCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
             List<DB2Parser.UniqueConstraintContext> uniqueConstraintContexts = ctx.uniqueConstraint();
@@ -97,9 +102,9 @@ public class Rule45 extends AbstractRuleHandler {
                 tableColumnDefinition.forEach(s ->{
                     DB2Parser.CreateTableColumnConstraintContext tableColumnConstraint = s.createTableColumnConstraint();
                     if (tableColumnConstraint != null && tableColumnConstraint.UNIQUE() != null) {
-                         if (s.columnName() != null) {
-                             indexCount ++;
-                         }
+                        if (s.columnName() != null) {
+                            indexCount ++;
+                        }
                     }
                 });
             }
@@ -119,8 +124,16 @@ public class Rule45 extends AbstractRuleHandler {
 
         @Override
         public void enterAlterTableStatement(DB2Parser.AlterTableStatementContext ctx) {
+            String schemaName = "";
+            String tableName = "";
             List<DB2Parser.AlterTableOptionListContext> contexts = ctx.alterTableOptionList();
             if (CollectionUtils.isNotEmpty(contexts)) {
+                DB2Parser.AlterTableNameContext alterTableNameContext = ctx.alterTableName();
+                tableName = alterTableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+                if (alterTableNameContext.schemaName() != null) {
+                    schemaName = alterTableNameContext.schemaName().getText();
+                }
+                Integer count = Rule45Util.getIndexCount(connection, schemaName, tableName);
                 contexts.forEach(s ->{
                     DB2Parser.ReferentialConstraintContext referentialConstraintContext = s.referentialConstraint();
                     if (referentialConstraintContext != null) {
@@ -131,7 +144,47 @@ public class Rule45 extends AbstractRuleHandler {
                         indexCount = uniqueConstraintContext.columnName().size();
                     }
                 });
+                indexCount = count + indexCount;
             }
+        }
+    }
+
+    static class Rule45Util {
+        public static Integer getIndexCount(Connection connection, String schemaName, String tableName) {
+            Statement st = null;
+            ResultSet rs = null;
+            String querySql = "";
+            Integer indexCount = 0;
+            try {
+                if (StringUtils.isEmpty(schemaName)) {
+                    schemaName = connection.getSchema();
+                }
+                //是否存在索引
+                querySql = String.format("SELECT * from syscat.indexes WHERE TABSCHEMA  = '%s' AND TABNAME = '%s';", schemaName.toUpperCase(), tableName.toUpperCase());
+                st = connection.createStatement();
+                rs = st.executeQuery(querySql);
+                while (rs.next()) {
+                    indexCount ++;
+                }
+            } catch (SQLException e) {
+                e.printStackTrace();
+            } finally {
+                if (rs != null) {
+                    try {
+                        rs.close();
+                    } catch (SQLException e) {
+                        e.printStackTrace();
+                    }
+                }
+                if (st != null) {
+                    try {
+                        st.close();
+                    } catch (SQLException e) {
+                        e.printStackTrace();
+                    }
+                }
+            }
+            return indexCount;
         }
     }
 }
