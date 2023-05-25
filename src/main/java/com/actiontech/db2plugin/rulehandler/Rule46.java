@@ -104,23 +104,6 @@ public class Rule46 extends AbstractRuleHandler {
                 });
             }
         }
-
-        @Override
-        public void enterAlterTableStatement(DB2Parser.AlterTableStatementContext ctx) {
-            List<DB2Parser.AlterTableOptionListContext> contexts = ctx.alterTableOptionList();
-            if (CollectionUtils.isNotEmpty(contexts)) {
-                contexts.forEach(s ->{
-                    DB2Parser.ReferentialConstraintContext referentialConstraintContext = s.referentialConstraint();
-                    if (referentialConstraintContext != null) {
-                        result = true;
-                    }
-                    DB2Parser.UniqueConstraintContext uniqueConstraintContext = s.uniqueConstraint();
-                    if (uniqueConstraintContext != null) {
-                        result = true;
-                    }
-                });
-            }
-        }
     }
 
 }
