@@ -259,6 +259,9 @@ CREATE TABLE TABLE50( id bigint,name varchar(25));
 --规则47执行初始化sql
 CREATE TABLE table47_1 (id integer  primary KEY NOT null,name varchar(250) ,age integer ,proname CLOB );
 
+--规则48执行初始化sql
+CREATE TABLE table48 (id integer  primary KEY NOT null,name varchar(250) ,age integer ,proname varchar(250) );
+
 --规则51执行初始化sql
 CREATE TABLE table51 (
                          id integer ,

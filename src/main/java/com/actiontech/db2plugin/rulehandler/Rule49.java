@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit;
  * 审核规则50
  *
  * @author zhsy
- * @Date 2023-05-23
+ * @Date 2023-05-25
  */
 @Data
 @Slf4j
@@ -34,13 +34,12 @@ public class Rule49 extends AbstractRuleHandler {
      * 支持的SQL类型列表
      */
     public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DDL);
-    String name = "Db2_050";
+    String name = "Db2_049";
     String desc = "对象命名只能使用英文、下划线或数字，首字母必须是英文";
     String annotation = "通过配置该规则可以规范指定业务的数据对象命名规则";
     String category = RuleConstant.RULE_TYPE_NAMING_CONVENTION;
     String level = RuleConstant.ERROR;
 
-    static final String NAMING_REGULAREXPRESSION = "^[a-zA-Z][a-zA-Z0-9_]*$";
 
     @Override
     public void maintenanceParams() {
@@ -80,7 +79,7 @@ public class Rule49 extends AbstractRuleHandler {
             List<DB2Parser.TableNameContext> tableNameContexts = ctx.tableName();
             for (DB2Parser.TableNameContext nameContext : tableNameContexts) {
                 String name = nameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-                if (!name.matches(NAMING_REGULAREXPRESSION)) {
+                if (!name.matches(RuleConstant.NAMING_REGULAREXPRESSION)) {
                     flag = true;
                 }
             }
@@ -90,7 +89,7 @@ public class Rule49 extends AbstractRuleHandler {
         public void enterCreateViewStatement(DB2Parser.CreateViewStatementContext ctx) {
             DB2Parser.ViewNameContext viewNameContext = ctx.viewName();
             String name = viewNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            if (!name.matches(NAMING_REGULAREXPRESSION)) {
+            if (!name.matches(RuleConstant.NAMING_REGULAREXPRESSION)) {
                 flag = true;
             }
         }
@@ -99,7 +98,7 @@ public class Rule49 extends AbstractRuleHandler {
         public void enterCreateIndexStatement(DB2Parser.CreateIndexStatementContext ctx) {
             DB2Parser.IndexNameContext indexNameContext = ctx.indexName();
             String name = indexNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            if (!name.matches(NAMING_REGULAREXPRESSION)) {
+            if (!name.matches(RuleConstant.NAMING_REGULAREXPRESSION)) {
                 flag = true;
             }
         }
@@ -108,7 +107,7 @@ public class Rule49 extends AbstractRuleHandler {
         public void enterCreateSequenceStatement(DB2Parser.CreateSequenceStatementContext ctx) {
             DB2Parser.SequenceNameContext sequenceNameContext = ctx.sequenceName();
             String name = sequenceNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            if (!name.matches(NAMING_REGULAREXPRESSION)) {
+            if (!name.matches(RuleConstant.NAMING_REGULAREXPRESSION)) {
                 flag = true;
             }
         }
@@ -117,7 +116,7 @@ public class Rule49 extends AbstractRuleHandler {
         public void enterCreateTriggerStatement(DB2Parser.CreateTriggerStatementContext ctx) {
             DB2Parser.TriggerNameContext triggerNameContext = ctx.triggerName();
             String name = triggerNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            if (!name.matches(NAMING_REGULAREXPRESSION)) {
+            if (!name.matches(RuleConstant.NAMING_REGULAREXPRESSION)) {
                 flag = true;
             }
         }
@@ -143,7 +142,7 @@ public class Rule49 extends AbstractRuleHandler {
             if (ctx.createFunctionStatementCompiledSqlScalar() != null) {
                 name = ctx.createFunctionStatementCompiledSqlScalar().functionName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
             }
-            if (!name.matches(NAMING_REGULAREXPRESSION)) {
+            if (!name.matches(RuleConstant.NAMING_REGULAREXPRESSION)) {
                 flag = true;
             }
         }
@@ -152,7 +151,7 @@ public class Rule49 extends AbstractRuleHandler {
         public void enterCreateDatabaseStatement(DB2Parser.CreateDatabaseStatementContext ctx) {
             DB2Parser.DatabaseNameContext databaseNameContext = ctx.databaseName();
             String name = databaseNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            if (!name.matches(NAMING_REGULAREXPRESSION)) {
+            if (!name.matches(RuleConstant.NAMING_REGULAREXPRESSION)) {
                 flag = true;
             }
         }
@@ -161,7 +160,7 @@ public class Rule49 extends AbstractRuleHandler {
         public void enterCreateProcedureSQLPLStatement(DB2Parser.CreateProcedureSQLPLStatementContext ctx) {
             DB2Parser.ProcedureNameContext procedureNameContext = ctx.procedureName();
             String name = procedureNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            if (!name.matches(NAMING_REGULAREXPRESSION)) {
+            if (!name.matches(RuleConstant.NAMING_REGULAREXPRESSION)) {
                 flag = true;
             }
         }
@@ -170,7 +169,7 @@ public class Rule49 extends AbstractRuleHandler {
         public void enterCreateTablespaceStatement(DB2Parser.CreateTablespaceStatementContext ctx) {
             DB2Parser.TablespaceNameContext tablespaceNameContext = ctx.tablespaceName();
             String name = tablespaceNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            if (!name.matches(NAMING_REGULAREXPRESSION)) {
+            if (!name.matches(RuleConstant.NAMING_REGULAREXPRESSION)) {
                 flag = true;
             }
         }

@@ -169,4 +169,6 @@ public class RuleConstant {
 
     public static final String LIMIT_ROW_COUNT = "limit_row_count";
 
+    public static final String NAMING_REGULAREXPRESSION = "^[a-zA-Z][a-zA-Z0-9_]*$";
+
 }
