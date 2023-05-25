@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit;
  * 审核规则35
  *
  * @author zhsy
- * @Date 2023-04-23
+ * @Date 2023-05-24
  */
 @Data
 @Slf4j
@@ -133,7 +133,5 @@ public class Rule45 extends AbstractRuleHandler {
                 });
             }
         }
-
     }
-
 }

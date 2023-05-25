@@ -13,7 +13,6 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
-import org.apache.commons.lang.StringUtils;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -24,7 +23,7 @@ import java.util.concurrent.TimeUnit;
  * 审核规则57
  *
  * @author zhsy
- * @Date 2023-05-23
+ * @Date 2023-05-24
  */
 @Data
 @Slf4j
@@ -67,7 +66,7 @@ public class Rule57 extends AbstractRuleHandler {
             int limitRowCount = listener.limitRowCount;
             boolean flag = listener.flag;
             int rows = CommonUtil.getRuleValue(params, RuleConstant.LIMIT_ROW_COUNT, 1000);
-            if (flag){
+            if (flag) {
                 return new Response(level, desc);
             }
             if (limitRowCount > rows) {
@@ -89,12 +88,11 @@ public class Rule57 extends AbstractRuleHandler {
         int limitRowCount;
         boolean flag = false;
 
-
         @Override
         public void enterSubSelect(DB2Parser.SubSelectContext ctx) {
-            if (ctx.limitClause() == null){
+            if (ctx.limitClause() == null) {
                 flag = true;
-            }else {
+            } else {
                 limitRowCount = Integer.parseInt(ctx.limitClause().limitRowCount().getText());
             }
         }

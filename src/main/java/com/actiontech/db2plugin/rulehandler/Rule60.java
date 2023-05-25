@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit;
  * 审核规则60
  *
  * @author zhsy
- * @Date 2023-04-23
+ * @Date 2023-05-24
  */
 @Data
 @Slf4j
@@ -56,8 +56,8 @@ public class Rule60 extends AbstractRuleHandler {
             RuleListener listener = new RuleListener();
             listener.connection = connection;
             walker.walk(listener, parser.sqlStatement());
-            boolean falg = listener.flag;
-            if (falg) {
+            boolean flag = listener.flag;
+            if (flag) {
                 return new Response(level, desc);
             }
         } catch (Throwable e) {
@@ -67,7 +67,6 @@ public class Rule60 extends AbstractRuleHandler {
                 Db2PluginGrpcServer.pool.releaseParser(parser);
             }
         }
-
         return response;
     }
 
