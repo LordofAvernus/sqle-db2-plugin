@@ -143,7 +143,7 @@ public class Db2PluginGrpcServer {
             System.out.println("1|2|unix|" + socketPath + "|grpc");
         }
 
-        notImplementRuleIdList = Arrays.asList(41,42);
+        notImplementRuleIdList = Arrays.asList(42);
         List<AbstractRuleHandler> ruleList = new ArrayList<>();
         for (int i = 1; i <= RuleConstant.RULE_LENGTH; i++) {
             if (notImplementRuleIdList.contains(i)) {

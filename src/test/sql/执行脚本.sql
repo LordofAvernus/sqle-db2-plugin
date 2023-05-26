@@ -239,8 +239,19 @@ CREATE INDEX table37_index_name ON table37 (id);
 --规则38执行初始化sql
 create table table38(ID  INTEGER primary key NOT NULL,NAME VARCHAR(250));
 CREATE  INDEX table38Index ON table38 (id,name);
+--规则39执行初始化sql
+create table table39(ID  INTEGER primary key NOT NULL,NAME VARCHAR(250));
 --规则40执行初始化sql
 create table table40(ID  INTEGER primary key NOT NULL,NAME VARCHAR(250));
+
+--规则41执行初始化sql
+CREATE TABLE TABLE41(
+                        id integer NOT null,
+                        name varchar(250) NOT null,
+                        age varchar(250)
+);
+CREATE TABLESPACE TABLE41_TABLESPACE;
+
 --规则43执行初始化sql
 create table table43(ID  INTEGER primary key NOT NULL,NAME VARCHAR(250));
 create table table43_1(ID INTEGER primary key NOT NULL,table43_id INTEGER,NAME VARCHAR(250));
@@ -248,10 +259,15 @@ create table table43_2(ID INTEGER primary key NOT NULL,table43_1_id INTEGER,NAME
 create table table43_3(ID INTEGER primary key NOT NULL,table43_2_id INTEGER,NAME VARCHAR(250));
 create table table43_4(ID INTEGER primary key NOT NULL,table43_3_id INTEGER,NAME VARCHAR(250));
 create table table43_5(ID INTEGER primary key NOT NULL,table43_4_id INTEGER,NAME VARCHAR(250));
-
+--规则45执行初始化sql
+create table table45(ID  INTEGER primary key NOT NULL,NAME VARCHAR(250));
+CREATE  INDEX table45_index ON table45 (id,name);
+--规则47执行初始化sql
+create table table47(ID  INTEGER primary key NOT NULL,NAME VARCHAR(250));
+--规则48执行初始化sql
+create table table48(ID  INTEGER primary key NOT NULL,NAME VARCHAR(250));
 --规则49执行初始化sql
 CREATE TABLE TABLE49( id bigint,name varchar(25));
-
 
 --规则50执行初始化sql
 CREATE TABLE TABLE50( id bigint,name varchar(25));

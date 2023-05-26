@@ -105,6 +105,23 @@ public class CommonUtil {
     }
 
     /***
+     * 获取规则的默认值float
+     * @return 规则默认值
+     */
+    public static Float getRuleFloatValue(List<Param> params, String key, int defaultValue) {
+        Float ruleValue = Float.valueOf(defaultValue);
+        // 获取params信息
+        if (CollectionUtils.isNotEmpty(params)) {
+            Optional<String> value = params.stream().filter(q -> key.equals(q.getKey()))
+                    .map(Param::getValue).findFirst();
+            if (value.isPresent()) {
+                ruleValue = Float.valueOf(value.get());
+            }
+        }
+        return ruleValue;
+    }
+
+    /***
      * 获取规则的默认值
      * @return 规则默认值
      */
