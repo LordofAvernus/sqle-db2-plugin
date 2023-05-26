@@ -457,8 +457,6 @@ public class Db2PluginGrpcServer {
                 List<String> sqls = sqlList.stream().map(AuditSQL::getQuery).collect(Collectors.toList());
                 AuditResults.Builder auditResults;
                 AuditResult.Builder builder;
-                // 要显示的规则等级列表
-                List<String> levelList = Arrays.asList(RuleConstant.NOTICE, RuleConstant.WARN, RuleConstant.ERROR);
                 for (String sql : sqls) {
                     sql = sql.trim();
                     auditResults = AuditResults.newBuilder();
@@ -490,7 +488,7 @@ public class Db2PluginGrpcServer {
                         }
 
                         // 处理规则
-                        handleRule(sqls, auditResults, builder, levelList, sql, rule);
+                        handleRule(sqls, auditResults, builder, sql, rule);
                     }
                     auditResponse.addAuditResults(auditResults);
                 }
@@ -575,13 +573,12 @@ public class Db2PluginGrpcServer {
          * @return true:已经写到响应中;false:未写到响应中
          */
         private static void handleRule(List<String> sqls, AuditResults.Builder auditResults,
-                                       AuditResult.Builder builder, List<String> levelList, String sql,
-                                       AbstractRuleHandler rule) {
+                                       AuditResult.Builder builder, String sql, AbstractRuleHandler rule) {
             // 遍历匹配所有规则
             AuditResult auditResult;
             try {
                 Response response = rule.handle(sql, sqls);
-                if (levelList.stream().anyMatch(q -> q.equals(response.getLevel()))) {
+                if (StringUtils.isNotEmpty(response.getLevel())) {
                     auditResult = builder.setLevel(response.getLevel())
                             .setMessage(response.getMessage()).setRuleName(rule.getName()).build();
                     auditResults.addResults(auditResult);
