@@ -375,7 +375,7 @@ public class SqlParserUtil {
             String regex = ".*(yyyy).*|(.*mm.*)|(.*dd.*)|(.*hh.*)|(.*mi.*)|(.*ss.*)";
             boolean isMatch = originalText.toLowerCase().matches(regex);
             if (isMatch) {
-                parameterizeSql.append(originalText).append(" ");
+                parameterizeSql.append(RuleConstant.BLANK_SPACE).append(originalText);
                 return originalText;
             }
             // 数值替换为?
@@ -387,7 +387,16 @@ public class SqlParserUtil {
             } else if (node.getSymbol().getType() == -1) {
                 parameterizeSql.append(RuleConstant.SEMICOLON);
             } else {
-                parameterizeSql.append(originalText).append(RuleConstant.BLANK_SPACE);
+                if (!originalText.equals(RuleConstant.SEMICOLON)
+                        && !originalText.equalsIgnoreCase("<EOF>")) {
+                    if (parameterizeSql.length() > 0 && parameterizeSql.charAt(parameterizeSql.length() - 1) == ' ') {
+                        parameterizeSql.deleteCharAt(parameterizeSql.length() - 1);
+                    }
+                    if (parameterizeSql.length() > 0 && !originalText.trim().equals(RuleConstant.COMMA)) {
+                        parameterizeSql.append(RuleConstant.BLANK_SPACE);
+                    }
+                    parameterizeSql.append(originalText.trim());
+                }
             }
             return originalText;
         }

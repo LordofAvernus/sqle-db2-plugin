@@ -20,6 +20,7 @@ import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.dialect.db2.visitor.DB2OutputVisitor;
 import com.alibaba.druid.sql.parser.ParserException;
+import com.alibaba.druid.sql.parser.SQLParserFeature;
 import com.alibaba.druid.sql.visitor.ParameterizedOutputVisitorUtils;
 import com.google.protobuf.ByteString;
 import io.grpc.Server;
@@ -388,36 +389,16 @@ public class Db2PluginGrpcServer {
             ArrayList<Node> nodes = new ArrayList<>();
             String sql = request.getSql().getQuery().trim();
             try {
-                List<SQLStatement> stmtList = SQLUtils.parseStatements(sql, DbType.db2);
-                for (SQLStatement stmt : stmtList) {
-                    StringBuilder out = new StringBuilder();
-                    DB2OutputVisitor visitor = new DB2OutputVisitor(out);
-                    stmt.accept(visitor);
+                List<String> sqlList = SqlParserUtil.splitStatementToPieces(sql);
+                for (String sqlStr : sqlList) {
                     Node.Builder node = Node.newBuilder();
-                    node.setText(out.toString());
+                    node.setText(sqlStr);
                     node.setType(SqlParserUtil.classifySql(sql));
-                    // SQL finger print
-                    node.setFingerprint(ParameterizedOutputVisitorUtils.parameterize(node.getText(), DbType.db2));
+                    // 自己实现参数值替换为?
+                    node.setFingerprint(SqlParserUtil.parameterizeDb2Sql(node.getText()));
                     nodes.add(node.build());
                 }
                 resp.addAllNodes(nodes);
-            } catch (ParserException ex) {
-                try {
-                    nodes.clear();
-                    List<String> sqlList = SqlParserUtil.splitStatementToPieces(sql);
-                    for (String sqlStr : sqlList) {
-                        Node.Builder node = Node.newBuilder();
-                        node.setText(sqlStr);
-                        node.setType(SqlParserUtil.classifySql(sql));
-                        // 自己实现参数值替换为?
-                        node.setFingerprint(SqlParserUtil.parameterizeDb2Sql(node.getText()));
-                        nodes.add(node.build());
-                    }
-                    resp.addAllNodes(nodes);
-                } catch (Throwable e) {
-                    log.error("druid parse method exception:{}", ExceptionUtils.getFullStackTrace(e));
-                    responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
-                }
             } catch (Throwable e) {
                 log.error("parse method exception:{}", ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
