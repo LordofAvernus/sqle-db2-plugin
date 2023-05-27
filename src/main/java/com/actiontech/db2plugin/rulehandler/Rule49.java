@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 审核规则50
+ * 审核规则49
  *
  * @author zhsy
  * @Date 2023-05-25

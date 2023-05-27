@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 审核规则35
+ * 审核规则47
  *
  * @author zhsy
  * @Date 2023-05-25
@@ -50,18 +50,20 @@ public class Rule47 extends AbstractRuleHandler {
         params = new ArrayList<>();
         Param param = new Param();
         param.setKey(RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME);
-        param.setValue("");
+        param.setValue(RuleConstant.EMPTY);
         param.setDesc("可配置阈值");
         param.setType(RuleConstant.PARAM_TYPE_STRING);
         params.add(param);
     }
 
-
     @Override
     public Response handle(String sql, List<String> sqlList) throws Throwable {
         Response response = new Response();
         response.setMessage(desc);
-        String value = CommonUtil.getRuleValue(params, RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME, "");
+        String value = CommonUtil.getRuleValue(params, RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME, RuleConstant.EMPTY);
+        if (RuleConstant.EMPTY.equals(value)) {
+            return response;
+        }
         DB2Parser parser = null;
         try {
             parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
@@ -70,7 +72,7 @@ public class Rule47 extends AbstractRuleHandler {
             walker.walk(listener, parser.sqlStatement());
             List<String> result = listener.result;
             if (StringUtils.isNotEmpty(value)) {
-                String[] split = value.split(",");
+                String[] split = value.split(RuleConstant.COMMA);
                 for (int i = 0; i < split.length; i++) {
                     if (CollectionUtils.isNotEmpty(result)) {
                         for (String type : result) {
@@ -100,7 +102,8 @@ public class Rule47 extends AbstractRuleHandler {
 
         @Override
         public void enterCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
-            List<DB2Parser.CreateTableColumnDefinitionContext> tableColumnDefinition = ctx.createTableColumnDefinition();
+            List<DB2Parser.CreateTableColumnDefinitionContext> tableColumnDefinition
+                    = ctx.createTableColumnDefinition();
             if (CollectionUtils.isNotEmpty(tableColumnDefinition)) {
                 List<String> dateType = new ArrayList<>();
                 tableColumnDefinition.forEach(s ->{
@@ -114,7 +117,8 @@ public class Rule47 extends AbstractRuleHandler {
         public void enterAlterTableOptionList(DB2Parser.AlterTableOptionListContext ctx) {
             DB2Parser.ColumnAlterationContext columnAlterationContext = ctx.columnAlteration();
             if (columnAlterationContext != null) {
-                List<DB2Parser.ColumnAlterationOptionListContext> list = columnAlterationContext.columnAlterationOptionList();
+                List<DB2Parser.ColumnAlterationOptionListContext> list
+                        = columnAlterationContext.columnAlterationOptionList();
                 if (CollectionUtils.isNotEmpty(list)) {
                     List<String> dateType = new ArrayList<>();
                     list.forEach(s ->{
