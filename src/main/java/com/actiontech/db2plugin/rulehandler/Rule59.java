@@ -78,10 +78,5 @@ public class Rule59 extends AbstractRuleHandler {
             flag = true;
         }
 
-        @Override
-        public void enterAlterFunctionStatement(DB2Parser.AlterFunctionStatementContext ctx) {
-            flag = true;
-        }
-
     }
 }
