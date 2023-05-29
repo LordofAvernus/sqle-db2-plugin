@@ -9,6 +9,7 @@ import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.actiontech.db2plugin.util.CommonUtil;
+import com.actiontech.db2plugin.util.Db2Util;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
@@ -92,7 +93,16 @@ public class Rule42 extends AbstractRuleHandler {
         Connection connection;
 
         @Override
-        public void enterAlterTableStatement(DB2Parser.AlterTableStatementContext ctx) {
+        public void enterTableReference(DB2Parser.TableReferenceContext ctx) {
+            String schemaName = "";
+            String tableName = "";
+            DB2Parser.TableNameContext tableNameContext = ctx.singleTableReference().tableName();
+            tableName = tableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            if (tableNameContext.schemaName() != null) {
+                schemaName = tableNameContext.schemaName().getText();
+            }
+            // 判断该sql 是否符合全表扫描
+            boolean executePlan = Db2Util.getExecutePlan(connection, schemaName, tableName);
 
         }
     }

@@ -16,6 +16,7 @@ import org.apache.commons.lang.exception.ExceptionUtils;
 
 import java.sql.*;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * 获取数据库链接类
@@ -25,6 +26,8 @@ import java.util.*;
  */
 @Slf4j
 public class Db2Util {
+
+    private static AtomicInteger STMT_NO_GEN = new AtomicInteger(Long.valueOf(System.currentTimeMillis() / 10000000L).intValue());
 
     public static List<ExplainRecord> explainPlan(String rawSql, Connection conn) throws SQLException {
         CommonUtil util = new CommonUtil();
@@ -333,5 +336,42 @@ public class Db2Util {
             }
         }
         return columns;
+    }
+
+
+
+    public static boolean getExecutePlan(Connection connection, String tableSchema, String tableName) {
+        Statement statement = null;
+        ResultSet rs = null;
+        try {
+            // Get metadata of the database
+            DatabaseMetaData databaseMetaData = connection.getMetaData();
+            if (StringUtils.isEmpty(tableSchema)) {
+                tableSchema = connection.getSchema();
+            }
+            Integer stmtNo = STMT_NO_GEN.incrementAndGet();
+            String querySql = String.format("SELECT * from syscat.indexes WHERE TABSCHEMA  = '%s' and TABNAME = '%s';",tableSchema.toUpperCase(), tableName.toUpperCase());
+            statement = connection.createStatement();
+            rs = statement.executeQuery(querySql);
+
+
+
+
+
+            while (rs.next()) {
+
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            if (rs != null) {
+                try {
+                    rs.close();
+                } catch (SQLException e) {
+                    e.printStackTrace();
+                }
+            }
+        }
+return  true;
     }
 }
