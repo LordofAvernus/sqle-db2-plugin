@@ -9,13 +9,13 @@ import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.actiontech.db2plugin.util.CommonUtil;
+import com.actiontech.db2plugin.util.Db2Util;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
 import org.apache.commons.collections4.CollectionUtils;
-import org.apache.commons.lang.StringUtils;
-import java.sql.*;
+
 import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -68,9 +68,9 @@ public class Rule45 extends AbstractRuleHandler {
             parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
             ParseTreeWalker walker = new ParseTreeWalker();
             Rule45Listener listener = new Rule45Listener();
-            listener.connection=connection;
+            listener.connection = connection;
             walker.walk(listener, parser.sqlStatement());
-            if (listener.indexCount > maxIndex){
+            if (listener.indexCount > maxIndex) {
                 response.setLevel(level);
                 response.setMessage(desc);
                 return response;
@@ -89,21 +89,22 @@ public class Rule45 extends AbstractRuleHandler {
     static class Rule45Listener extends DB2ParserBaseListener {
         Integer indexCount = 0;
         Connection connection;
+
         @Override
         public void enterCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
             List<DB2Parser.UniqueConstraintContext> uniqueConstraintContexts = ctx.uniqueConstraint();
             if (CollectionUtils.isNotEmpty(uniqueConstraintContexts)) {
-                uniqueConstraintContexts.forEach(s ->{
+                uniqueConstraintContexts.forEach(s -> {
                     indexCount = s.columnName().size();
                 });
             }
             List<DB2Parser.CreateTableColumnDefinitionContext> tableColumnDefinition = ctx.createTableColumnDefinition();
             if (CollectionUtils.isNotEmpty(tableColumnDefinition)) {
-                tableColumnDefinition.forEach(s ->{
+                tableColumnDefinition.forEach(s -> {
                     DB2Parser.CreateTableColumnConstraintContext tableColumnConstraint = s.createTableColumnConstraint();
                     if (tableColumnConstraint != null && tableColumnConstraint.UNIQUE() != null) {
                         if (s.columnName() != null) {
-                            indexCount ++;
+                            indexCount++;
                         }
                     }
                 });
@@ -111,12 +112,12 @@ public class Rule45 extends AbstractRuleHandler {
 
             List<DB2Parser.ReferentialConstraintContext> referentialConstraintContexts = ctx.referentialConstraint();
             if (CollectionUtils.isNotEmpty(referentialConstraintContexts)) {
-                referentialConstraintContexts.forEach(s ->{
+                referentialConstraintContexts.forEach(s -> {
                     List<DB2Parser.ColumnNameContext> columnNameContexts = s.columnName();
-                    if (CollectionUtils.isNotEmpty(columnNameContexts) && columnNameContexts.size() >1) {
+                    if (CollectionUtils.isNotEmpty(columnNameContexts) && columnNameContexts.size() > 1) {
                         indexCount = columnNameContexts.size();
-                    }else {
-                        indexCount ++;
+                    } else {
+                        indexCount++;
                     }
                 });
             }
@@ -133,8 +134,8 @@ public class Rule45 extends AbstractRuleHandler {
                 if (alterTableNameContext.schemaName() != null) {
                     schemaName = alterTableNameContext.schemaName().getText();
                 }
-                Integer count = Rule45Util.getIndexCount(connection, schemaName, tableName);
-                contexts.forEach(s ->{
+                Integer count = Db2Util.getIndexCount(connection, schemaName, tableName);
+                contexts.forEach(s -> {
                     DB2Parser.ReferentialConstraintContext referentialConstraintContext = s.referentialConstraint();
                     if (referentialConstraintContext != null) {
                         indexCount = referentialConstraintContext.columnName().size();
@@ -146,45 +147,6 @@ public class Rule45 extends AbstractRuleHandler {
                 });
                 indexCount = count + indexCount;
             }
-        }
-    }
-
-    static class Rule45Util {
-        public static Integer getIndexCount(Connection connection, String schemaName, String tableName) {
-            Statement st = null;
-            ResultSet rs = null;
-            String querySql = "";
-            Integer indexCount = 0;
-            try {
-                if (StringUtils.isEmpty(schemaName)) {
-                    schemaName = connection.getSchema();
-                }
-                //是否存在索引
-                querySql = String.format("SELECT * from syscat.indexes WHERE TABSCHEMA  = '%s' AND TABNAME = '%s';", schemaName.toUpperCase(), tableName.toUpperCase());
-                st = connection.createStatement();
-                rs = st.executeQuery(querySql);
-                while (rs.next()) {
-                    indexCount ++;
-                }
-            } catch (SQLException e) {
-                e.printStackTrace();
-            } finally {
-                if (rs != null) {
-                    try {
-                        rs.close();
-                    } catch (SQLException e) {
-                        e.printStackTrace();
-                    }
-                }
-                if (st != null) {
-                    try {
-                        st.close();
-                    } catch (SQLException e) {
-                        e.printStackTrace();
-                    }
-                }
-            }
-            return indexCount;
         }
     }
 }
