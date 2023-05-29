@@ -129,8 +129,8 @@ public class Rule45 extends AbstractRuleHandler {
             List<DB2Parser.AlterTableOptionListContext> contexts = ctx.alterTableOptionList();
             if (CollectionUtils.isNotEmpty(contexts)) {
                 for (DB2Parser.AlterTableOptionListContext context : contexts) {
-                    // 过滤掉删除和rename的sql
-                    if (context.DROP() != null || context.RENAME() != null) {
+                    // 只处理add和alter的sql
+                    if (context.ADD() == null && context.ALTER() == null) {
                         continue;
                     }
                     DB2Parser.ReferentialConstraintContext referentialConstraintContext = context.referentialConstraint();
