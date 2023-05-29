@@ -78,19 +78,6 @@ public class Rule44 extends AbstractRuleHandler {
                 result = true;
             }
         }
-        @Override
-        public void enterAlterProcedureSQLPLStatement(DB2Parser.AlterProcedureSQLPLStatementContext ctx) {
-            if (ctx.PROCEDURE() != null) {
-                result = true;
-            }
-        }
-
-        @Override
-        public void enterDropProcedureClause(DB2Parser.DropProcedureClauseContext ctx) {
-            if (ctx.PROCEDURE() != null){
-                result = true;
-            }
-        }
     }
 
 }
