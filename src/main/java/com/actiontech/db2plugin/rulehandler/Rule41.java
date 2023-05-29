@@ -43,7 +43,7 @@ public class Rule41 extends AbstractRuleHandler {
     String name = "Db2_041";
     String desc = "大表上存在修改列操作";
     String annotation = "对大表执行ALTER TABLE操作可能引发性能、数据丢失的问题。";
-    String category = RuleConstant.RULE_TYPE_DML_CONVENTION;
+    String category = RuleConstant.RULE_TYPE_DDL_CONVENTION;
     String level = RuleConstant.WARN;
 
     @Override

@@ -143,8 +143,6 @@ public class Db2PluginGrpcServer {
             // 不要在这里之前调用标准输出，可能会导致 go-plugin 读取错误的连接信息
             System.out.println("1|2|unix|" + socketPath + "|grpc");
         }
-
-        notImplementRuleIdList = Arrays.asList(42);
         List<AbstractRuleHandler> ruleList = new ArrayList<>();
         for (int i = 1; i <= RuleConstant.RULE_LENGTH; i++) {
             if (notImplementRuleIdList.contains(i)) {
