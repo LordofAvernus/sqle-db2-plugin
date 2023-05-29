@@ -125,28 +125,51 @@ public class Rule45 extends AbstractRuleHandler {
 
         @Override
         public void enterAlterTableStatement(DB2Parser.AlterTableStatementContext ctx) {
-            String schemaName = "";
-            String tableName = "";
+            Integer count = 0;
             List<DB2Parser.AlterTableOptionListContext> contexts = ctx.alterTableOptionList();
             if (CollectionUtils.isNotEmpty(contexts)) {
-                DB2Parser.AlterTableNameContext alterTableNameContext = ctx.alterTableName();
-                tableName = alterTableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-                if (alterTableNameContext.schemaName() != null) {
-                    schemaName = alterTableNameContext.schemaName().getText();
-                }
-                Integer count = Db2Util.getIndexCount(connection, schemaName, tableName);
-                contexts.forEach(s -> {
+                for (DB2Parser.AlterTableOptionListContext s : contexts) {
                     DB2Parser.ReferentialConstraintContext referentialConstraintContext = s.referentialConstraint();
                     if (referentialConstraintContext != null) {
                         indexCount = referentialConstraintContext.columnName().size();
+                        count = indexCount(ctx);
                     }
                     DB2Parser.UniqueConstraintContext uniqueConstraintContext = s.uniqueConstraint();
                     if (uniqueConstraintContext != null) {
                         indexCount = uniqueConstraintContext.columnName().size();
+                        count = indexCount(ctx);
                     }
-                });
+                }
                 indexCount = count + indexCount;
             }
+        }
+
+        @Override
+        public void enterCreateIndexStatement(DB2Parser.CreateIndexStatementContext ctx) {
+            Integer count = 0;
+            DB2Parser.TableNameContext tableNameContext = ctx.tableName();
+            DB2Parser.IndexNameContext indexNameContext = ctx.indexName();
+            String schemaName = "";
+            String tableName = "";
+            if (tableNameContext.schemaName() != null) {
+                schemaName = tableNameContext.schemaName().getText();
+            }
+            tableName = tableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            count = Db2Util.getIndexCount(connection, schemaName, tableName);
+            indexCount = count + 1;
+        }
+
+        private Integer indexCount(DB2Parser.AlterTableStatementContext ctx) {
+            String schemaName = "";
+            String tableName = "";
+            Integer count = 0;
+            DB2Parser.AlterTableNameContext alterTableNameContext = ctx.alterTableName();
+            tableName = alterTableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            if (alterTableNameContext.schemaName() != null) {
+                schemaName = alterTableNameContext.schemaName().getText();
+            }
+            count = Db2Util.getIndexCount(connection, schemaName, tableName);
+            return  count;
         }
     }
 }

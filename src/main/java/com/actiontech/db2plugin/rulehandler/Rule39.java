@@ -99,27 +99,34 @@ public class Rule39 extends AbstractRuleHandler {
 
         @Override
         public void enterAlterTableStatement(DB2Parser.AlterTableStatementContext ctx) {
+            Integer count = 0;
+            List<DB2Parser.AlterTableOptionListContext> contexts = ctx.alterTableOptionList();
+            if (CollectionUtils.isNotEmpty(contexts)) {
+                for (DB2Parser.AlterTableOptionListContext s : contexts) {
+                    DB2Parser.AlterTableColumnDefinitionContext alterTableColumnDefinitionContext = s.alterTableColumnDefinition();
+                    if (alterTableColumnDefinitionContext != null) {
+                        if (alterTableColumnDefinitionContext.columnName() != null) {
+                            fieldCount++;
+                            count = columnCount(ctx);
+                        }
+                    }
+                }
+            }
+            fieldCount = count + fieldCount;
+        }
+
+        private Integer columnCount(DB2Parser.AlterTableStatementContext ctx) {
             String schemaName = "";
             String tableName = "";
+            Integer count = 0;
             DB2Parser.AlterTableNameContext alterTableNameContext = ctx.alterTableName();
             tableName = alterTableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
             if (alterTableNameContext.schemaName() != null) {
                 schemaName = alterTableNameContext.schemaName().getText();
             }
             // 统计当前表在数据库存在存在多少列
-            Integer count = Db2Util.getFieldCount(connection, schemaName, tableName);
-            List<DB2Parser.AlterTableOptionListContext> contexts = ctx.alterTableOptionList();
-            if (CollectionUtils.isNotEmpty(contexts)) {
-                contexts.forEach(s -> {
-                    DB2Parser.AlterTableColumnDefinitionContext alterTableColumnDefinitionContext = s.alterTableColumnDefinition();
-                    if (alterTableColumnDefinitionContext != null) {
-                        if (alterTableColumnDefinitionContext.columnName() != null) {
-                            fieldCount++;
-                        }
-                    }
-                });
-            }
-            fieldCount = count + fieldCount;
+            count = Db2Util.getFieldCount(connection, schemaName, tableName);
+            return  count;
         }
     }
 }
