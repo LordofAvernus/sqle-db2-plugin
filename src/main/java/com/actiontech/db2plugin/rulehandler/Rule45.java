@@ -24,10 +24,10 @@ import java.util.concurrent.TimeUnit;
 
 
 /**
- * 审核规则35
+ * 审核规则45
  *
  * @author zhsy
- * @Date 2023-05-24
+ * @Date 2023-05-29
  */
 @Data
 @Slf4j
@@ -128,13 +128,17 @@ public class Rule45 extends AbstractRuleHandler {
             Integer count = 0;
             List<DB2Parser.AlterTableOptionListContext> contexts = ctx.alterTableOptionList();
             if (CollectionUtils.isNotEmpty(contexts)) {
-                for (DB2Parser.AlterTableOptionListContext s : contexts) {
-                    DB2Parser.ReferentialConstraintContext referentialConstraintContext = s.referentialConstraint();
+                for (DB2Parser.AlterTableOptionListContext context : contexts) {
+                    // 过滤掉删除和rename的sql
+                    if (context.DROP() != null || context.RENAME() != null) {
+                        continue;
+                    }
+                    DB2Parser.ReferentialConstraintContext referentialConstraintContext = context.referentialConstraint();
                     if (referentialConstraintContext != null) {
                         indexCount = referentialConstraintContext.columnName().size();
                         count = indexCount(ctx);
                     }
-                    DB2Parser.UniqueConstraintContext uniqueConstraintContext = s.uniqueConstraint();
+                    DB2Parser.UniqueConstraintContext uniqueConstraintContext = context.uniqueConstraint();
                     if (uniqueConstraintContext != null) {
                         indexCount = uniqueConstraintContext.columnName().size();
                         count = indexCount(ctx);
@@ -148,7 +152,6 @@ public class Rule45 extends AbstractRuleHandler {
         public void enterCreateIndexStatement(DB2Parser.CreateIndexStatementContext ctx) {
             Integer count = 0;
             DB2Parser.TableNameContext tableNameContext = ctx.tableName();
-            DB2Parser.IndexNameContext indexNameContext = ctx.indexName();
             String schemaName = "";
             String tableName = "";
             if (tableNameContext.schemaName() != null) {
@@ -162,7 +165,7 @@ public class Rule45 extends AbstractRuleHandler {
         private Integer indexCount(DB2Parser.AlterTableStatementContext ctx) {
             String schemaName = "";
             String tableName = "";
-            Integer count = 0;
+            Integer count;
             DB2Parser.AlterTableNameContext alterTableNameContext = ctx.alterTableName();
             tableName = alterTableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
             if (alterTableNameContext.schemaName() != null) {

@@ -21,12 +21,13 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 /**
- * 审核规则35
+ * 审核规则39
  *
  * @author zhsy
- * @Date 2023-04-23
+ * @Date 2023-05-29
  */
 @Data
 @Slf4j
@@ -61,9 +62,9 @@ public class Rule39 extends AbstractRuleHandler {
     public Response handle(String sql, List<String> sqlList) throws Throwable {
         Response response = new Response();
         response.setMessage(desc);
-        int maxCount = CommonUtil.getRuleValue(params, RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME, 100);
         DB2Parser parser = null;
         try {
+            int maxCount = CommonUtil.getRuleValue(params, RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME, 100);
             parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
             ParseTreeWalker walker = new ParseTreeWalker();
             Rule39Listener listener = new Rule39Listener();
@@ -102,8 +103,11 @@ public class Rule39 extends AbstractRuleHandler {
             Integer count = 0;
             List<DB2Parser.AlterTableOptionListContext> contexts = ctx.alterTableOptionList();
             if (CollectionUtils.isNotEmpty(contexts)) {
+                // 过来掉非新增列的sql
+                contexts = contexts.stream().filter(q -> q.ADD() != null).collect(Collectors.toList());
                 for (DB2Parser.AlterTableOptionListContext s : contexts) {
-                    DB2Parser.AlterTableColumnDefinitionContext alterTableColumnDefinitionContext = s.alterTableColumnDefinition();
+                    DB2Parser.AlterTableColumnDefinitionContext alterTableColumnDefinitionContext
+                            = s.alterTableColumnDefinition();
                     if (alterTableColumnDefinitionContext != null) {
                         if (alterTableColumnDefinitionContext.columnName() != null) {
                             fieldCount++;
@@ -118,7 +122,7 @@ public class Rule39 extends AbstractRuleHandler {
         private Integer columnCount(DB2Parser.AlterTableStatementContext ctx) {
             String schemaName = "";
             String tableName = "";
-            Integer count = 0;
+            Integer count;
             DB2Parser.AlterTableNameContext alterTableNameContext = ctx.alterTableName();
             tableName = alterTableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
             if (alterTableNameContext.schemaName() != null) {
