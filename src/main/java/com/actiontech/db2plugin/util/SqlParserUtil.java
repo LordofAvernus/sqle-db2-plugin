@@ -519,6 +519,10 @@ public class SqlParserUtil {
         public void enterDropProcedureClause(DB2Parser.DropProcedureClauseContext ctx) {
             sqlTypeEnum = SqlTypeEnum.DDL;
         }
+        @Override
+        public void enterCreateProcedureSQLPLStatement(DB2Parser.CreateProcedureSQLPLStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
 
         @Override
         public void enterDropTriggerClause(DB2Parser.DropTriggerClauseContext ctx) {
@@ -558,11 +562,6 @@ public class SqlParserUtil {
         @Override
         public void enterGrantTableStatement(DB2Parser.GrantTableStatementContext ctx) {
             sqlTypeEnum = SqlTypeEnum.DCL;
-        }
-
-        @Override
-        public void enterCreateProcedureSQLPLStatement(DB2Parser.CreateProcedureSQLPLStatementContext ctx) {
-            sqlTypeEnum = SqlTypeEnum.DDL;
         }
 
         @Override

@@ -230,6 +230,24 @@ CREATE TABLE table35_1 (
                            name varchar(18),
                            id integer
 );
+--规则36执行初始化sql
+create table table36(ID  INTEGER primary key NOT NULL,NAME VARCHAR(250));
+CREATE INDEX table36_index_name ON table36 (id);
+--规则37执行初始化sql
+create table table37(ID  INTEGER primary key NOT NULL,NAME VARCHAR(250));
+CREATE INDEX table37_index_name ON table37 (id);
+--规则38执行初始化sql
+create table table38(ID  INTEGER primary key NOT NULL,NAME VARCHAR(250));
+CREATE  INDEX table38Index ON table38 (id,name);
+--规则40执行初始化sql
+create table table40(ID  INTEGER primary key NOT NULL,NAME VARCHAR(250));
+--规则43执行初始化sql
+create table table43(ID  INTEGER primary key NOT NULL,NAME VARCHAR(250));
+create table table43_1(ID INTEGER primary key NOT NULL,table43_id INTEGER,NAME VARCHAR(250));
+create table table43_2(ID INTEGER primary key NOT NULL,table43_1_id INTEGER,NAME VARCHAR(250));
+create table table43_3(ID INTEGER primary key NOT NULL,table43_2_id INTEGER,NAME VARCHAR(250));
+create table table43_4(ID INTEGER primary key NOT NULL,table43_3_id INTEGER,NAME VARCHAR(250));
+create table table43_5(ID INTEGER primary key NOT NULL,table43_4_id INTEGER,NAME VARCHAR(250));
 
 --规则51执行初始化sql
 CREATE TABLE table51 (
@@ -258,3 +276,33 @@ CREATE TABLE table55 (
                          name varchar(18) NOT null,
                          age integer
 );
+--规则56执行初始化sql
+CREATE TABLE table56 (
+                         id integer NOT NULL unique,
+                         name varchar(18) NOT NULL
+);
+CREATE TABLE table56_1 (
+                           id integer ,
+                           name varchar(18) NOT NULL,
+                           CONSTRAINT table56_1_fk foreign key(id) references table56 (id)
+);
+--规则57执行初始化sql
+CREATE TABLE TABLE57 (
+                         id bigint,
+                         name varchar(20)
+);
+--规则58执行初始化sql
+CREATE TABLE TABLE58(
+                        id bigint NOT NULL UNIQUE,
+                        name varchar(25)
+);
+
+--规则59执行初始化sql
+CREATE TABLE TABLE59 (
+                         id bigint,
+                         name varchar(20)
+);
+--规则60执行初始化sql
+CREATE TABLE TABLE60(id bigint,name varchar(25));
+CREATE view table60_view as select * from table60;
+

@@ -50,7 +50,7 @@ public class Rule53 extends AbstractRuleHandler {
         Param param = new Param();
         param.setKey(RuleConstant.CONSTANT_UNIQUE);
         param.setValue("uniq_");
-        param.setDesc("可配置索引前缀，默认uniq_");
+        param.setDesc("可配置索引前缀");
         param.setType(RuleConstant.PARAM_TYPE_STRING);
         params.add(param);
     }
@@ -68,7 +68,7 @@ public class Rule53 extends AbstractRuleHandler {
             String uniqueValue = CommonUtil.getRuleValue(params, RuleConstant.CONSTANT_UNIQUE, "uniq_");
             if (StringUtils.isNotEmpty(uniqueName)) {
                 if (!uniqueName.toLowerCase().startsWith(uniqueValue)) {
-                    return new Response(level, annotation);
+                    return new Response(level, desc);
                 }
             }
         } catch (Throwable e) {

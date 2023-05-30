@@ -96,6 +96,7 @@ public class RuleConstant {
     public static final String CONSTANT_TABLE = "TABLE";
     public static final String CONSTANT_COLUMN = "COLUMN";
     public static final String CONSTANT_UNIQUE = "UNIQUE";
+    public static final String CONSTANT_IDX = "idx_";
     public static final String CONSTANT_BITMAP = "BITMAP";
     public static final String CONSTANT_SQL_LENGTH = "sql_length";
     public static final String CONSTANT_INDEX_COUNT = "index_count";
@@ -107,6 +108,8 @@ public class RuleConstant {
     public static final String NOT_LIKE = "NOT LIKE";
     public static final String NOT_EXISTS = "NOT EXISTS";
     public static final String IS_NOT_NULL = "IS NOT NULL";
+
+    public static final String NULL = "NULL";
     public static final String NOT_BETWEEN = "NOT BETWEEN";
     public static final String SELECT = "SELECT";
     public static final String UPDATE = "UPDATE";
@@ -163,5 +166,7 @@ public class RuleConstant {
     public static final String EMPTY = "空";
 
     public static final String INDEX_COLUMN_COUNT = "index_column_count";
+
+    public static final String LIMIT_ROW_COUNT = "limit_row_count";
 
 }
