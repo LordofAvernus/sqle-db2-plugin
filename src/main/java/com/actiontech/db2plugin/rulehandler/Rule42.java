@@ -14,6 +14,8 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang.StringUtils;
 
 import java.sql.Connection;
 import java.util.ArrayList;
@@ -45,6 +47,8 @@ public class Rule42 extends AbstractRuleHandler {
     String category = RuleConstant.RULE_TYPE_DML_CONVENTION;
     String level = RuleConstant.ERROR;
 
+    static String query = "";
+
     @Override
     public void maintenanceParams() {
         params = new ArrayList<>();
@@ -60,6 +64,7 @@ public class Rule42 extends AbstractRuleHandler {
     public Response handle(String sql, List<String> sqlList) throws Throwable {
         Response response = new Response();
         response.setMessage(desc);
+        query = sql;
         Float value = CommonUtil.getRuleFloatValue(params, RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME, 5);
         DB2Parser parser = null;
         try {
@@ -68,13 +73,18 @@ public class Rule42 extends AbstractRuleHandler {
             Rule42Listener listener = new Rule42Listener();
             listener.connection = connection;
             walker.walk(listener, parser.sqlStatement());
-            Integer tableSpaceSize = Integer.valueOf(listener.tableSpaceSize);
-            if (tableSpaceSize > 0) {
-                float size = tableSpaceSize.floatValue() / 1024 / 1024;
-                if (size > value) {
-                    response.setLevel(level);
-                    response.setMessage(desc);
-                    return response;
+            List<String> list = listener.tableSpaceSize;
+            if (CollectionUtils.isNotEmpty(list)) {
+                for (String spaceSize : list) {
+                    Integer tableSpaceSize = Integer.valueOf(spaceSize);
+                    if (tableSpaceSize > 0) {
+                        float size = tableSpaceSize.floatValue() / 1024 / 1024;
+                        if (size > value) {
+                            response.setLevel(level);
+                            response.setMessage(desc);
+                            return response;
+                        }
+                    }
                 }
             }
         } catch (Throwable e) {
@@ -89,7 +99,7 @@ public class Rule42 extends AbstractRuleHandler {
 
     @Data
     static class Rule42Listener extends DB2ParserBaseListener {
-        String tableSpaceSize = "";
+        private List<String> tableSpaceSize = new ArrayList<>();
         Connection connection;
 
         @Override
@@ -101,10 +111,59 @@ public class Rule42 extends AbstractRuleHandler {
             if (tableNameContext.schemaName() != null) {
                 schemaName = tableNameContext.schemaName().getText();
             }
-            // 判断该sql 是否符合全表扫描
-            boolean executePlan = Db2Util.getExecutePlan(connection, schemaName, tableName);
+            // 获取表对应的空间阈值
+            packageSpace(schemaName, tableName, query);
+        }
 
+        @Override
+        public void enterInsertStatement(DB2Parser.InsertStatementContext ctx) {
+            String schemaName = "";
+            String tableName = "";
+            DB2Parser.TableNameContext tableNameContext = ctx.tableName();
+            tableName = tableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            if (tableNameContext.schemaName() != null) {
+                schemaName = tableNameContext.schemaName().getText();
+            }
+            // 获取表对应的空间阈值
+            packageSpace(schemaName, tableName, query);
+        }
+
+        @Override
+        public void enterUpdateStatement(DB2Parser.UpdateStatementContext ctx) {
+            String schemaName = "";
+            DB2Parser.TableNameContext tableNameContext = ctx.searchedUpdate().tableName();
+            String tableName = tableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            if (tableNameContext.schemaName() != null) {
+                schemaName = tableNameContext.schemaName().getText();
+            }
+            // 获取表对应的空间阈值
+            packageSpace(schemaName, tableName, query);
+        }
+
+        @Override
+        public void enterDeleteStatement(DB2Parser.DeleteStatementContext ctx) {
+            String schemaName = "";
+            DB2Parser.TableNameContext tableNameContext = ctx.searchedDelete().tableName();
+            String tableName = tableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            if (tableNameContext.schemaName() != null) {
+                schemaName = tableNameContext.schemaName().getText();
+            }
+            // 获取表对应的空间阈值
+            packageSpace(schemaName, tableName, query);
+        }
+
+        private void packageSpace(String schemaName, String tableName, String query) {
+            // 判断该sql 是否符合全表扫描
+            boolean result = Db2Util.getExecutePlan(connection, schemaName, query);
+            if (result) {
+                // 通过表名获取当前表对应的表空间名称
+                String tableSpaceName = Db2Util.getTableSpace(connection, schemaName, tableName, 1);
+                if (StringUtils.isNotEmpty(tableSpaceName)) {
+                    // 获取表空间大小
+                    String tableSpace = Db2Util.getTableSpace(connection, schemaName, tableSpaceName, 2);
+                    tableSpaceSize.add(tableSpace);
+                }
+            }
         }
     }
-
 }

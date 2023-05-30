@@ -27,7 +27,26 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Slf4j
 public class Db2Util {
 
-    private static AtomicInteger STMT_NO_GEN = new AtomicInteger(Long.valueOf(System.currentTimeMillis() / 10000000L).intValue());
+    private static final String PT_EXPLAIN = "EXPLAIN PLAN SET QUERYNO = %d FOR %s";
+
+    private static final String SEL_STMT = "SELECT OPERATOR_TYPE FROM %s.EXPLAIN_OPERATOR eo,%s.EXPLAIN_STATEMENT es \n" +
+            "WHERE eo.EXPLAIN_REQUESTER =es.EXPLAIN_REQUESTER \n" +
+            "AND eo.EXPLAIN_TIME = es.EXPLAIN_TIME \n" +
+            "AND eo.SOURCE_NAME = es.SOURCE_NAME \n" +
+            "AND eo.SOURCE_SCHEMA = es.SOURCE_SCHEMA \n" +
+            "AND eo.SOURCE_VERSION  = es.SOURCE_VERSION \n" +
+            "AND eo.EXPLAIN_LEVEL  = es.EXPLAIN_LEVEL \n" +
+            "AND eo.STMTNO = es.STMTNO \n" +
+            "AND eo.SECTNO = es.SECTNO \n" +
+            "and es.QUERYNO = ? AND es.EXPLAIN_LEVEL = 'P'\n" +
+            "ORDER BY eo.OPERATOR_ID WITH ur;";
+
+    private static final String PT_DELETE = "DELETE FROM %s.EXPLAIN_INSTANCE I WHERE EXISTS \n" +
+            "(SELECT 1 FROM %s.EXPLAIN_STATEMENT S WHERE S.EXPLAIN_TIME = I.EXPLAIN_TIME \n" +
+            "AND S.SOURCE_NAME = I.SOURCE_NAME\n" +
+            "AND S.SOURCE_SCHEMA = I.SOURCE_SCHEMA\n" +
+            "AND S.SOURCE_VERSION = I.SOURCE_VERSION\n" +
+            "AND QUERYNO = ?)";
 
     public static List<ExplainRecord> explainPlan(String rawSql, Connection conn) throws SQLException {
         CommonUtil util = new CommonUtil();
@@ -386,9 +405,10 @@ public class Db2Util {
 
     /**
      * 获取列个数
+     *
      * @param connection db连接
      * @param schemaName schema名称
-     * @param tableName 表名
+     * @param tableName  表名
      * @return 索引个数
      */
     public static Integer getFieldCount(Connection connection, String schemaName, String tableName) {
@@ -402,11 +422,11 @@ public class Db2Util {
             }
             // 统计表存在多少列
             querySql = String.format("SELECT COLNAME FROM SYSCAT.COLUMNS WHERE TABSCHEMA = '%s' AND TABNAME = '%s';",
-                    schemaName.toUpperCase(),tableName.toUpperCase());
+                    schemaName.toUpperCase(), tableName.toUpperCase());
             st = connection.createStatement();
             rs = st.executeQuery(querySql);
             while (rs.next()) {
-                indexCount ++;
+                indexCount++;
             }
         } catch (SQLException e) {
             log.error(ExceptionUtils.getFullStackTrace(e));
@@ -431,9 +451,10 @@ public class Db2Util {
 
     /**
      * 获取索引个数
+     *
      * @param connection db连接
      * @param schemaName schema名称
-     * @param tableName 表名
+     * @param tableName  表名
      * @return 索引个数
      */
     public static Integer getIndexCount(Connection connection, String schemaName, String tableName) {
@@ -451,7 +472,7 @@ public class Db2Util {
             st = connection.createStatement();
             rs = st.executeQuery(querySql);
             while (rs.next()) {
-                indexCount ++;
+                indexCount++;
             }
         } catch (SQLException e) {
             log.error(ExceptionUtils.getFullStackTrace(e));
@@ -476,10 +497,11 @@ public class Db2Util {
 
     /**
      * 获取表空间信息
+     *
      * @param connection db连接
      * @param schemaName schema
-     * @param tableName 表名
-     * @param type 查询jdbc类型
+     * @param tableName  表名
+     * @param type       查询jdbc类型
      * @return 表空间名
      */
     public static String getTableSpace(Connection connection, String schemaName, String tableName, Integer type) {
@@ -584,12 +606,10 @@ public class Db2Util {
         Statement statement = null;
         ResultSet rs = null;
         try {
-            // Get metadata of the database
-            DatabaseMetaData databaseMetaData = connection.getMetaData();
             if (StringUtils.isEmpty(tableSchema)) {
                 tableSchema = connection.getSchema();
             }
-            String querySql = String.format("SELECT * from syscat.indexes WHERE TABSCHEMA  = '%s' and TABNAME = '%s';",tableSchema.toUpperCase(), tableName.toUpperCase());
+            String querySql = String.format("SELECT * from syscat.indexes WHERE TABSCHEMA  = '%s' and TABNAME = '%s';", tableSchema.toUpperCase(), tableName.toUpperCase());
             statement = connection.createStatement();
             rs = statement.executeQuery(querySql);
             while (rs.next()) {
@@ -609,28 +629,39 @@ public class Db2Util {
         return columns;
     }
 
-
-
-    public static boolean getExecutePlan(Connection connection, String tableSchema, String tableName) {
-        Statement statement = null;
+    public static boolean getExecutePlan(Connection conn, String tableSchema, String query) {
+        boolean result = false;
+        AtomicInteger STMT_NO_GEN = new AtomicInteger(Long.valueOf(System.currentTimeMillis() / 10000000L).intValue());
         ResultSet rs = null;
         try {
-            // Get metadata of the database
-            DatabaseMetaData databaseMetaData = connection.getMetaData();
             if (StringUtils.isEmpty(tableSchema)) {
-                tableSchema = connection.getSchema();
+                tableSchema = conn.getSchema();
             }
             Integer stmtNo = STMT_NO_GEN.incrementAndGet();
-            String querySql = String.format("SELECT * from syscat.indexes WHERE TABSCHEMA  = '%s' and TABNAME = '%s';",tableSchema.toUpperCase(), tableName.toUpperCase());
-            statement = connection.createStatement();
-            rs = statement.executeQuery(querySql);
-
-
-
-
-
-            while (rs.next()) {
-
+            String explainStmt = String.format(PT_EXPLAIN, stmtNo, query);
+            PreparedStatement preparedStatement = null;
+            try {
+                cleanExplainTables(conn, stmtNo, tableSchema);
+                preparedStatement = conn.prepareStatement(explainStmt);
+                preparedStatement.execute();
+                preparedStatement = conn.prepareStatement(String.format(SEL_STMT, tableSchema, tableSchema));
+                preparedStatement.setInt(1, stmtNo);
+                rs = preparedStatement.executeQuery();
+                while (rs.next()) {
+                    if (RuleConstant.TBSCAN.contains(rs.getString("OPERATOR_TYPE"))) {
+                        result = true;
+                    }
+                }
+                cleanExplainTables(conn, stmtNo, tableSchema);
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            } finally {
+                if (preparedStatement != null) {
+                    preparedStatement.close();
+                }
+                if (rs != null) {
+                    rs.close();
+                }
             }
         } catch (SQLException e) {
             e.printStackTrace();
@@ -643,6 +674,21 @@ public class Db2Util {
                 }
             }
         }
-return  true;
+        return result;
+    }
+
+    private static void cleanExplainTables(Connection conn, Integer stmtNo, String tableSchema) throws SQLException {
+        PreparedStatement dbStat = null;
+        try {
+            dbStat = conn.prepareStatement(String.format(PT_DELETE, tableSchema, tableSchema));
+            dbStat.setInt(1, stmtNo);
+            dbStat.execute();
+        } catch (SQLException e) {
+            throw e;
+        } finally {
+            if (dbStat != null) {
+                dbStat.close();
+            }
+        }
     }
 }
