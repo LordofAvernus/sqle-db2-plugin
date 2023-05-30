@@ -24,10 +24,10 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 审核规则35
+ * 审核规则42
  *
  * @author zhsy
- * @Date 2023-04-29
+ * @Date 2023-05-30
  */
 @Data
 @Slf4j
@@ -47,15 +47,13 @@ public class Rule42 extends AbstractRuleHandler {
     String category = RuleConstant.RULE_TYPE_DML_CONVENTION;
     String level = RuleConstant.ERROR;
 
-    static String query = "";
-
     @Override
     public void maintenanceParams() {
         params = new ArrayList<>();
         Param param = new Param();
         param.setKey(RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME);
         param.setValue("5");
-        param.setDesc("表空间阈值默认值：5GB");
+        param.setDesc("表空间阈值默认值(单位:GB)");
         param.setType(RuleConstant.PARAM_TYPE_STRING);
         params.add(param);
     }
@@ -64,14 +62,12 @@ public class Rule42 extends AbstractRuleHandler {
     public Response handle(String sql, List<String> sqlList) throws Throwable {
         Response response = new Response();
         response.setMessage(desc);
-        query = sql;
         Float value = CommonUtil.getRuleFloatValue(params, RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME, 5);
         DB2Parser parser = null;
         try {
             parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
             ParseTreeWalker walker = new ParseTreeWalker();
-            Rule42Listener listener = new Rule42Listener();
-            listener.connection = connection;
+            Rule42Listener listener = new Rule42Listener(connection, sql);
             walker.walk(listener, parser.sqlStatement());
             List<String> list = listener.tableSpaceSize;
             if (CollectionUtils.isNotEmpty(list)) {
@@ -98,9 +94,15 @@ public class Rule42 extends AbstractRuleHandler {
     }
 
     @Data
-    static class Rule42Listener extends DB2ParserBaseListener {
+    private static class Rule42Listener extends DB2ParserBaseListener {
         private List<String> tableSpaceSize = new ArrayList<>();
         Connection connection;
+        String query = "";
+
+        public Rule42Listener(Connection connection, String query) {
+            this.connection = connection;
+            this.query = query;
+        }
 
         @Override
         public void enterTableReference(DB2Parser.TableReferenceContext ctx) {

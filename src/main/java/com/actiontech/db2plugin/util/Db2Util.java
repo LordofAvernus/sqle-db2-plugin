@@ -72,12 +72,8 @@ public class Db2Util {
         } catch (SQLException e) {
             throw e;
         } finally {
-            if (resultSet != null) {
-                resultSet.close();
-            }
-            if (statement != null) {
-                statement.close();
-            }
+            closeStatement(statement);
+            closeResultSet(resultSet);
         }
         return resultList;
     }
@@ -277,9 +273,7 @@ public class Db2Util {
         } catch (Throwable e) {
             throw e;
         } finally {
-            if (rs != null) {
-                rs.close();
-            }
+            closeResultSet(rs);
         }
         return views;
     }
@@ -385,20 +379,8 @@ public class Db2Util {
         } catch (SQLException e) {
             log.error(ExceptionUtils.getFullStackTrace(e));
         } finally {
-            if (rs != null) {
-                try {
-                    rs.close();
-                } catch (SQLException e) {
-                    log.error(ExceptionUtils.getFullStackTrace(e));
-                }
-            }
-            if (st != null) {
-                try {
-                    st.close();
-                } catch (SQLException e) {
-                    log.error(ExceptionUtils.getFullStackTrace(e));
-                }
-            }
+            closeStatement(st);
+            closeResultSet(rs);
         }
         return flag;
     }
@@ -431,20 +413,8 @@ public class Db2Util {
         } catch (SQLException e) {
             log.error(ExceptionUtils.getFullStackTrace(e));
         } finally {
-            if (rs != null) {
-                try {
-                    rs.close();
-                } catch (SQLException e) {
-                    log.error(ExceptionUtils.getFullStackTrace(e));
-                }
-            }
-            if (st != null) {
-                try {
-                    st.close();
-                } catch (SQLException e) {
-                    log.error(ExceptionUtils.getFullStackTrace(e));
-                }
-            }
+            closeStatement(st);
+            closeResultSet(rs);
         }
         return indexCount;
     }
@@ -477,20 +447,8 @@ public class Db2Util {
         } catch (SQLException e) {
             log.error(ExceptionUtils.getFullStackTrace(e));
         } finally {
-            if (rs != null) {
-                try {
-                    rs.close();
-                } catch (SQLException e) {
-                    log.error(ExceptionUtils.getFullStackTrace(e));
-                }
-            }
-            if (st != null) {
-                try {
-                    st.close();
-                } catch (SQLException e) {
-                    log.error(ExceptionUtils.getFullStackTrace(e));
-                }
-            }
+            closeStatement(st);
+            closeResultSet(rs);
         }
         return indexCount;
     }
@@ -540,20 +498,8 @@ public class Db2Util {
         } catch (SQLException e) {
             log.error(ExceptionUtils.getFullStackTrace(e));
         } finally {
-            if (rs != null) {
-                try {
-                    rs.close();
-                } catch (SQLException e) {
-                    log.error(ExceptionUtils.getFullStackTrace(e));
-                }
-            }
-            if (st != null) {
-                try {
-                    st.close();
-                } catch (SQLException e) {
-                    log.error(ExceptionUtils.getFullStackTrace(e));
-                }
-            }
+            closeStatement(st);
+            closeResultSet(rs);
         }
         return flag;
     }
@@ -585,12 +531,8 @@ public class Db2Util {
                 return count;
             }
         } finally {
-            if (resultSet != null) {
-                resultSet.close();
-            }
-            if (statement != null) {
-                statement.close();
-            }
+            closeStatement(statement);
+            closeResultSet(resultSet);
         }
         return count;
     }
@@ -618,13 +560,7 @@ public class Db2Util {
         } catch (SQLException e) {
             e.printStackTrace();
         } finally {
-            if (rs != null) {
-                try {
-                    rs.close();
-                } catch (SQLException e) {
-                    e.printStackTrace();
-                }
-            }
+            closeResultSet(rs);
         }
         return columns;
     }
@@ -656,23 +592,13 @@ public class Db2Util {
             } catch (SQLException e) {
                 throw new RuntimeException(e);
             } finally {
-                if (preparedStatement != null) {
-                    preparedStatement.close();
-                }
-                if (rs != null) {
-                    rs.close();
-                }
+                closeStatement(preparedStatement);
+                closeResultSet(rs);
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            log.error(ExceptionUtils.getFullStackTrace(e));
         } finally {
-            if (rs != null) {
-                try {
-                    rs.close();
-                } catch (SQLException e) {
-                    e.printStackTrace();
-                }
-            }
+            closeResultSet(rs);
         }
         return result;
     }
@@ -686,8 +612,26 @@ public class Db2Util {
         } catch (SQLException e) {
             throw e;
         } finally {
-            if (dbStat != null) {
-                dbStat.close();
+            closeStatement(dbStat);
+        }
+    }
+
+    private static void closeResultSet(ResultSet rs) throws RuntimeException {
+        if (rs != null) {
+            try {
+                rs.close();
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+        }
+    }
+
+    private static void closeStatement(Statement statement) throws RuntimeException {
+        if (statement != null) {
+            try {
+                statement.close();
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
             }
         }
     }
