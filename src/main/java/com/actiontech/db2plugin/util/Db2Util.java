@@ -3,7 +3,9 @@ package com.actiontech.db2plugin.util;
 import com.actiontech.db2plugin.bean.ExplainRecord;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.grpc.*;
-import com.actiontech.db2plugin.plan.*;
+import com.actiontech.db2plugin.plan.DB2PlanAnalyser;
+import com.actiontech.db2plugin.plan.DB2PlanObject;
+import com.actiontech.db2plugin.plan.DB2PlanStatement;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
@@ -377,14 +379,16 @@ public class Db2Util {
     public static TabularData getTableColumn(Connection conn, String tableSchema, String tableName) throws SQLException {
         Statement statement = null;
         ResultSet rs = null;
-        DatabaseMetaData metaData = conn.getMetaData();
+        //DatabaseMetaData metaData = conn.getMetaData();
 
         TabularData.Builder tabularData = TabularData.newBuilder();
-        String columnName = "COLUMN_NAME";
-        String typeName = "TYPE_NAME";
-        String columnSize = "CHAR_OCTET_LENGTH";
-        String isNullable = "IS_NULLABLE";
-        String columnDef = "COLUMN_DEF";
+
+        String columnName = "COLNAME";
+        String typeName = "TYPENAME";
+        String columnSize = "LENGTH";
+        String isNullable = "NULLS";
+        String columnIndex = "KEYSEQ";
+        String columnDef = "DEFAULT";
         String remarks = "REMARKS";
 
         // build head
@@ -392,15 +396,16 @@ public class Db2Util {
         tabularData.addColumns(TabularDataHead.newBuilder().setName(typeName).setDesc("列类型"));
         tabularData.addColumns(TabularDataHead.newBuilder().setName(columnSize).setDesc("列长度"));
         tabularData.addColumns(TabularDataHead.newBuilder().setName(isNullable).setDesc("是否可以为空"));
+        tabularData.addColumns(TabularDataHead.newBuilder().setName(columnIndex).setDesc("列索引"));
         tabularData.addColumns(TabularDataHead.newBuilder().setName(columnDef).setDesc("默认值"));
         tabularData.addColumns(TabularDataHead.newBuilder().setName(remarks).setDesc("列说明"));
 
 
         try {
-            //String querySql = String.format("SELECT * FROM SYSCAT.COLUMNS T WHERE T.TABSCHEMA = '%s' AND T.TABNAME = '%s';", tableSchema.toUpperCase(), tableName.toUpperCase());
-            //statement = conn.createStatement();
-            //resultSet = statement.executeQuery(querySql);
-            rs = metaData.getColumns(null, tableSchema.toUpperCase(), tableName.toUpperCase(), null);
+            String querySql = String.format("SELECT * FROM SYSCAT.COLUMNS T WHERE T.TABSCHEMA = '%s' AND T.TABNAME = '%s';", tableSchema.toUpperCase(), tableName.toUpperCase());
+            statement = conn.createStatement();
+            rs = statement.executeQuery(querySql);
+            //rs = metaData.getColumns(null, tableSchema.toUpperCase(), tableName.toUpperCase(), null);
             while (rs.next()) {
 
                 TabularDataRows.Builder rows = TabularDataRows.newBuilder();
@@ -416,6 +421,9 @@ public class Db2Util {
                 // isNullable
                 String nullable = rs.getString(isNullable);
                 rows.addItems(nullable != null ? nullable : "-");
+                // columnIndex
+                String vColumnIndex = rs.getString(columnIndex);
+                rows.addItems(vColumnIndex != null ? "PRI" : "-");
                 // columnDef
                 String vColumnDef = rs.getString(columnDef);
                 rows.addItems(vColumnDef != null ? vColumnDef : "");
