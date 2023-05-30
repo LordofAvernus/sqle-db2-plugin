@@ -9,6 +9,7 @@ import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.actiontech.db2plugin.util.CommonUtil;
+import com.actiontech.db2plugin.util.Db2Util;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
@@ -26,7 +27,7 @@ import java.util.concurrent.TimeUnit;
  * 审核规则41
  *
  * @author zhsy
- * @Date 2023-04-26
+ * @Date 2023-05-30
  */
 @Data
 @Slf4j
@@ -61,17 +62,16 @@ public class Rule41 extends AbstractRuleHandler {
     public Response handle(String sql, List<String> sqlList) throws Throwable {
         Response response = new Response();
         response.setMessage(desc);
-        Float value = CommonUtil.getRuleFloatValue(params, RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME, 5);
         DB2Parser parser = null;
         try {
+            Float value = CommonUtil.getRuleFloatValue(params, RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME, 5);
             parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
             ParseTreeWalker walker = new ParseTreeWalker();
-            Rule41Listener listener = new Rule41Listener();
-            listener.connection = connection;
+            Rule41Listener listener = new Rule41Listener(connection);
             walker.walk(listener, parser.sqlStatement());
-            Integer tableSpaceSize = Integer.valueOf(listener.tableSpaceSize);
+            int tableSpaceSize = Integer.valueOf(listener.tableSpaceSize);
             if (tableSpaceSize > 0) {
-                float size = tableSpaceSize.floatValue() / 1024 / 1024;
+                float size = (float)tableSpaceSize / 1024 / 1024;
                 if (size > value) {
                     response.setLevel(level);
                     response.setMessage(desc);
@@ -89,117 +89,65 @@ public class Rule41 extends AbstractRuleHandler {
     }
 
     @Data
-    static class Rule41Listener extends DB2ParserBaseListener {
+    private static class Rule41Listener extends DB2ParserBaseListener {
         String tableSpaceSize = "";
         Connection connection;
+
+        public Rule41Listener(Connection connection) {
+            this.connection = connection;
+        }
 
         @Override
         public void enterAlterTableStatement(DB2Parser.AlterTableStatementContext ctx) {
             String schemaName = "";
-            String tableName = "";
             List<DB2Parser.AlterTableOptionListContext> contexts = ctx.alterTableOptionList();
-            if (CollectionUtils.isNotEmpty(contexts)) {
-                for (DB2Parser.AlterTableOptionListContext s : contexts){
-                    DB2Parser.ColumnAlterationContext columnAlterationContext = s.columnAlteration();
-                    //  列的数据类型修改
-                    if (columnAlterationContext != null) {
-                        packageSpace(ctx,schemaName,tableName);
+            if (CollectionUtils.isEmpty(contexts)) {
+                return;
+            }
+            for (DB2Parser.AlterTableOptionListContext context : contexts) {
+                DB2Parser.ColumnAlterationContext columnAlterationContext = context.columnAlteration();
+                //  列的数据类型修改
+                if (columnAlterationContext != null) {
+                    packageSpace(ctx, schemaName);
+                }
+                // 列的名称修改
+                if (context.sourceColumnName() != null || context.targetColumnName() != null) {
+                    packageSpace(ctx, schemaName);
+                }
+                // 列的删除
+                if (context.columnName() != null) {
+                    packageSpace(ctx, schemaName);
+                }
+                // 列的添加
+                if (context.alterTableColumnDefinition() != null) {
+                    packageSpace(ctx, schemaName);
+                }
+                // 列添加索引
+                DB2Parser.UniqueConstraintContext uniqueConstraintContext = context.uniqueConstraint();
+                if (uniqueConstraintContext != null) {
+                    if (CollectionUtils.isNotEmpty(uniqueConstraintContext.columnName())) {
+                        packageSpace(ctx, schemaName);
                     }
-                    // 列的名称修改
-                    if (s.sourceColumnName() != null || s.targetColumnName() != null){
-                        packageSpace(ctx,schemaName,tableName);
-                    }
-                    // 列的删除
-                    if (s.columnName() != null) {
-                        packageSpace(ctx,schemaName,tableName);
-                    }
-                    // 列的添加
-                    if (s.alterTableColumnDefinition() != null) {
-                        packageSpace(ctx,schemaName,tableName);
-                    }
-                    // 列添加索引
-                    DB2Parser.UniqueConstraintContext uniqueConstraintContext = s.uniqueConstraint();
-                    if (uniqueConstraintContext != null) {
-                        if (CollectionUtils.isNotEmpty(uniqueConstraintContext.columnName())) {
-                            packageSpace(ctx,schemaName,tableName);
-                        }
-                    }
-                    // 删除主键索引
-                    if (CollectionUtils.isNotEmpty(s.DROP())) {
-                        packageSpace(ctx,schemaName,tableName);
-                    }
+                }
+                // 删除主键索引
+                if (CollectionUtils.isNotEmpty(context.DROP())) {
+                    packageSpace(ctx, schemaName);
                 }
             }
         }
 
-        private void packageSpace(DB2Parser.AlterTableStatementContext ctx, String schemaName, String tableName) {
+        private void packageSpace(DB2Parser.AlterTableStatementContext ctx, String schemaName) {
             DB2Parser.AlterTableNameContext alterTableNameContext = ctx.alterTableName();
-            tableName = alterTableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            String tableName = alterTableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
             if (alterTableNameContext.schemaName() != null) {
                 schemaName = alterTableNameContext.schemaName().getText();
             }
             // 通过表名获取当前表对应的表空间名称
-            String tableSpaceName = Rule41Util.getTableSpace(connection, schemaName, tableName, 1);
+            String tableSpaceName = Db2Util.getTableSpace(connection, schemaName, tableName, 1);
             if (StringUtils.isNotEmpty(tableSpaceName)) {
                 // 获取表空间大小
-                tableSpaceSize = Rule41Util.getTableSpace(connection, schemaName, tableSpaceName, 2);
+                tableSpaceSize = Db2Util.getTableSpace(connection, schemaName, tableSpaceName, 2);
             }
         }
     }
-
-    static class Rule41Util {
-
-        public static String getTableSpace(Connection connection, String schemaName, String tableName,Integer type) {
-            String flag = "";
-            Statement st = null;
-            ResultSet rs = null;
-            String querySql = "";
-            try {
-                if (StringUtils.isEmpty(schemaName)) {
-                    schemaName = connection.getSchema();
-                }
-                switch (type) {
-                    case 1:
-                        // 获取表的空间名称
-                        querySql = String.format(" SELECT TBSPACE FROM SYSCAT.TABLES WHERE  tabschema = '%s' AND tabname = '%s';",schemaName.toUpperCase(),tableName.toUpperCase());
-                        st = connection.createStatement();
-                        rs = st.executeQuery(querySql);
-                        while (rs.next()) {
-                            flag = rs.getString("TBSPACE");
-                        }
-                        break;
-                    case 2:
-                        //是否存在表空间
-                        querySql = String.format("SELECT tbsp_total_size_kb from SYSIBMADM.TBSP_UTILIZATION WHERE tbsp_name = '%s';", tableName.toUpperCase());
-                        st = connection.createStatement();
-                        rs = st.executeQuery(querySql);
-                        while (rs.next()) {
-                            flag = rs.getString("tbsp_total_size_kb");
-                        }
-                        break;
-                    default:
-                        break;
-                }
-            } catch (SQLException e) {
-                e.printStackTrace();
-            } finally {
-                if (rs != null) {
-                    try {
-                        rs.close();
-                    } catch (SQLException e) {
-                        e.printStackTrace();
-                    }
-                }
-                if (st != null) {
-                    try {
-                        st.close();
-                    } catch (SQLException e) {
-                        e.printStackTrace();
-                    }
-                }
-            }
-            return flag;
-        }
-    }
-
 }
