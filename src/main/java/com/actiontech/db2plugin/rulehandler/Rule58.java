@@ -11,7 +11,6 @@ import com.actiontech.db2plugin.util.Db2Util;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
-import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
@@ -27,7 +26,7 @@ import java.util.concurrent.TimeUnit;
  * 审核规则58
  *
  * @author zhsy
- * @Date 2023-04-23
+ * @Date 2023-05-29
  */
 @Data
 @Slf4j
@@ -134,6 +133,50 @@ public class Rule58 extends AbstractRuleHandler {
                     }
                 }
             }
+        }
+
+        @Override
+        public void enterCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
+            List<DB2Parser.CreateTableColumnDefinitionContext> tableColumnDefinition = ctx.createTableColumnDefinition();
+            List<DB2Parser.UniqueConstraintContext> list = ctx.uniqueConstraint();
+            List<String> stringList = new ArrayList<>();
+            for (DB2Parser.UniqueConstraintContext un : list) {
+                List<DB2Parser.ColumnNameContext> columnNameContexts = un.columnName();
+                StringBuffer sb = new StringBuffer("");
+                for (DB2Parser.ColumnNameContext col : columnNameContexts) {
+                    sb.append("+").append(col.getText().toUpperCase());
+                }
+                stringList.add(sb.toString());
+            }
+            List<String> colList = new ArrayList<>();
+            for (DB2Parser.CreateTableColumnDefinitionContext tabColumn : tableColumnDefinition) {
+                if (tabColumn.createTableColumnConstraint() != null) {
+                    StringBuffer sb = new StringBuffer("");
+                    sb.append("+").append(tabColumn.columnName().identifier1().sqlKeyword().getText().toUpperCase());
+                    colList.add(sb.toString());
+                }
+            }
+            if (CollectionUtils.isNotEmpty(stringList)) {
+                for (String x : stringList) {
+                    for (String y : stringList) {
+                        if (!x.equals(y)) {
+                            if (x.startsWith(y) || y.startsWith(x)) {
+                                flag = true;
+                            }
+                        }
+                    }
+                }
+            }
+            if (CollectionUtils.isNotEmpty(colList)) {
+                for (String x : colList) {
+                    for (String y : stringList) {
+                        if (x.startsWith(y) || y.startsWith(x)) {
+                            flag = true;
+                        }
+                    }
+                }
+            }
+
         }
     }
 }

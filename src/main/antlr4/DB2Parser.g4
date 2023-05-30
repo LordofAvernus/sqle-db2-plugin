@@ -6520,8 +6520,7 @@ subSelect
 	havingClause?
 	orderByClause?
 	offsetClause?
-	fetchClause?
-    limitClause?
+    (fetchClause|limitClause)?
 	)
 	;
 

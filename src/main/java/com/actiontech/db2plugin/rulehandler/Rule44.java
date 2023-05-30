@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit;
  * 审核规则44
  *
  * @author zhsy
- * @Date 2023-04-23
+ * @Date 2023-05-29
  */
 @Data
 @Slf4j
@@ -74,19 +74,6 @@ public class Rule44 extends AbstractRuleHandler {
         boolean result = false;
         @Override
         public void enterCreateProcedureSQLPLStatement(DB2Parser.CreateProcedureSQLPLStatementContext ctx) {
-            if (ctx.PROCEDURE() != null){
-                result = true;
-            }
-        }
-        @Override
-        public void enterAlterProcedureSQLPLStatement(DB2Parser.AlterProcedureSQLPLStatementContext ctx) {
-            if (ctx.PROCEDURE() != null) {
-                result = true;
-            }
-        }
-
-        @Override
-        public void enterDropProcedureClause(DB2Parser.DropProcedureClauseContext ctx) {
             if (ctx.PROCEDURE() != null){
                 result = true;
             }

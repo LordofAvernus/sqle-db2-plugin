@@ -7,13 +7,13 @@ import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
+import com.actiontech.db2plugin.util.Db2Util;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
-import org.apache.commons.lang.StringUtils;
 
-import java.sql.*;
+import java.sql.Connection;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -88,7 +88,7 @@ public class Rule60 extends AbstractRuleHandler {
                     schemaName = tabName.schemaName().getText();
                 }
                 tableName = tabName.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-                flag = RuleUtil.getFlag(connection, schemaName, tableName, 1);
+                flag = Db2Util.getFlag(connection, schemaName, tableName, 1);
             }
         }
 
@@ -101,7 +101,7 @@ public class Rule60 extends AbstractRuleHandler {
                 schemaName = viewNameContext.schemaName().getText();
             }
             tableName = viewNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            flag = RuleUtil.getFlag(connection, schemaName, tableName, 2);
+            flag = Db2Util.getFlag(connection, schemaName, tableName, 2);
         }
 
         @Override
@@ -114,7 +114,7 @@ public class Rule60 extends AbstractRuleHandler {
                 schemaName = tableNameContext.schemaName().getText();
             }
             tableName = indexNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            flag = RuleUtil.getFlag(connection, schemaName, tableName, 3);
+            flag = Db2Util.getFlag(connection, schemaName, tableName, 3);
         }
 
         @Override
@@ -126,7 +126,7 @@ public class Rule60 extends AbstractRuleHandler {
                 schemaName = sequenceNameContext.schemaName().getText();
             }
             tableName = sequenceNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            flag = RuleUtil.getFlag(connection, schemaName, tableName, 4);
+            flag = Db2Util.getFlag(connection, schemaName, tableName, 4);
         }
 
         @Override
@@ -135,7 +135,7 @@ public class Rule60 extends AbstractRuleHandler {
             String schemaName = "";
             String tableName = "";
             tableName = triggerNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            flag = RuleUtil.getFlag(connection, schemaName, tableName, 5);
+            flag = Db2Util.getFlag(connection, schemaName, tableName, 5);
         }
 
         @Override
@@ -178,7 +178,7 @@ public class Rule60 extends AbstractRuleHandler {
                 }
                 tableName = ctx.createFunctionStatementCompiledSqlScalar().functionName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
             }
-            flag = RuleUtil.getFlag(connection, schemaName, tableName, 6);
+            flag = Db2Util.getFlag(connection, schemaName, tableName, 6);
         }
 
         @Override
@@ -187,7 +187,7 @@ public class Rule60 extends AbstractRuleHandler {
             String schemaName = "";
             String tableName = "";
             tableName = databaseNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            flag = RuleUtil.getFlag(connection, schemaName, tableName, 7);
+            flag = Db2Util.getFlag(connection, schemaName, tableName, 7);
         }
 
         @Override
@@ -199,7 +199,7 @@ public class Rule60 extends AbstractRuleHandler {
                 schemaName = procedureNameContext.schemaName().getText();
             }
             tableName = procedureNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            flag = RuleUtil.getFlag(connection, schemaName, tableName, 8);
+            flag = Db2Util.getFlag(connection, schemaName, tableName, 8);
         }
 
         @Override
@@ -208,123 +208,7 @@ public class Rule60 extends AbstractRuleHandler {
             String tableName = "";
             DB2Parser.TablespaceNameContext tablespaceNameContext = ctx.tablespaceName();
             tableName = tablespaceNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            flag = RuleUtil.getFlag(connection, schemaName, tableName, 9);
-        }
-    }
-
-    static class RuleUtil {
-
-        public static boolean getFlag(Connection connection, String schemaName, String tableName, int type) {
-            boolean flag = false;
-            Statement st = null;
-            ResultSet rs = null;
-            String querySql = "";
-            try {
-                DatabaseMetaData metaData = connection.getMetaData();
-                if (StringUtils.isEmpty(schemaName)) {
-                    schemaName = connection.getSchema();
-                }
-                switch (type) {
-                    case 1:
-                        //是否存在表
-                        rs = metaData.getTables(null, schemaName.toUpperCase(), tableName.toUpperCase(), new String[]{"TABLE"});
-                        while (rs.next()) {
-                            //System.out.println(rs.getString("TABLE_SCHEM") + " | " + rs.getString("TABLE_NAME"));
-                            flag = true;
-                        }
-                        break;
-                    case 2:
-                        //是否存在视图
-                        rs = metaData.getTables(null, schemaName.toUpperCase(), tableName.toUpperCase(), new String[]{"VIEW"});
-                        while (rs.next()) {
-                            flag = true;
-                        }
-                        break;
-                    case 3:
-                        //是否存在索引
-                        querySql = String.format("SELECT * from syscat.indexes WHERE TABSCHEMA  = '%s' AND INDNAME = '%s';", schemaName.toUpperCase(), tableName.toUpperCase());
-                        st = connection.createStatement();
-                        rs = st.executeQuery(querySql);
-                        while (rs.next()) {
-                            flag = true;
-                        }
-                        break;
-                    case 4:
-                        //是否存在序列
-                        querySql = String.format("SELECT * FROM SYSCAT.SEQUENCES WHERE SEQSCHEMA ='%s' AND SEQNAME ='%s';", schemaName.toUpperCase(), tableName.toUpperCase());
-                        st = connection.createStatement();
-                        rs = st.executeQuery(querySql);
-                        while (rs.next()) {
-                            flag = true;
-                        }
-                        break;
-                    case 5:
-                        //是否存在触发器
-                        querySql = String.format("SELECT * FROM SYSCAT.TRIGGERS WHERE TRIGSCHEMA = '%s' AND TRIGNAME = '%s';", schemaName.toUpperCase(), tableName.toUpperCase());
-                        st = connection.createStatement();
-                        rs = st.executeQuery(querySql);
-                        while (rs.next()) {
-                            flag = true;
-                        }
-                        break;
-                    case 6:
-                        //是否存在函数
-                        querySql = String.format("SELECT * FROM SYSCAT.FUNCTIONS WHERE FUNCSCHEMA = '%s' AND FUNCNAME = '%s';", schemaName.toUpperCase(), tableName.toUpperCase());
-                        st = connection.createStatement();
-                        rs = st.executeQuery(querySql);
-                        while (rs.next()) {
-                            flag = true;
-                        }
-                        break;
-                    case 7:
-                        //是否存在数据库
-                        querySql = String.format("SELECT DISTINCT DB_NAME FROM TABLE(MON_GET_MEMORY_SET('DATABASE', NULL, -2)) WHERE DB_NAME = '%s';", tableName.toUpperCase());
-                        st = connection.createStatement();
-                        rs = st.executeQuery(querySql);
-                        while (rs.next()) {
-                            flag = true;
-                        }
-                        break;
-                    case 8:
-                        //是否存在存储过程
-                        querySql = String.format("SELECT * from syscat.procedures WHERE procschema = '%s' and procname = '%s';", schemaName.toUpperCase(), tableName.toUpperCase());
-                        st = connection.createStatement();
-                        rs = st.executeQuery(querySql);
-                        while (rs.next()) {
-                            flag = true;
-                        }
-                        break;
-                    case 9:
-                        //是否存在表空间
-                        querySql = String.format("SELECT * FROM  SYSIBMADM.TBSP_UTILIZATION WHERE tbsp_name = '%s';", tableName.toUpperCase());
-                        st = connection.createStatement();
-                        rs = st.executeQuery(querySql);
-                        while (rs.next()) {
-                            flag = true;
-                        }
-                        break;
-                    default:
-                        break;
-                }
-            } catch (SQLException e) {
-                e.printStackTrace();
-            } finally {
-                if (rs != null) {
-                    try {
-                        rs.close();
-                    } catch (SQLException e) {
-                        e.printStackTrace();
-                    }
-                }
-                if (st != null) {
-                    try {
-                        st.close();
-                    } catch (SQLException e) {
-                        e.printStackTrace();
-                    }
-                }
-            }
-            return flag;
+            flag = Db2Util.getFlag(connection, schemaName, tableName, 9);
         }
     }
 }

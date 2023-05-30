@@ -9,22 +9,25 @@ import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.actiontech.db2plugin.util.CommonUtil;
+import com.actiontech.db2plugin.util.Db2Util;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
 import org.apache.commons.collections4.CollectionUtils;
 
+import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
+
 /**
  * 审核规则45
  *
  * @author zhsy
- * @Date 2023-05-24
+ * @Date 2023-05-29
  */
 @Data
 @Slf4j
@@ -65,8 +68,9 @@ public class Rule45 extends AbstractRuleHandler {
             parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
             ParseTreeWalker walker = new ParseTreeWalker();
             Rule45Listener listener = new Rule45Listener();
+            listener.connection = connection;
             walker.walk(listener, parser.sqlStatement());
-            if (listener.indexCount > maxIndex){
+            if (listener.indexCount > maxIndex) {
                 response.setLevel(level);
                 response.setMessage(desc);
                 return response;
@@ -84,34 +88,36 @@ public class Rule45 extends AbstractRuleHandler {
     @Data
     static class Rule45Listener extends DB2ParserBaseListener {
         Integer indexCount = 0;
+        Connection connection;
+
         @Override
         public void enterCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
             List<DB2Parser.UniqueConstraintContext> uniqueConstraintContexts = ctx.uniqueConstraint();
             if (CollectionUtils.isNotEmpty(uniqueConstraintContexts)) {
-                uniqueConstraintContexts.forEach(s ->{
+                uniqueConstraintContexts.forEach(s -> {
                     indexCount = s.columnName().size();
                 });
             }
             List<DB2Parser.CreateTableColumnDefinitionContext> tableColumnDefinition = ctx.createTableColumnDefinition();
             if (CollectionUtils.isNotEmpty(tableColumnDefinition)) {
-                tableColumnDefinition.forEach(s ->{
+                tableColumnDefinition.forEach(s -> {
                     DB2Parser.CreateTableColumnConstraintContext tableColumnConstraint = s.createTableColumnConstraint();
                     if (tableColumnConstraint != null && tableColumnConstraint.UNIQUE() != null) {
-                         if (s.columnName() != null) {
-                             indexCount ++;
-                         }
+                        if (s.columnName() != null) {
+                            indexCount++;
+                        }
                     }
                 });
             }
 
             List<DB2Parser.ReferentialConstraintContext> referentialConstraintContexts = ctx.referentialConstraint();
             if (CollectionUtils.isNotEmpty(referentialConstraintContexts)) {
-                referentialConstraintContexts.forEach(s ->{
+                referentialConstraintContexts.forEach(s -> {
                     List<DB2Parser.ColumnNameContext> columnNameContexts = s.columnName();
-                    if (CollectionUtils.isNotEmpty(columnNameContexts) && columnNameContexts.size() >1) {
+                    if (CollectionUtils.isNotEmpty(columnNameContexts) && columnNameContexts.size() > 1) {
                         indexCount = columnNameContexts.size();
-                    }else {
-                        indexCount ++;
+                    } else {
+                        indexCount++;
                     }
                 });
             }
@@ -119,19 +125,54 @@ public class Rule45 extends AbstractRuleHandler {
 
         @Override
         public void enterAlterTableStatement(DB2Parser.AlterTableStatementContext ctx) {
+            Integer count = 0;
             List<DB2Parser.AlterTableOptionListContext> contexts = ctx.alterTableOptionList();
             if (CollectionUtils.isNotEmpty(contexts)) {
-                contexts.forEach(s ->{
-                    DB2Parser.ReferentialConstraintContext referentialConstraintContext = s.referentialConstraint();
+                for (DB2Parser.AlterTableOptionListContext context : contexts) {
+                    // 只处理add和alter的sql
+                    if (context.ADD() == null && context.ALTER() == null) {
+                        continue;
+                    }
+                    DB2Parser.ReferentialConstraintContext referentialConstraintContext = context.referentialConstraint();
                     if (referentialConstraintContext != null) {
                         indexCount = referentialConstraintContext.columnName().size();
+                        count = indexCount(ctx);
                     }
-                    DB2Parser.UniqueConstraintContext uniqueConstraintContext = s.uniqueConstraint();
+                    DB2Parser.UniqueConstraintContext uniqueConstraintContext = context.uniqueConstraint();
                     if (uniqueConstraintContext != null) {
                         indexCount = uniqueConstraintContext.columnName().size();
+                        count = indexCount(ctx);
                     }
-                });
+                }
+                indexCount = count + indexCount;
             }
+        }
+
+        @Override
+        public void enterCreateIndexStatement(DB2Parser.CreateIndexStatementContext ctx) {
+            Integer count = 0;
+            DB2Parser.TableNameContext tableNameContext = ctx.tableName();
+            String schemaName = "";
+            String tableName = "";
+            if (tableNameContext.schemaName() != null) {
+                schemaName = tableNameContext.schemaName().getText();
+            }
+            tableName = tableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            count = Db2Util.getIndexCount(connection, schemaName, tableName);
+            indexCount = count + 1;
+        }
+
+        private Integer indexCount(DB2Parser.AlterTableStatementContext ctx) {
+            String schemaName = "";
+            String tableName = "";
+            Integer count;
+            DB2Parser.AlterTableNameContext alterTableNameContext = ctx.alterTableName();
+            tableName = alterTableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            if (alterTableNameContext.schemaName() != null) {
+                schemaName = alterTableNameContext.schemaName().getText();
+            }
+            count = Db2Util.getIndexCount(connection, schemaName, tableName);
+            return  count;
         }
     }
 }
