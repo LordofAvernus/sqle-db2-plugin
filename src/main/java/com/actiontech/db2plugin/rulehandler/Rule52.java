@@ -7,19 +7,14 @@ import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
+import com.actiontech.db2plugin.util.Db2Util;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
-import org.apache.commons.lang.StringUtils;
 
-import java.sql.Connection;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
 
 /**
  * 审核规则52
@@ -60,7 +55,7 @@ public class Rule52 extends AbstractRuleHandler {
             walker.walk(listener, parser.sqlStatement());
             Map<String, Map<String, String>> map = listener.map;
             List<Map<String, String>> mapList = listener.mapList;
-            boolean flag = RuleUtil.getColumnType(connection, map, mapList);
+            boolean flag = Db2Util.getColumnType(connection, map, mapList);
             if (flag) {
                 return new Response(level, desc);
             }
@@ -114,60 +109,6 @@ public class Rule52 extends AbstractRuleHandler {
                 }
                 mapList.add(columnMap);
             }
-        }
-    }
-
-    static class RuleUtil {
-        public static boolean getColumnType(Connection connection, Map<String, Map<String, String>> map, List<Map<String, String>> mapList) {
-            boolean flag = false;
-            Statement st = null;
-            ResultSet rs = null;
-            String querySql = "";
-            try {
-                st = connection.createStatement();
-                for (Map<String, String> stringMap : mapList) {
-                    List<String> stringList = new ArrayList<>();
-                    for (String key : stringMap.keySet()) {
-                        String columnName = stringMap.get(key);
-                        Map<String, String> newMap = map.get(key);
-                        for (String mapKey : newMap.keySet()) {
-                            String tabName = mapKey;
-                            String schName = newMap.get(mapKey);
-                            if (StringUtils.isEmpty(schName)) {
-                                schName = connection.getSchema();
-                            }
-                            querySql = String.format("SELECT * FROM syscat.columns WHERE tabschema = '%s' and tabname = '%s' AND colname = '%s';", schName.toUpperCase(), tabName.toUpperCase(), columnName.toUpperCase());
-                            rs = st.executeQuery(querySql);
-                            while (rs.next()) {
-                                //System.out.println(rs.getString("TYPENAME"));
-                                stringList.add(rs.getString("TYPENAME"));
-                            }
-                        }
-                    }
-                    List<String> stringList1 = stringList.stream().distinct().collect(Collectors.toList());
-                    if (stringList.size() == stringList1.size()) {
-                        flag = true;
-                    }
-                }
-            } catch (SQLException e) {
-                e.printStackTrace();
-            } finally {
-                if (rs != null) {
-                    try {
-                        rs.close();
-                    } catch (SQLException e) {
-                        e.printStackTrace();
-                    }
-                }
-                if (st != null) {
-                    try {
-                        st.close();
-                    } catch (SQLException e) {
-                        e.printStackTrace();
-                    }
-                }
-            }
-            return flag;
         }
     }
 }
