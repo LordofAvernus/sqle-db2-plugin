@@ -113,9 +113,11 @@ public class Rule42 extends AbstractRuleHandler {
             if (tableNameContext.schemaName() != null) {
                 schemaName = tableNameContext.schemaName().getText();
             }
-            // 获取表对应的空间阈值
-            packageSpace(schemaName, tableName, query);
+            boolean  result = executePlan(connection, schemaName, query);
+            tableSpaceSize(schemaName, tableName,result);
         }
+
+
 
         @Override
         public void enterInsertStatement(DB2Parser.InsertStatementContext ctx) {
@@ -126,8 +128,8 @@ public class Rule42 extends AbstractRuleHandler {
             if (tableNameContext.schemaName() != null) {
                 schemaName = tableNameContext.schemaName().getText();
             }
-            // 获取表对应的空间阈值
-            packageSpace(schemaName, tableName, query);
+            boolean result = executePlan(connection, schemaName, query);
+            tableSpaceSize(schemaName, tableName,result);
         }
 
         @Override
@@ -138,8 +140,8 @@ public class Rule42 extends AbstractRuleHandler {
             if (tableNameContext.schemaName() != null) {
                 schemaName = tableNameContext.schemaName().getText();
             }
-            // 获取表对应的空间阈值
-            packageSpace(schemaName, tableName, query);
+            boolean result = executePlan(connection, schemaName, query);
+            tableSpaceSize(schemaName, tableName,result);
         }
 
         @Override
@@ -150,13 +152,17 @@ public class Rule42 extends AbstractRuleHandler {
             if (tableNameContext.schemaName() != null) {
                 schemaName = tableNameContext.schemaName().getText();
             }
-            // 获取表对应的空间阈值
-            packageSpace(schemaName, tableName, query);
+            boolean result = executePlan(connection, schemaName, query);
+            tableSpaceSize(schemaName, tableName,result);
         }
 
-        private void packageSpace(String schemaName, String tableName, String query) {
-            // 判断该sql 是否符合全表扫描
-            boolean result = Db2Util.getExecutePlan(connection, schemaName, query);
+        // 执行计划
+        private boolean executePlan(Connection connection, String schemaName, String query) {
+            return Db2Util.getExecutePlan(connection, schemaName, query);
+        }
+
+        //表空间大小
+        private void tableSpaceSize(String schemaName, String tableName,boolean result) {
             if (result) {
                 // 通过表名获取当前表对应的表空间名称
                 String tableSpaceName = Db2Util.getTableSpace(connection, schemaName, tableName, 1);
