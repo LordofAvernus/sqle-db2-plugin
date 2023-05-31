@@ -577,6 +577,10 @@ public class SqlParserUtil {
                 sqlTypeEnum = SqlTypeEnum.DML;
             }
         }
+        @Override
+        public void enterRenameStatement(DB2Parser.RenameStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
     }
 
     @Data
@@ -689,6 +693,24 @@ public class SqlParserUtil {
             DB2Parser.TablespaceNameContext tablespaceNameContext = ctx.tablespaceName();
             String name = tablespaceNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
             list.add(name);
+        }
+
+        @Override
+        public void enterRenameStatement(DB2Parser.RenameStatementContext ctx) {
+            List<DB2Parser.TableNameContext> tableNameContexts = ctx.tableName();
+            if (CollectionUtils.isNotEmpty(tableNameContexts)) {
+                for (DB2Parser.TableNameContext tableNameContext : tableNameContexts) {
+                    String name = tableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+                    list.add(name);
+                }
+            }
+            List<DB2Parser.IndexNameContext> indexNameContexts = ctx.indexName();
+            if (CollectionUtils.isNotEmpty(indexNameContexts)) {
+                for (DB2Parser.IndexNameContext indexNameContext : indexNameContexts) {
+                    String name = indexNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+                    list.add(name);
+                }
+            }
         }
     }
 
