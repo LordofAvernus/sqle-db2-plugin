@@ -113,11 +113,9 @@ public class Rule42 extends AbstractRuleHandler {
             if (tableNameContext.schemaName() != null) {
                 schemaName = tableNameContext.schemaName().getText();
             }
-            boolean  result = executePlan(connection, schemaName, query);
-            tableSpaceSize(schemaName, tableName,result);
+            boolean result = executePlan(connection, schemaName, query);
+            tableSpaceSize(schemaName, tableName, result);
         }
-
-
 
         @Override
         public void enterInsertStatement(DB2Parser.InsertStatementContext ctx) {
@@ -129,7 +127,7 @@ public class Rule42 extends AbstractRuleHandler {
                 schemaName = tableNameContext.schemaName().getText();
             }
             boolean result = executePlan(connection, schemaName, query);
-            tableSpaceSize(schemaName, tableName,result);
+            tableSpaceSize(schemaName, tableName, result);
         }
 
         @Override
@@ -141,7 +139,7 @@ public class Rule42 extends AbstractRuleHandler {
                 schemaName = tableNameContext.schemaName().getText();
             }
             boolean result = executePlan(connection, schemaName, query);
-            tableSpaceSize(schemaName, tableName,result);
+            tableSpaceSize(schemaName, tableName, result);
         }
 
         @Override
@@ -153,7 +151,7 @@ public class Rule42 extends AbstractRuleHandler {
                 schemaName = tableNameContext.schemaName().getText();
             }
             boolean result = executePlan(connection, schemaName, query);
-            tableSpaceSize(schemaName, tableName,result);
+            tableSpaceSize(schemaName, tableName, result);
         }
 
         // 执行计划
@@ -162,7 +160,7 @@ public class Rule42 extends AbstractRuleHandler {
         }
 
         //表空间大小
-        private void tableSpaceSize(String schemaName, String tableName,boolean result) {
+        private void tableSpaceSize(String schemaName, String tableName, boolean result) {
             if (result) {
                 // 通过表名获取当前表对应的表空间名称
                 String tableSpaceName = Db2Util.getTableSpace(connection, schemaName, tableName, 1);

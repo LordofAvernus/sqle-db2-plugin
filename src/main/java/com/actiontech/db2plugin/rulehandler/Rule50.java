@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit;
  * 审核规则50
  *
  * @author zhsy
- * @Date 2023-05-23
+ * @Date 2023-05-31
  */
 @Data
 @Slf4j
@@ -51,7 +51,7 @@ public class Rule50 extends AbstractRuleHandler {
         try {
             parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
             ParseTreeWalker walker = new ParseTreeWalker();
-            SqlParserUtil.RuleListener listener = new SqlParserUtil.RuleListener();
+            SqlParserUtil.ObjectNameParserListener listener = new SqlParserUtil.ObjectNameParserListener();
             walker.walk(listener, parser.sqlStatement());
             List<String> list = listener.getList();
             boolean flag = false;
