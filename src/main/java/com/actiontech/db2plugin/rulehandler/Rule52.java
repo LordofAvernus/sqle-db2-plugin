@@ -66,18 +66,15 @@ public class Rule52 extends AbstractRuleHandler {
                 Db2PluginGrpcServer.pool.releaseParser(parser);
             }
         }
-
         return response;
     }
 
     @Data
     static class RuleListener extends DB2ParserBaseListener {
 
-
         List<Map<String, String>> mapList = new ArrayList<>();
 
         Map<String, Map<String, String>> map = new HashMap<>();
-
 
         @Override
         public void enterSingleTableReference(DB2Parser.SingleTableReferenceContext ctx) {

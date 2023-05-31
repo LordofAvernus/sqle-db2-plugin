@@ -609,7 +609,7 @@ public class SqlParserUtil {
 
     @Data
     @EqualsAndHashCode(callSuper = false)
-    public static class RuleListener extends DB2ParserBaseListener {
+    public static class ObjectNameParserListener extends DB2ParserBaseListener {
 
         List<String> list = new ArrayList<>();
 
