@@ -1,12 +1,12 @@
 package com.actiontech.db2plugin.rulehandler;
 
 import com.actiontech.db2plugin.antlr4.DB2Parser;
-import com.actiontech.db2plugin.antlr4.DB2ParserBaseListener;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
+import com.actiontech.db2plugin.util.SqlParserUtil;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
@@ -52,9 +52,15 @@ public class Rule49 extends AbstractRuleHandler {
         try {
             parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
             ParseTreeWalker walker = new ParseTreeWalker();
-            RuleListener listener = new RuleListener();
+            SqlParserUtil.RuleListener listener = new SqlParserUtil.RuleListener();
             walker.walk(listener, parser.sqlStatement());
-            boolean flag = listener.flag;
+            List<String> list = listener.getList();
+            boolean flag = false;
+            for (String name : list) {
+                if (!name.matches(RuleConstant.NAMING_REGULAREXPRESSION)) {
+                    flag = true;
+                }
+            }
             if (flag) {
                 return new Response(level, desc);
             }
@@ -69,109 +75,4 @@ public class Rule49 extends AbstractRuleHandler {
         return response;
     }
 
-    @Data
-    static class RuleListener extends DB2ParserBaseListener {
-
-        boolean flag = false;
-
-        @Override
-        public void enterCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
-            List<DB2Parser.TableNameContext> tableNameContexts = ctx.tableName();
-            for (DB2Parser.TableNameContext nameContext : tableNameContexts) {
-                String name = nameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-                if (!name.matches(RuleConstant.NAMING_REGULAREXPRESSION)) {
-                    flag = true;
-                }
-            }
-        }
-
-        @Override
-        public void enterCreateViewStatement(DB2Parser.CreateViewStatementContext ctx) {
-            DB2Parser.ViewNameContext viewNameContext = ctx.viewName();
-            String name = viewNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            if (!name.matches(RuleConstant.NAMING_REGULAREXPRESSION)) {
-                flag = true;
-            }
-        }
-
-        @Override
-        public void enterCreateIndexStatement(DB2Parser.CreateIndexStatementContext ctx) {
-            DB2Parser.IndexNameContext indexNameContext = ctx.indexName();
-            String name = indexNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            if (!name.matches(RuleConstant.NAMING_REGULAREXPRESSION)) {
-                flag = true;
-            }
-        }
-
-        @Override
-        public void enterCreateSequenceStatement(DB2Parser.CreateSequenceStatementContext ctx) {
-            DB2Parser.SequenceNameContext sequenceNameContext = ctx.sequenceName();
-            String name = sequenceNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            if (!name.matches(RuleConstant.NAMING_REGULAREXPRESSION)) {
-                flag = true;
-            }
-        }
-
-        @Override
-        public void enterCreateTriggerStatement(DB2Parser.CreateTriggerStatementContext ctx) {
-            DB2Parser.TriggerNameContext triggerNameContext = ctx.triggerName();
-            String name = triggerNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            if (!name.matches(RuleConstant.NAMING_REGULAREXPRESSION)) {
-                flag = true;
-            }
-        }
-
-        @Override
-        public void enterCreateFunctionStatement(DB2Parser.CreateFunctionStatementContext ctx) {
-            String name = "";
-            if (ctx.createFunctionStatementSqlTable() != null) {
-                name = ctx.createFunctionStatementSqlTable().functionName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            }
-            if (ctx.createFunctionStatementSourced() != null) {
-                name = ctx.createFunctionStatementSourced().functionName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            }
-            if (ctx.createFunctionStatementExternalScalar() != null) {
-                name = ctx.createFunctionStatementExternalScalar().functionName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            }
-            if (ctx.createFunctionStatementExternalTable() != null) {
-                name = ctx.createFunctionStatementExternalTable().functionName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            }
-            if (ctx.createFunctionStatementInlineSqlScalar() != null) {
-                name = ctx.createFunctionStatementInlineSqlScalar().functionName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            }
-            if (ctx.createFunctionStatementCompiledSqlScalar() != null) {
-                name = ctx.createFunctionStatementCompiledSqlScalar().functionName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            }
-            if (!name.matches(RuleConstant.NAMING_REGULAREXPRESSION)) {
-                flag = true;
-            }
-        }
-
-        @Override
-        public void enterCreateDatabaseStatement(DB2Parser.CreateDatabaseStatementContext ctx) {
-            DB2Parser.DatabaseNameContext databaseNameContext = ctx.databaseName();
-            String name = databaseNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            if (!name.matches(RuleConstant.NAMING_REGULAREXPRESSION)) {
-                flag = true;
-            }
-        }
-
-        @Override
-        public void enterCreateProcedureSQLPLStatement(DB2Parser.CreateProcedureSQLPLStatementContext ctx) {
-            DB2Parser.ProcedureNameContext procedureNameContext = ctx.procedureName();
-            String name = procedureNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            if (!name.matches(RuleConstant.NAMING_REGULAREXPRESSION)) {
-                flag = true;
-            }
-        }
-
-        @Override
-        public void enterCreateTablespaceStatement(DB2Parser.CreateTablespaceStatementContext ctx) {
-            DB2Parser.TablespaceNameContext tablespaceNameContext = ctx.tablespaceName();
-            String name = tablespaceNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            if (!name.matches(RuleConstant.NAMING_REGULAREXPRESSION)) {
-                flag = true;
-            }
-        }
-    }
 }

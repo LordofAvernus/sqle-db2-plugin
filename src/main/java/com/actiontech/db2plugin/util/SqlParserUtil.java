@@ -139,7 +139,7 @@ public class SqlParserUtil {
     public static String parameterizeDb2Sql(String sql) throws Throwable {
         DB2Parser parser = null;
         try {
-            parser = Db2PluginGrpcServer.pool.borrowParser(sql,5, TimeUnit.SECONDS);
+            parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
             // 解析SQL为语法树
             ParseTree tree = parser.sqlStatement();
             Db2SqlVisitor visitor = new Db2SqlVisitor();
@@ -185,19 +185,18 @@ public class SqlParserUtil {
         private Boolean hasSyntaxError = false;
 
         @Override
-        public void syntaxError(Recognizer<?, ?> recognizer, Object offendingSymbol, int line, int charPositionInLine,
-                                String msg, RecognitionException e) {
+        public void syntaxError(Recognizer<?, ?> recognizer, Object offendingSymbol, int line, int charPositionInLine, String msg, RecognitionException e) {
             log.warn("Syntax error at line " + line + ", position " + charPositionInLine + ": " + msg);
             hasSyntaxError = true;
         }
     }
 
     /**
-    DB2 里面库表对象命名可能是两种形式，一种是双引号包裹，另一种是无双引号包裹。例如: "t1", t1 都是可行的。
-    区别:
-    在 DB2 里默认是不区分大小写的, t1、T1 在数据库里都是指代的T1, 即转化为大写形式；只有带双引号才显式的申明大小写，
-    即 "t1" 在数据库里为t1, "T1" 在数据库里为T1。另外对象名为数据库关键字时也必须使用双引号, 不过一般不建议这么用。
-    */
+     * DB2 里面库表对象命名可能是两种形式，一种是双引号包裹，另一种是无双引号包裹。例如: "t1", t1 都是可行的。
+     * 区别:
+     * 在 DB2 里默认是不区分大小写的, t1、T1 在数据库里都是指代的T1, 即转化为大写形式；只有带双引号才显式的申明大小写，
+     * 即 "t1" 在数据库里为t1, "T1" 在数据库里为T1。另外对象名为数据库关键字时也必须使用双引号, 不过一般不建议这么用。
+     */
     public static String normalizeName(String name) {
         if (name == null) {
             return null;
@@ -227,8 +226,7 @@ public class SqlParserUtil {
             //  获取库名
             String schemaName = normalizeName((tableSource.getSchema()));
 
-            Table table = Table.newBuilder().setName(tableName).setSchema(
-                    StringUtils.isNotEmpty(schemaName) ? schemaName : currentSchema).build();
+            Table table = Table.newBuilder().setName(tableName).setSchema(StringUtils.isNotEmpty(schemaName) ? schemaName : currentSchema).build();
 
             if (!tables.stream().anyMatch(t -> t.equals(table))) {
                 tables.add(table);
@@ -321,8 +319,7 @@ public class SqlParserUtil {
         if (CollectionUtils.isNotEmpty(list)) {
             sqlParserResult.setParserTypeEnum(ParserTypeEnum.DRUID);
             for (SQLStatement sqlStatement : list) {
-                if (sqlStatement instanceof SQLCreateStatement || sqlStatement instanceof SQLAlterStatement
-                        || sqlStatement instanceof SQLDropStatement) {
+                if (sqlStatement instanceof SQLCreateStatement || sqlStatement instanceof SQLAlterStatement || sqlStatement instanceof SQLDropStatement) {
                     sqlParserResult.setSqlTypeEnum(SqlTypeEnum.DDL);
                     return sqlParserResult;
                 }
@@ -330,9 +327,7 @@ public class SqlParserUtil {
                     sqlParserResult.setSqlTypeEnum(SqlTypeEnum.DCL);
                     return sqlParserResult;
                 }
-                if (sqlStatement instanceof SQLInsertStatement || sqlStatement instanceof SQLUpdateStatement
-                        || sqlStatement instanceof SQLDeleteStatement
-                        || sqlStatement instanceof SQLSelectStatement) {
+                if (sqlStatement instanceof SQLInsertStatement || sqlStatement instanceof SQLUpdateStatement || sqlStatement instanceof SQLDeleteStatement || sqlStatement instanceof SQLSelectStatement) {
                     sqlParserResult.setSqlTypeEnum(SqlTypeEnum.DML);
                     return sqlParserResult;
                 }
@@ -379,16 +374,13 @@ public class SqlParserUtil {
                 return originalText;
             }
             // 数值替换为?
-            if (node.getSymbol().getType() == 2237 || node.getSymbol().getType() == 2238
-                    || node.getSymbol().getType() == 2239 || node.getSymbol().getType() == 1638
-                    || node.getSymbol().getType() == 1782) {
+            if (node.getSymbol().getType() == 2237 || node.getSymbol().getType() == 2238 || node.getSymbol().getType() == 2239 || node.getSymbol().getType() == 1638 || node.getSymbol().getType() == 1782) {
                 parameterizeSql.append("?").append(" ");
                 return "?";
             } else if (node.getSymbol().getType() == -1) {
                 parameterizeSql.append(RuleConstant.SEMICOLON);
             } else {
-                if (!originalText.equals(RuleConstant.SEMICOLON)
-                        && !originalText.equalsIgnoreCase("<EOF>")) {
+                if (!originalText.equals(RuleConstant.SEMICOLON) && !originalText.equalsIgnoreCase("<EOF>")) {
                     if (parameterizeSql.length() > 0 && parameterizeSql.charAt(parameterizeSql.length() - 1) == ' ') {
                         parameterizeSql.deleteCharAt(parameterizeSql.length() - 1);
                     }
@@ -528,6 +520,7 @@ public class SqlParserUtil {
         public void enterDropProcedureClause(DB2Parser.DropProcedureClauseContext ctx) {
             sqlTypeEnum = SqlTypeEnum.DDL;
         }
+
         @Override
         public void enterCreateProcedureSQLPLStatement(DB2Parser.CreateProcedureSQLPLStatementContext ctx) {
             sqlTypeEnum = SqlTypeEnum.DDL;
@@ -592,9 +585,11 @@ public class SqlParserUtil {
 
         private List<String> sqlStatements = new ArrayList<>();
         private StringBuilder currentStatement = new StringBuilder();
+
         public List<String> getSqlStatements() {
             return sqlStatements;
         }
+
         @Override
         public String visitTerminal(TerminalNode node) {
             String text = node.getText();
@@ -607,4 +602,94 @@ public class SqlParserUtil {
             return null;
         }
     }
+
+    @Data
+    @EqualsAndHashCode(callSuper = false)
+    public static class RuleListener extends DB2ParserBaseListener {
+
+        List<String> list = new ArrayList<>();
+
+        @Override
+        public void enterCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
+            List<DB2Parser.TableNameContext> tableNameContexts = ctx.tableName();
+            for (DB2Parser.TableNameContext nameContext : tableNameContexts) {
+                String name = nameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+                list.add(name);
+            }
+        }
+
+        @Override
+        public void enterCreateViewStatement(DB2Parser.CreateViewStatementContext ctx) {
+            DB2Parser.ViewNameContext viewNameContext = ctx.viewName();
+            String name = viewNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            list.add(name);
+        }
+
+        @Override
+        public void enterCreateIndexStatement(DB2Parser.CreateIndexStatementContext ctx) {
+            DB2Parser.IndexNameContext indexNameContext = ctx.indexName();
+            String name = indexNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            list.add(name);
+        }
+
+        @Override
+        public void enterCreateSequenceStatement(DB2Parser.CreateSequenceStatementContext ctx) {
+            DB2Parser.SequenceNameContext sequenceNameContext = ctx.sequenceName();
+            String name = sequenceNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            list.add(name);
+        }
+
+        @Override
+        public void enterCreateTriggerStatement(DB2Parser.CreateTriggerStatementContext ctx) {
+            DB2Parser.TriggerNameContext triggerNameContext = ctx.triggerName();
+            String name = triggerNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            list.add(name);
+        }
+
+        @Override
+        public void enterCreateFunctionStatement(DB2Parser.CreateFunctionStatementContext ctx) {
+            String name = "";
+            if (ctx.createFunctionStatementSqlTable() != null) {
+                name = ctx.createFunctionStatementSqlTable().functionName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            }
+            if (ctx.createFunctionStatementSourced() != null) {
+                name = ctx.createFunctionStatementSourced().functionName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            }
+            if (ctx.createFunctionStatementExternalScalar() != null) {
+                name = ctx.createFunctionStatementExternalScalar().functionName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            }
+            if (ctx.createFunctionStatementExternalTable() != null) {
+                name = ctx.createFunctionStatementExternalTable().functionName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            }
+            if (ctx.createFunctionStatementInlineSqlScalar() != null) {
+                name = ctx.createFunctionStatementInlineSqlScalar().functionName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            }
+            if (ctx.createFunctionStatementCompiledSqlScalar() != null) {
+                name = ctx.createFunctionStatementCompiledSqlScalar().functionName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            }
+            list.add(name);
+        }
+
+        @Override
+        public void enterCreateDatabaseStatement(DB2Parser.CreateDatabaseStatementContext ctx) {
+            DB2Parser.DatabaseNameContext databaseNameContext = ctx.databaseName();
+            String name = databaseNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            list.add(name);
+        }
+
+        @Override
+        public void enterCreateProcedureSQLPLStatement(DB2Parser.CreateProcedureSQLPLStatementContext ctx) {
+            DB2Parser.ProcedureNameContext procedureNameContext = ctx.procedureName();
+            String name = procedureNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            list.add(name);
+        }
+
+        @Override
+        public void enterCreateTablespaceStatement(DB2Parser.CreateTablespaceStatementContext ctx) {
+            DB2Parser.TablespaceNameContext tablespaceNameContext = ctx.tablespaceName();
+            String name = tablespaceNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            list.add(name);
+        }
+    }
+
 }
