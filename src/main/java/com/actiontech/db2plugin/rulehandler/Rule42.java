@@ -113,21 +113,21 @@ public class Rule42 extends AbstractRuleHandler {
             if (tableNameContext.schemaName() != null) {
                 schemaName = tableNameContext.schemaName().getText();
             }
-            boolean result = executePlan(connection, schemaName, query);
-            tableSpaceSize(schemaName, tableName, result);
+            boolean result = isFullTableScan(connection, schemaName, query);
+            computerTableSpaceSize(schemaName, tableName, result);
         }
 
         @Override
         public void enterInsertStatement(DB2Parser.InsertStatementContext ctx) {
             String schemaName = "";
-            String tableName = "";
+            String tableName;
             DB2Parser.TableNameContext tableNameContext = ctx.tableName();
             tableName = tableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
             if (tableNameContext.schemaName() != null) {
                 schemaName = tableNameContext.schemaName().getText();
             }
-            boolean result = executePlan(connection, schemaName, query);
-            tableSpaceSize(schemaName, tableName, result);
+            boolean result = isFullTableScan(connection, schemaName, query);
+            computerTableSpaceSize(schemaName, tableName, result);
         }
 
         @Override
@@ -138,8 +138,8 @@ public class Rule42 extends AbstractRuleHandler {
             if (tableNameContext.schemaName() != null) {
                 schemaName = tableNameContext.schemaName().getText();
             }
-            boolean result = executePlan(connection, schemaName, query);
-            tableSpaceSize(schemaName, tableName, result);
+            boolean result = isFullTableScan(connection, schemaName, query);
+            computerTableSpaceSize(schemaName, tableName, result);
         }
 
         @Override
@@ -150,17 +150,28 @@ public class Rule42 extends AbstractRuleHandler {
             if (tableNameContext.schemaName() != null) {
                 schemaName = tableNameContext.schemaName().getText();
             }
-            boolean result = executePlan(connection, schemaName, query);
-            tableSpaceSize(schemaName, tableName, result);
+            boolean result = isFullTableScan(connection, schemaName, query);
+            computerTableSpaceSize(schemaName, tableName, result);
         }
 
-        // 执行计划
-        private boolean executePlan(Connection connection, String schemaName, String query) {
-            return Db2Util.getExecutePlan(connection, schemaName, query);
+        /**
+         * 是否全表扫描
+         * @param connection 数据库连接
+         * @param schemaName schema
+         * @param query sql
+         * @return true：是全表；false：不是全表
+         */
+        private boolean isFullTableScan(Connection connection, String schemaName, String query) {
+            return Db2Util.isFullTableScanByExplain(connection, schemaName, query);
         }
 
-        //表空间大小
-        private void tableSpaceSize(String schemaName, String tableName, boolean result) {
+        /**
+         *  计算表空间大小
+         * @param schemaName schema
+         * @param tableName 表名
+         * @param result 是否执行计划
+         */
+        private void computerTableSpaceSize(String schemaName, String tableName, boolean result) {
             if (result) {
                 // 通过表名获取当前表对应的表空间名称
                 String tableSpaceName = Db2Util.getTableSpace(connection, schemaName, tableName, 1);

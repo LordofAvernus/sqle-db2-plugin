@@ -540,15 +540,22 @@ public class Db2Util {
         return columns;
     }
 
-    public static boolean getExecutePlan(Connection conn, String tableSchema, String query) {
+    /**
+     * 是否全表扫描(通过执行计划)
+     * @param conn 数据库连接
+     * @param tableSchema schema
+     * @param query sql
+     * @return true：是；false:否
+     */
+    public static boolean isFullTableScanByExplain(Connection conn, String tableSchema, String query) {
         boolean result = false;
-        AtomicInteger STMT_NO_GEN = new AtomicInteger(Long.valueOf(System.currentTimeMillis() / 10000000L).intValue());
+        AtomicInteger stmtNoGen = new AtomicInteger(Long.valueOf(System.currentTimeMillis() / 10000000L).intValue());
         ResultSet rs = null;
         try {
             if (StringUtils.isEmpty(tableSchema)) {
                 tableSchema = conn.getSchema();
             }
-            Integer stmtNo = STMT_NO_GEN.incrementAndGet();
+            Integer stmtNo = stmtNoGen.incrementAndGet();
             String explainStmt = String.format(PT_EXPLAIN, stmtNo, query);
             PreparedStatement preparedStatement = null;
             try {
