@@ -442,6 +442,9 @@ public class Db2PluginGrpcServer {
                     rules.addAll(ruleCache.getRules());
                 }
                 if (CollectionUtils.isEmpty(rules)) {
+                    for (int i = 0; i < request.getSqlsList().size(); i++) {
+                        auditResponse.addAuditResults(AuditResults.newBuilder().build());
+                    }
                     responseObserver.onNext(auditResponse.build());
                     responseObserver.onCompleted();
                     return;
