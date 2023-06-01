@@ -442,7 +442,7 @@ public class Db2PluginGrpcServer {
                     rules.addAll(ruleCache.getRules());
                 }
                 if (CollectionUtils.isEmpty(rules)) {
-                    responseObserver.onError(Status.INTERNAL.withDescription("rules can not be empty").asException());
+                    responseObserver.onNext(auditResponse.build());
                     responseObserver.onCompleted();
                     return;
                 }
