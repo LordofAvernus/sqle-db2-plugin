@@ -60,6 +60,7 @@ public class RuleConstant {
     public static final String INDEX_SKIP_SCAN_OPTION = "SKIP SCAN";
     public static final String INDEX_FULL_SCAN_OPTION = "FULL SCAN";
     public static final String INDEX_FAST_FULL_SCAN_OPTION = "FAST FULL SCAN";
+    public static final String TBSCAN = "TBSCAN";
 
     public static final DbType DB_TYPE = DbType.valueOf("db2");
     /**
@@ -168,5 +169,7 @@ public class RuleConstant {
     public static final String INDEX_COLUMN_COUNT = "index_column_count";
 
     public static final String LIMIT_ROW_COUNT = "limit_row_count";
+
+    public static final String NAMING_REGULAREXPRESSION = "^[a-zA-Z][a-zA-Z0-9_]*$";
 
 }
