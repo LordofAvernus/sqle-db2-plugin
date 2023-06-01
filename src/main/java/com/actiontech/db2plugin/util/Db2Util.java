@@ -3,9 +3,7 @@ package com.actiontech.db2plugin.util;
 import com.actiontech.db2plugin.bean.ExplainRecord;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.grpc.*;
-import com.actiontech.db2plugin.plan.DB2PlanAnalyser;
-import com.actiontech.db2plugin.plan.DB2PlanObject;
-import com.actiontech.db2plugin.plan.DB2PlanStatement;
+import com.actiontech.db2plugin.plan.*;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
@@ -17,9 +15,7 @@ import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang.exception.ExceptionUtils;
 
 import java.sql.*;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * 获取数据库链接类
@@ -448,49 +444,63 @@ public class Db2Util {
     public static TabularData getSqlExplain(Connection conn, String sql) throws SQLException {
         TabularData.Builder tabularData = TabularData.newBuilder();
 
-        String statementType = "STATEMENT_TYPE";
-        String objectName = "OBJECT_NAME";
-        String objectType = "OBJECT_TYPE";
-        String rowCount = "ROW_COUNT";
-        String pages = "PAGES";
-        String distinct = "DISTINCT";
-        String tablespaceName = "TABLESPACE_NAME";
-        String nullkeys = "NULLKEYS";
+        String operator = "operator";
+        String name = "name";
+        String id = "id";
+        String est_cardinality = "est_cardinality";
+        String total_cost = "total_cost";
 
         // build head
-        tabularData.addColumns(TabularDataHead.newBuilder().setName(statementType).setDesc("SQL类型"));
-        tabularData.addColumns(TabularDataHead.newBuilder().setName(objectName).setDesc("对象名称"));
-        tabularData.addColumns(TabularDataHead.newBuilder().setName(objectType).setDesc("对象类型的描述性标签"));
-        tabularData.addColumns(TabularDataHead.newBuilder().setName(rowCount).setDesc("估计行数"));
-        tabularData.addColumns(TabularDataHead.newBuilder().setName(pages).setDesc("对象在缓冲池中占用的估计页数"));
-        tabularData.addColumns(TabularDataHead.newBuilder().setName(distinct).setDesc("是否去重"));
-        tabularData.addColumns(TabularDataHead.newBuilder().setName(tablespaceName).setDesc("表空间"));
-        tabularData.addColumns(TabularDataHead.newBuilder().setName(nullkeys).setDesc("是否对空键建立索引"));
+        tabularData.addColumns(TabularDataHead.newBuilder().setName(operator).setDesc("Operator"));
+        tabularData.addColumns(TabularDataHead.newBuilder().setName(name).setDesc("Name"));
+        tabularData.addColumns(TabularDataHead.newBuilder().setName(id).setDesc("Id"));
+        tabularData.addColumns(TabularDataHead.newBuilder().setName(est_cardinality).setDesc("Est. Cardinality"));
+        tabularData.addColumns(TabularDataHead.newBuilder().setName(total_cost).setDesc("Total Cost"));
 
 
         DB2PlanAnalyser analyser = new DB2PlanAnalyser(sql, conn.getSchema());
         analyser.explain(conn);
         DB2PlanStatement db2PlanStatement = analyser.getDb2PlanStatement();
-        Map<String, DB2PlanObject> map = db2PlanStatement.getMapDataObjects();
-        for (String key : map.keySet()) {
-            DB2PlanObject planObject = map.get(key);
-
+        DB2PlanNode rootNode = db2PlanStatement.getRootNode();
+        List<DB2PlanNode> list = new ArrayList<>();
+        List<DB2PlanNode> planNodes = getPlanNodes(rootNode, list);
+        planNodes.stream().forEach(x -> {
             TabularDataRows.Builder rows = TabularDataRows.newBuilder();
-            rows.addItems(db2PlanStatement.getStatementType() != null ? db2PlanStatement.getStatementType() : "-");
-            rows.addItems(planObject.getObjectName() != null ? planObject.getObjectName() : "-");
-            rows.addItems(planObject.getObjectType() != null ? planObject.getObjectType() : "-");
-            rows.addItems(planObject.getRowCount() != null ? String.valueOf(planObject.getRowCount()) : "-");
-            rows.addItems(planObject.getPages() != null ? String.valueOf(planObject.getPages()) : "-");
-            rows.addItems(planObject.getDistinct() != null ? planObject.getDistinct() : "-");
-            rows.addItems(planObject.getTablespaceName() != null ? planObject.getTablespaceName() : "-");
-            rows.addItems(planObject.getNullKeys() != null ? planObject.getNullKeys() : "-");
-
-
+            if (x instanceof DB2PlanOperator) {
+                DB2PlanOperator planOperator = (DB2PlanOperator) x;
+                rows.addItems(planOperator.getOperatorType() != null ? planOperator.getOperatorType().toString() : "");
+                rows.addItems("");
+                rows.addItems(planOperator.getOperatorId() != null ? String.valueOf(planOperator.getOperatorId()) : "");
+                rows.addItems(planOperator.getEstimatedCardinality() != null ? planOperator.getEstimatedCardinality() : "");
+                rows.addItems(planOperator.getTotalCost() != null ? String.valueOf(planOperator.getTotalCost()) : "");
+            } else if (x instanceof DB2PlanObject) {
+                DB2PlanObject planObject = (DB2PlanObject) x;
+                rows.addItems("-");
+                rows.addItems(planObject.getDisplayName() != null ? planObject.getDisplayName() : "");
+                rows.addItems("-");
+                rows.addItems(planObject.getEstimatedCardinality() != null ? planObject.getEstimatedCardinality() : "");
+                rows.addItems("-");
+            }
             tabularData.addRows(rows);
-        }
-
+        });
         return tabularData.build();
     }
 
+    private static List getPlanNodes(DB2PlanNode rootNode, List<DB2PlanNode> list) {
+        if (rootNode instanceof DB2PlanOperator) {
+            list.add(rootNode);
+            Collection<DB2PlanNode> nested = rootNode.getNested();
+            if (nested.size() != 0) {
+                for (DB2PlanNode node : nested) {
+                    if (node instanceof DB2PlanObject) {
+                        list.add(node);
+                    } else {
+                        getPlanNodes(node, list);
+                    }
+                }
+            }
+        }
+        return list;
+    }
 
 }

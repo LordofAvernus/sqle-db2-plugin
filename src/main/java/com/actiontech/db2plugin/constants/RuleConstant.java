@@ -146,4 +146,6 @@ public class RuleConstant {
      */
     public static final char SINGLE_SEMICOLON = ';';
 
+    public static final String PLAN_COST_FORMAT = "###,###,###,##0.000";
+
 }

@@ -21,7 +21,6 @@ import com.alibaba.druid.sql.dialect.db2.visitor.DB2OutputVisitor;
 import com.alibaba.druid.sql.dialect.db2.visitor.DB2SchemaStatVisitor;
 import com.alibaba.druid.sql.parser.ParserException;
 import com.alibaba.druid.sql.visitor.ParameterizedOutputVisitorUtils;
-import com.alibaba.druid.stat.TableStat;
 import com.google.protobuf.ByteString;
 import io.grpc.Server;
 import io.grpc.Status;
@@ -790,7 +789,6 @@ public class Db2PluginGrpcServer {
         @Override
         public void sqlAnalysis(ExplainRequest request, StreamObserver<SqlAnalysisResponse> responseObserver) {
             SqlAnalysisResponse.Builder response = SqlAnalysisResponse.newBuilder();
-            Set<TableStat.Name> tablenameSet = new HashSet<>();
             List<String> tableNames = new ArrayList<>();
             List<String> tableList = new ArrayList<>();
 

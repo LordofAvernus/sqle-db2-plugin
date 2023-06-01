@@ -1,9 +1,11 @@
 package com.actiontech.db2plugin.plan;
 
+import com.actiontech.db2plugin.constants.RuleConstant;
 import lombok.Data;
 
 import java.sql.ResultSet;
 import java.sql.Timestamp;
+import java.text.DecimalFormat;
 
 /**
  * @Author sunlaichao
@@ -107,8 +109,8 @@ public class DB2PlanObject extends DB2PlanNode {
 
         this.displayName = copy.getDisplayName();
         this.nodeName = copy.getNodeName();
-        this.objectSchema=copy.getObjectSchema();
-        this.objectName=copy.getObjectName();
+        this.objectSchema = copy.getObjectSchema();
+        this.objectName = copy.getObjectName();
         this.objectType = copy.getObjectType();
         this.createTime = copy.getCreateTime();
         this.statsTime = copy.getStatsTime();
@@ -153,7 +155,8 @@ public class DB2PlanObject extends DB2PlanNode {
     }
 
     @Override
-    public Double getEstimatedCardinality() {
-        return Double.valueOf(rowCount);
+    public String getEstimatedCardinality() {
+        DecimalFormat decimalFormat = new DecimalFormat(RuleConstant.PLAN_COST_FORMAT);
+        return decimalFormat.format(rowCount);
     }
 }

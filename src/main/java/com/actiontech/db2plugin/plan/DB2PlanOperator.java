@@ -1,5 +1,6 @@
 package com.actiontech.db2plugin.plan;
 
+import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.enums.DB2PlanOperatorType;
 import com.actiontech.db2plugin.util.CommonUtils;
 import lombok.Data;
@@ -8,6 +9,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -52,8 +54,7 @@ public class DB2PlanOperator extends DB2PlanNode {
 
     private Double estimatedCardinality = -1d;
 
-    public DB2PlanOperator(Connection conn, ResultSet dbResult, DB2PlanStatement db2Statement, String planTableSchema)
-            throws SQLException {
+    public DB2PlanOperator(Connection conn, ResultSet dbResult, DB2PlanStatement db2Statement, String planTableSchema) throws SQLException {
 
         this.db2Statement = db2Statement;
         this.planTableSchema = planTableSchema;
@@ -120,4 +121,28 @@ public class DB2PlanOperator extends DB2PlanNode {
     public String getNodeName() {
         return nodename;
     }
+
+    @Override
+    public String toString() {
+        return displayName;
+    }
+
+    @Override
+    public void setEstimatedCardinality(Double estimatedCardinality) {
+        // DF: not sure if this rule is correct. Seems to be OK
+        this.estimatedCardinality = Math.max(this.estimatedCardinality, estimatedCardinality);
+    }
+
+    @Override
+    public String getEstimatedCardinality() {
+        DecimalFormat decimalFormat = new DecimalFormat(RuleConstant.PLAN_COST_FORMAT);
+        return decimalFormat.format(estimatedCardinality);
+    }
+
+
+    public String getTotalCost() {
+        DecimalFormat decimalFormat = new DecimalFormat(RuleConstant.PLAN_COST_FORMAT);
+        return decimalFormat.format(totalCost);
+    }
+
 }

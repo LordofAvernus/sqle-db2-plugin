@@ -25,7 +25,7 @@ public abstract class DB2PlanNode {
 
     public abstract String getNodeName();
 
-    public abstract Double getEstimatedCardinality();
+    public abstract String getEstimatedCardinality();
 
     public void setEstimatedCardinality(Double estimatedCardinality) {
         // Not supported by every kind of DB2PlanNode
