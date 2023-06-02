@@ -833,7 +833,7 @@ public class Db2PluginGrpcServer {
                         //表名
                         tableMetaItems.setName(tabName);
                         //库名
-                        tableMetaItems.setSchema(conn.getSchema());
+                        tableMetaItems.setSchema(connection.getSchema());
                         //设置列信息
                         TabularData columnsInfo = Db2Util.getTableColumn(connection, connection.getSchema(), tabName);
                         //列信息
@@ -854,7 +854,7 @@ public class Db2PluginGrpcServer {
                 responseObserver.onNext(response.build());
                 responseObserver.onCompleted();
             } catch (SQLException e) {
-                throw new RuntimeException(e);
+                responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
             }
         }
 
