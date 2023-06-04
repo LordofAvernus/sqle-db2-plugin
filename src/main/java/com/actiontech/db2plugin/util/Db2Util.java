@@ -1000,7 +1000,6 @@ public class Db2Util {
                         querySql = String.format("SELECT * FROM syscat.columns WHERE tabschema = '%s' and tabname = '%s' AND colname = '%s';", schName.toUpperCase(), tabName.toUpperCase(), columnName.toUpperCase());
                         rs = st.executeQuery(querySql);
                         while (rs.next()) {
-                            //System.out.println(rs.getString("TYPENAME"));
                             stringList.add(rs.getString("TYPENAME"));
                         }
                     }
