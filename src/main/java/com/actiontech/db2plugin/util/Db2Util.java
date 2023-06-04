@@ -1,6 +1,7 @@
 package com.actiontech.db2plugin.util;
 
 import com.actiontech.db2plugin.bean.ExplainRecord;
+import com.actiontech.db2plugin.bean.context.*;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.grpc.DSN;
 import com.actiontech.db2plugin.grpc.Param;
@@ -240,28 +241,387 @@ public class Db2Util {
         throw new SqlNotSupportException("unknown select stmt");
     }
 
+    /**
+     * 获取所有schema
+     *
+     * @param connection 数据库连接
+     * @return 所有schema
+     * @throws Throwable 异常
+     */
+    public static List<String> getSchemas(Connection connection) throws Throwable {
+        Statement statement = null;
+        ResultSet resultSet = null;
+        List<String> schemaList = Collections.synchronizedList(new ArrayList<>(100));
+        try {
+            statement = connection.createStatement();
+            resultSet = statement.executeQuery("SELECT NAME FROM SYSIBM.SYSSCHEMATA " +
+                    "WHERE NAME NOT LIKE 'SYS%' AND NAME NOT LIKE 'SYSC%' " +
+                    "AND NAME NOT IN('NULLID','SQLJ')");
+            String schemaName;
+            while (resultSet.next()) {
+                schemaName = resultSet.getString("NAME").trim().toUpperCase();
+                if (!schemaList.contains(schemaName)) {
+                    schemaList.add(schemaName);
+                }
+            }
+        } catch (Throwable e) {
+            log.error("get Schemas exception:{}", ExceptionUtils.getFullStackTrace(e));
+            throw e;
+        } finally {
+            closeResultSet(resultSet);
+            closeStatement(statement);
+        }
+        return schemaList;
+    }
+
+    /**
+     * 获取所有表列表
+     *
+     * @param connection 数据库连接
+     * @param schema     schema名也即数据库名
+     * @return 所有表列表
+     * @throws Throwable 异常
+     */
+    public static List<String> getTables(Connection connection, String schema) throws Throwable {
+        ResultSet resultSet = null;
+        List<String> tableNameList = Collections.synchronizedList(new ArrayList<>(100));
+        try {
+            // 获取DatabaseMetaData元数据对象
+            DatabaseMetaData metaData = connection.getMetaData();
+            // 查询指定schema下的所有表信息
+            resultSet = metaData.getTables(null, schema, null, new String[]{"TABLE"});
+            while (resultSet.next()) {
+                String tableName = resultSet.getString("TABLE_NAME").trim().toUpperCase();
+                if (!tableNameList.contains(tableName)) {
+                    tableNameList.add(tableName);
+                }
+            }
+        } catch (Throwable e) {
+            log.error("get tables exception:{}", ExceptionUtils.getFullStackTrace(e));
+            throw e;
+        } finally {
+            closeResultSet(resultSet);
+        }
+        return tableNameList;
+    }
+
+    /**
+     * 获取表对应的所有列
+     *
+     * @param connection 数据库连接
+     * @param schema     schema名也即数据库名
+     * @param tableName  表名
+     * @return 表对应的所有列
+     * @throws Throwable 异常
+     */
+    public static List<ColumnInfo> getColumnsByTableName(Connection connection, String schema, String tableName)
+            throws Throwable {
+        ResultSet resultSet = null;
+        List<ColumnInfo> columnInfoList = Collections.synchronizedList(new ArrayList<>(100));
+        try {
+            // 获取DatabaseMetaData元数据对象
+            DatabaseMetaData metaData = connection.getMetaData();
+            // 查询指定表的所有列信息
+            resultSet = metaData.getColumns(null, schema, tableName, null);
+            ColumnInfo columnInfo;
+            while (resultSet.next()) {
+                String columnName = resultSet.getString("COLUMN_NAME").trim().toUpperCase();
+                String columnType = resultSet.getString("TYPE_NAME");
+                int columnLength = resultSet.getInt("COLUMN_SIZE");
+                int decimalDigits = resultSet.getInt("DECIMAL_DIGITS");
+                boolean isNullable = resultSet.getInt("NULLABLE") == DatabaseMetaData.columnNullable;
+                String defaultValue = resultSet.getString("COLUMN_DEF");
+
+                if (columnInfoList.stream().anyMatch(q -> q.getColumnName().equals(columnName)
+                        && q.getOwnerName().equalsIgnoreCase(schema) && q.getTableName().equalsIgnoreCase(tableName))) {
+                    continue;
+                }
+
+                columnInfo = new ColumnInfo();
+                // 该列是否为主键列
+                Boolean isPrimayColumn = Boolean.FALSE;
+                ResultSet rs = metaData.getPrimaryKeys(null, schema, tableName);
+                while (rs.next()) {
+                    String pkColumnName = rs.getString("COLUMN_NAME");
+                    if (pkColumnName.equalsIgnoreCase(columnName)) {
+                        isPrimayColumn = true;
+                        break;
+                    }
+                }
+                rs.close();
+
+                // 获取该列的索引名
+                String indexName = "";
+                rs = metaData.getIndexInfo(null, schema, tableName, false, false);
+                while (rs.next()) {
+                    String indexColumnName = rs.getString("COLUMN_NAME");
+                    if (indexColumnName.equalsIgnoreCase(columnName)) {
+                        indexName = rs.getString("INDEX_NAME").trim().toUpperCase();
+                        break;
+                    }
+                }
+                rs.close();
+
+                // 约束名
+                String constraintName = "";
+                rs = metaData.getImportedKeys(null, schema, tableName);
+                while (rs.next()) {
+                    String fkColumnName = rs.getString("FKCOLUMN_NAME");
+                    if (fkColumnName.equalsIgnoreCase(columnName)) {
+                        constraintName = rs.getString("FK_NAME").trim().toUpperCase();
+                        break;
+                    }
+                }
+
+                columnInfo.setOwnerName(schema.trim().toUpperCase());
+                columnInfo.setTableName(tableName.trim().toUpperCase());
+                columnInfo.setColumnName(columnName);
+                columnInfo.setColumnType(columnType);
+                columnInfo.setColumnLength(columnLength);
+                columnInfo.setColumnPrecision(decimalDigits);
+                columnInfo.setIsNullable(isNullable);
+                columnInfo.setDefaultValue(defaultValue);
+                columnInfo.setIsPrimayColumn(isPrimayColumn);
+                columnInfo.setIndexName(indexName);
+                columnInfo.setConstraintName(constraintName);
+                columnInfoList.add(columnInfo);
+            }
+        } catch (Throwable e) {
+            log.error("get tables exception:{}", ExceptionUtils.getFullStackTrace(e));
+            throw e;
+        } finally {
+            closeResultSet(resultSet);
+        }
+        return columnInfoList;
+    }
+
+    /**
+     * 获取所有索引
+     *
+     * @param connection 数据库连接
+     * @param schema     schema名也即数据库名
+     * @return 所有索引列表
+     * @throws Throwable 异常
+     */
+    public static List<IndexInfo> getIndexes(Connection connection, String schema) throws Throwable {
+        ResultSet resultSet = null;
+        List<IndexInfo> indexList = Collections.synchronizedList(new ArrayList<>(100));
+        try {
+            // 获取DatabaseMetaData元数据对象
+            DatabaseMetaData metaData = connection.getMetaData();
+            resultSet = metaData.getIndexInfo(null, schema, null, false, false);
+            IndexInfo indexInfo;
+            while (resultSet.next()) {
+                String tableName = resultSet.getString("TABLE_NAME").trim().toUpperCase();
+                String columnName = resultSet.getString("COLUMN_NAME").trim().toUpperCase();
+                String indexName = resultSet.getString("INDEX_NAME").trim().toUpperCase();
+                int type = resultSet.getShort("TYPE");
+                String typeName = "";
+                switch (type) {
+                    case DatabaseMetaData.tableIndexStatistic:
+                        typeName = "统计表的索引 ";
+                        break;
+                    case DatabaseMetaData.tableIndexClustered:
+                        typeName = "聚集索引 ";
+                        break;
+                    case DatabaseMetaData.tableIndexHashed:
+                        typeName = "散列索引 ";
+                        break;
+                    case DatabaseMetaData.tableIndexOther:
+                    default:
+                        typeName = "其他类型的索引";
+                        break;
+                }
+                if (indexList.stream().anyMatch(q -> q.getIndexName().equals(indexName)
+                        && q.getOwnerName().equalsIgnoreCase(schema))) {
+                    continue;
+                }
+                indexInfo = new IndexInfo();
+                indexInfo.setIndexName(indexName);
+                indexInfo.setOwnerName(schema.trim().toUpperCase());
+                indexInfo.setTableName(tableName);
+                indexInfo.setColumnName(columnName);
+                indexInfo.setIndexType(typeName);
+                indexList.add(indexInfo);
+            }
+        } catch (Throwable e) {
+            log.error("get indexes exception:{}", ExceptionUtils.getFullStackTrace(e));
+            throw e;
+        } finally {
+            closeResultSet(resultSet);
+        }
+        return indexList;
+    }
+
     /***
      * 从数据库中获取所有视图名
+     * @param connection 数据库连接
+     * @param schema     schema名也即数据库名
      * @return 视图集合
      * @throws SQLException sql异常
      */
-    public static Set<String> getDatabaseViews(Connection connection) throws Throwable {
-        Set<String> views = new HashSet<>();
+    public static List<ViewInfo> getViews(Connection connection, String schema) throws Throwable {
         ResultSet rs = null;
+        List<ViewInfo> viewList = Collections.synchronizedList(new ArrayList<>(100));
         try {
             // Get metadata of the database
             DatabaseMetaData dbmd = connection.getMetaData();
             // Get all the view names
-            rs = dbmd.getTables(null, null, null, new String[]{RuleConstant.VIEW});
+            rs = dbmd.getTables(null, schema, null, new String[]{RuleConstant.VIEW});
+            ViewInfo viewInfo;
             while (rs.next()) {
-                views.add(rs.getString(RuleConstant.TABLE_NAME));
+                String viewName = rs.getString(RuleConstant.TABLE_NAME).trim().toUpperCase();
+                if (viewList.stream().anyMatch(q -> q.getViewName().equals(viewName)
+                        && q.getOwnerName().equalsIgnoreCase(schema))) {
+                    continue;
+                }
+                viewInfo = new ViewInfo();
+                viewInfo.setViewName(viewName);
+                viewInfo.setOwnerName(schema.trim().toUpperCase());
+                viewList.add(viewInfo);
             }
         } catch (Throwable e) {
             throw e;
         } finally {
             closeResultSet(rs);
         }
-        return views;
+        return viewList;
+    }
+
+    /***
+     * 从数据库中获取所有触发器
+     * @param connection 数据库连接
+     * @param schema     schema名也即数据库名
+     * @return 触发器集合
+     * @throws SQLException sql异常
+     */
+    public static List<TriggerInfo> getTriggers(Connection connection, String schema) throws Throwable {
+        ResultSet rs = null;
+        List<TriggerInfo> triggerList = Collections.synchronizedList(new ArrayList<>(100));
+        try {
+            // Get metadata of the database
+            DatabaseMetaData metaData = connection.getMetaData();
+            rs = metaData.getTables(null, schema, null, new String[]{"TRIGGER"});
+            TriggerInfo triggerInfo;
+            while (rs.next()) {
+                String triggerName = rs.getString("TRIGGER_NAME").trim().toUpperCase();
+                if (triggerList.stream().anyMatch(q -> q.getTriggerName().equals(triggerName)
+                        && q.getOwnerName().equalsIgnoreCase(schema))) {
+                    continue;
+                }
+                triggerInfo = new TriggerInfo();
+                triggerInfo.setTriggerName(triggerName);
+                triggerInfo.setOwnerName(schema.trim().toUpperCase());
+                triggerList.add(triggerInfo);
+            }
+        } catch (Throwable e) {
+            throw e;
+        } finally {
+            closeResultSet(rs);
+        }
+        return triggerList;
+    }
+
+    /***
+     * 从数据库中获取所有存储过程
+     * @param connection 数据库连接
+     * @param schema     schema名也即数据库名
+     * @return 存储过程集合
+     * @throws SQLException sql异常
+     */
+    public static List<ProcedureInfo> getProcedures(Connection connection, String schema) throws Throwable {
+        ResultSet rs = null;
+        List<ProcedureInfo> procedureList = Collections.synchronizedList(new ArrayList<>(100));
+        try {
+            // Get metadata of the database
+            DatabaseMetaData metaData = connection.getMetaData();
+            rs = metaData.getProcedures(null, schema, null);
+            ProcedureInfo procedureInfo;
+            while (rs.next()) {
+                String procedureName = rs.getString("PROCEDURE_NAME").trim().toUpperCase();
+                if (procedureList.stream().anyMatch(q -> q.getProcedureName().equals(procedureName)
+                        && q.getOwnerName().equalsIgnoreCase(schema))) {
+                    continue;
+                }
+                procedureInfo = new ProcedureInfo();
+                procedureInfo.setProcedureName(procedureName);
+                procedureInfo.setOwnerName(schema.trim().toUpperCase());
+                procedureList.add(procedureInfo);
+            }
+        } catch (Throwable e) {
+            throw e;
+        } finally {
+            closeResultSet(rs);
+        }
+        return procedureList;
+    }
+
+    /***
+     * 从数据库中获取所有自定义函数名
+     * @param connection 数据库连接
+     * @param schema     schema名也即数据库名
+     * @return 自定义函数集合
+     * @throws SQLException sql异常
+     */
+    public static List<FunctionInfo> getFunctions(Connection connection, String schema) throws Throwable {
+        ResultSet rs = null;
+        List<FunctionInfo> functionList = Collections.synchronizedList(new ArrayList<>(100));
+        try {
+            // Get metadata of the database
+            DatabaseMetaData metaData = connection.getMetaData();
+            rs = metaData.getFunctions(null, schema, null);
+            FunctionInfo functionInfo;
+            while (rs.next()) {
+                String functionName = rs.getString("FUNCTION_NAME").trim().toUpperCase();
+                if (functionList.stream().anyMatch(q -> q.getFunctionName().equals(functionName)
+                        && q.getOwnerName().equalsIgnoreCase(schema))) {
+                    continue;
+                }
+                functionInfo = new FunctionInfo();
+                functionInfo.setFunctionName(functionName);
+                functionInfo.setOwnerName(schema.trim().toUpperCase());
+                functionList.add(functionInfo);
+            }
+        } catch (Throwable e) {
+            throw e;
+        } finally {
+            closeResultSet(rs);
+        }
+        return functionList;
+    }
+
+    /***
+     * 从数据库中获取所有表空间
+     * @param connection 数据库连接
+     * @param schema     schema名也即数据库名
+     * @return 表空间集合
+     * @throws SQLException sql异常
+     */
+    public static List<TablespaceInfo> getTablespaces(Connection connection, String schema) throws Throwable {
+        ResultSet rs = null;
+        List<TablespaceInfo> tablespaceList = Collections.synchronizedList(new ArrayList<>(100));
+        try {
+            // Get metadata of the database
+            DatabaseMetaData metaData = connection.getMetaData();
+            rs = metaData.getTables(null, schema, null, new String[]{"TABLE"});
+            TablespaceInfo tablespaceInfo;
+            while (rs.next()) {
+                String tablespaceName = rs.getString("TABLESPACE_NAME").trim().toUpperCase();
+                if (tablespaceList.stream().anyMatch(q -> q.getTablespaceName().equals(tablespaceName)
+                        && q.getOwnerName().equalsIgnoreCase(schema))) {
+                    continue;
+                }
+                tablespaceInfo = new TablespaceInfo();
+                tablespaceInfo.setTablespaceName(tablespaceName);
+                tablespaceInfo.setOwnerName(schema.trim().toUpperCase());
+                tablespaceList.add(tablespaceInfo);
+            }
+        } catch (Throwable e) {
+            throw e;
+        } finally {
+            closeResultSet(rs);
+        }
+        return tablespaceList;
     }
 
     public static boolean getFlag(Connection connection, String schemaName, String tableName, int type) {
@@ -542,9 +902,10 @@ public class Db2Util {
 
     /**
      * 是否全表扫描(通过执行计划)
-     * @param conn 数据库连接
+     *
+     * @param conn        数据库连接
      * @param tableSchema schema
-     * @param query sql
+     * @param query       sql
      * @return true：是；false:否
      */
     public static boolean isFullTableScanByExplain(Connection conn, String tableSchema, String query) {

@@ -1,5 +1,6 @@
 package com.actiontech.db2plugin.bean;
 
+import com.actiontech.db2plugin.context.Context;
 import com.actiontech.db2plugin.grpc.DSN;
 import com.actiontech.db2plugin.rulehandler.AbstractRuleHandler;
 import lombok.Data;
@@ -7,6 +8,7 @@ import lombok.Data;
 import java.sql.Connection;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * 规则缓存类
@@ -20,4 +22,5 @@ public class RuleCache {
     private Connection conn;
     private List<AbstractRuleHandler> rules;
     private Map<String, List<ExplainRecord>> explainMap;
+    private AtomicReference<Context> context;
 }

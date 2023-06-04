@@ -3,6 +3,7 @@ package com.actiontech.db2plugin.rulehandler;
 import com.actiontech.db2plugin.antlr4.DB2Parser;
 import com.actiontech.db2plugin.antlr4.DB2ParserBaseListener;
 import com.actiontech.db2plugin.bean.Response;
+import com.actiontech.db2plugin.bean.context.ViewInfo;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
@@ -18,7 +19,6 @@ import org.apache.commons.lang.StringUtils;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -66,9 +66,9 @@ public class Rule5 extends AbstractRuleHandler {
             }
             // 视图DML操作
             if (StringUtils.isNotEmpty(listener.viewName)) {
-                Set<String> views = Db2Util.getDatabaseViews(connection);
+                List<ViewInfo> views = Db2Util.getViews(connection, connection.getSchema());
                 if (CollectionUtils.isNotEmpty(views)) {
-                    if (views.stream().anyMatch(q -> q.equalsIgnoreCase(listener.viewName))) {
+                    if (views.stream().anyMatch(q -> q.getViewName().equalsIgnoreCase(listener.viewName))) {
                         return new Response(level, desc);
                     }
                 }

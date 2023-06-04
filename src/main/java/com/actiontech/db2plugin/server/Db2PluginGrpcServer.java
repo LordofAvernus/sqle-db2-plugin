@@ -5,6 +5,7 @@ import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.bean.RuleCache;
 import com.actiontech.db2plugin.bean.SqlParserResult;
 import com.actiontech.db2plugin.constants.RuleConstant;
+import com.actiontech.db2plugin.context.Context;
 import com.actiontech.db2plugin.enums.JdbcSqlTypeEnum;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
@@ -56,6 +57,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 import static io.grpc.health.v1.HealthCheckResponse.ServingStatus.SERVING;
@@ -311,6 +313,8 @@ public class Db2PluginGrpcServer {
                 ruleList.addAll(addRequestRules(request));
                 ruleCache.setRules(ruleList);
                 ruleCache.setExplainMap(new ConcurrentHashMap<>(20));
+                // 初始化context数据
+                ruleCache.setContext(new AtomicReference<>(Context.init(conn)));
                 if (sessionMap.containsKey(sessionId)) {
                     throw new RuntimeException("sessionId already exists");
                 }
