@@ -18,6 +18,7 @@ import org.apache.commons.lang.StringUtils;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -65,9 +66,9 @@ public class Rule5 extends AbstractRuleHandler {
             }
             // 视图DML操作
             if (StringUtils.isNotEmpty(listener.viewName)) {
-                List<ViewInfo> views = Db2Util.getViews(connection, connection.getSchema());
+                Set<String> views = Db2Util.getDatabaseViews(connection);
                 if (CollectionUtils.isNotEmpty(views)) {
-                    if (views.stream().anyMatch(q -> q.getViewName().equalsIgnoreCase(listener.viewName))) {
+                    if (views.stream().anyMatch(q -> q.equalsIgnoreCase(listener.viewName))) {
                         return new Response(level, desc);
                     }
                 }

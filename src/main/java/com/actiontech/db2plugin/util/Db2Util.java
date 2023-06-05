@@ -241,6 +241,30 @@ public class Db2Util {
         throw new SqlNotSupportException("unknown select stmt");
     }
 
+    /***
+     * 从数据库中获取所有视图名
+     * @return 视图集合
+     * @throws SQLException sql异常
+     */
+    public static Set<String> getDatabaseViews(Connection connection) throws Throwable {
+        Set<String> views = new HashSet<>();
+        ResultSet rs = null;
+        try {
+            // Get metadata of the database
+            DatabaseMetaData dbmd = connection.getMetaData();
+            // Get all the view names
+            rs = dbmd.getTables(null, null, null, new String[]{RuleConstant.VIEW});
+            while (rs.next()) {
+                views.add(rs.getString(RuleConstant.TABLE_NAME));
+            }
+        } catch (Throwable e) {
+            throw e;
+        } finally {
+            closeResultSet(rs);
+        }
+        return views;
+    }
+
     /**
      * 获取所有schema
      *
@@ -451,177 +475,6 @@ public class Db2Util {
             closeResultSet(resultSet);
         }
         return indexList;
-    }
-
-    /***
-     * 从数据库中获取所有视图名
-     * @param connection 数据库连接
-     * @param schema     schema名也即数据库名
-     * @return 视图集合
-     * @throws SQLException sql异常
-     */
-    public static List<ViewInfo> getViews(Connection connection, String schema) throws Throwable {
-        ResultSet rs = null;
-        List<ViewInfo> viewList = Collections.synchronizedList(new ArrayList<>(100));
-        try {
-            // Get metadata of the database
-            DatabaseMetaData dbmd = connection.getMetaData();
-            // Get all the view names
-            rs = dbmd.getTables(null, schema, null, new String[]{RuleConstant.VIEW});
-            ViewInfo viewInfo;
-            while (rs.next()) {
-                String viewName = rs.getString(RuleConstant.TABLE_NAME).trim().toUpperCase();
-                if (viewList.stream().anyMatch(q -> q.getViewName().equals(viewName)
-                        && q.getOwnerName().equalsIgnoreCase(schema))) {
-                    continue;
-                }
-                viewInfo = new ViewInfo();
-                viewInfo.setViewName(viewName);
-                viewInfo.setOwnerName(schema.trim().toUpperCase());
-                viewList.add(viewInfo);
-            }
-        } catch (Throwable e) {
-            throw e;
-        } finally {
-            closeResultSet(rs);
-        }
-        return viewList;
-    }
-
-    /***
-     * 从数据库中获取所有触发器
-     * @param connection 数据库连接
-     * @param schema     schema名也即数据库名
-     * @return 触发器集合
-     * @throws SQLException sql异常
-     */
-    public static List<TriggerInfo> getTriggers(Connection connection, String schema) throws Throwable {
-        ResultSet rs = null;
-        List<TriggerInfo> triggerList = Collections.synchronizedList(new ArrayList<>(100));
-        try {
-            // Get metadata of the database
-            DatabaseMetaData metaData = connection.getMetaData();
-            rs = metaData.getTables(null, schema, null, new String[]{"TRIGGER"});
-            TriggerInfo triggerInfo;
-            while (rs.next()) {
-                String triggerName = rs.getString("TRIGGER_NAME").trim().toUpperCase();
-                if (triggerList.stream().anyMatch(q -> q.getTriggerName().equals(triggerName)
-                        && q.getOwnerName().equalsIgnoreCase(schema))) {
-                    continue;
-                }
-                triggerInfo = new TriggerInfo();
-                triggerInfo.setTriggerName(triggerName);
-                triggerInfo.setOwnerName(schema.trim().toUpperCase());
-                triggerList.add(triggerInfo);
-            }
-        } catch (Throwable e) {
-            throw e;
-        } finally {
-            closeResultSet(rs);
-        }
-        return triggerList;
-    }
-
-    /***
-     * 从数据库中获取所有存储过程
-     * @param connection 数据库连接
-     * @param schema     schema名也即数据库名
-     * @return 存储过程集合
-     * @throws SQLException sql异常
-     */
-    public static List<ProcedureInfo> getProcedures(Connection connection, String schema) throws Throwable {
-        ResultSet rs = null;
-        List<ProcedureInfo> procedureList = Collections.synchronizedList(new ArrayList<>(100));
-        try {
-            // Get metadata of the database
-            DatabaseMetaData metaData = connection.getMetaData();
-            rs = metaData.getProcedures(null, schema, null);
-            ProcedureInfo procedureInfo;
-            while (rs.next()) {
-                String procedureName = rs.getString("PROCEDURE_NAME").trim().toUpperCase();
-                if (procedureList.stream().anyMatch(q -> q.getProcedureName().equals(procedureName)
-                        && q.getOwnerName().equalsIgnoreCase(schema))) {
-                    continue;
-                }
-                procedureInfo = new ProcedureInfo();
-                procedureInfo.setProcedureName(procedureName);
-                procedureInfo.setOwnerName(schema.trim().toUpperCase());
-                procedureList.add(procedureInfo);
-            }
-        } catch (Throwable e) {
-            throw e;
-        } finally {
-            closeResultSet(rs);
-        }
-        return procedureList;
-    }
-
-    /***
-     * 从数据库中获取所有自定义函数名
-     * @param connection 数据库连接
-     * @param schema     schema名也即数据库名
-     * @return 自定义函数集合
-     * @throws SQLException sql异常
-     */
-    public static List<FunctionInfo> getFunctions(Connection connection, String schema) throws Throwable {
-        ResultSet rs = null;
-        List<FunctionInfo> functionList = Collections.synchronizedList(new ArrayList<>(100));
-        try {
-            // Get metadata of the database
-            DatabaseMetaData metaData = connection.getMetaData();
-            rs = metaData.getFunctions(null, schema, null);
-            FunctionInfo functionInfo;
-            while (rs.next()) {
-                String functionName = rs.getString("FUNCTION_NAME").trim().toUpperCase();
-                if (functionList.stream().anyMatch(q -> q.getFunctionName().equals(functionName)
-                        && q.getOwnerName().equalsIgnoreCase(schema))) {
-                    continue;
-                }
-                functionInfo = new FunctionInfo();
-                functionInfo.setFunctionName(functionName);
-                functionInfo.setOwnerName(schema.trim().toUpperCase());
-                functionList.add(functionInfo);
-            }
-        } catch (Throwable e) {
-            throw e;
-        } finally {
-            closeResultSet(rs);
-        }
-        return functionList;
-    }
-
-    /***
-     * 从数据库中获取所有表空间
-     * @param connection 数据库连接
-     * @param schema     schema名也即数据库名
-     * @return 表空间集合
-     * @throws SQLException sql异常
-     */
-    public static List<TablespaceInfo> getTablespaces(Connection connection, String schema) throws Throwable {
-        ResultSet rs = null;
-        List<TablespaceInfo> tablespaceList = Collections.synchronizedList(new ArrayList<>(100));
-        try {
-            // Get metadata of the database
-            DatabaseMetaData metaData = connection.getMetaData();
-            rs = metaData.getTables(null, schema, null, new String[]{"TABLE"});
-            TablespaceInfo tablespaceInfo;
-            while (rs.next()) {
-                String tablespaceName = rs.getString("TABLESPACE_NAME").trim().toUpperCase();
-                if (tablespaceList.stream().anyMatch(q -> q.getTablespaceName().equals(tablespaceName)
-                        && q.getOwnerName().equalsIgnoreCase(schema))) {
-                    continue;
-                }
-                tablespaceInfo = new TablespaceInfo();
-                tablespaceInfo.setTablespaceName(tablespaceName);
-                tablespaceInfo.setOwnerName(schema.trim().toUpperCase());
-                tablespaceList.add(tablespaceInfo);
-            }
-        } catch (Throwable e) {
-            throw e;
-        } finally {
-            closeResultSet(rs);
-        }
-        return tablespaceList;
     }
 
     public static boolean getFlag(Connection connection, String schemaName, String tableName, int type) {
