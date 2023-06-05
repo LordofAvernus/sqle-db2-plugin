@@ -5318,6 +5318,16 @@ public interface DB2ParserListener extends ParseTreeListener {
 	 */
 	void exitAlterHashOrganization(DB2Parser.AlterHashOrganizationContext ctx);
 	/**
+	 * Enter a parse tree produced by {@link DB2Parser#alterRowOrganization}.
+	 * @param ctx the parse tree
+	 */
+	void enterAlterRowOrganization(DB2Parser.AlterRowOrganizationContext ctx);
+	/**
+	 * Exit a parse tree produced by {@link DB2Parser#alterRowOrganization}.
+	 * @param ctx the parse tree
+	 */
+	void exitAlterRowOrganization(DB2Parser.AlterRowOrganizationContext ctx);
+	/**
 	 * Enter a parse tree produced by {@link DB2Parser#partitioningClauseElement}.
 	 * @param ctx the parse tree
 	 */
@@ -7967,6 +7977,26 @@ public interface DB2ParserListener extends ParseTreeListener {
 	 * @param ctx the parse tree
 	 */
 	void exitSubSelect(DB2Parser.SubSelectContext ctx);
+	/**
+	 * Enter a parse tree produced by {@link DB2Parser#limitClause}.
+	 * @param ctx the parse tree
+	 */
+	void enterLimitClause(DB2Parser.LimitClauseContext ctx);
+	/**
+	 * Exit a parse tree produced by {@link DB2Parser#limitClause}.
+	 * @param ctx the parse tree
+	 */
+	void exitLimitClause(DB2Parser.LimitClauseContext ctx);
+	/**
+	 * Enter a parse tree produced by {@link DB2Parser#limitRowCount}.
+	 * @param ctx the parse tree
+	 */
+	void enterLimitRowCount(DB2Parser.LimitRowCountContext ctx);
+	/**
+	 * Exit a parse tree produced by {@link DB2Parser#limitRowCount}.
+	 * @param ctx the parse tree
+	 */
+	void exitLimitRowCount(DB2Parser.LimitRowCountContext ctx);
 	/**
 	 * Enter a parse tree produced by {@link DB2Parser#selectIntoStatement}.
 	 * @param ctx the parse tree

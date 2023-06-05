@@ -78,7 +78,6 @@ public class CommonUtil {
                 {"WINDOW", ""},{"WITH", ""},{"WITHIN", ""},{"WITHOUT", ""},{"WHILE", ""},{"X", ""},{"XML", ""},{"XMLAGG", ""},
                 {"XMLATTRIBUTES", ""},{"XMLCAST", ""},{"XMLELEMENT", ""},{"XMLEXISTS", ""},{"XMLFOREST", ""},{"XMLNAMESPACES", ""},
                 {"XMLPARSE", ""},{"XMLPI", ""},{"XMLQUERY", ""},{"XMLSCHEMA", ""},{"XMLSERIALIZE", ""},{"XOR", ""},{"YEAR", ""}
-
         }).collect(Collectors.collectingAndThen(Collectors.toMap(data -> data[0], data -> data[1]),
                 Collections::<String, String>unmodifiableMap));
         return db2Keywords.get(s.toUpperCase().replace("\"", "")) != null;
@@ -100,6 +99,23 @@ public class CommonUtil {
                     .map(Param::getValue).findFirst();
             if (value.isPresent()) {
                 ruleValue = Integer.valueOf(value.get());
+            }
+        }
+        return ruleValue;
+    }
+
+    /***
+     * 获取规则的默认值float
+     * @return 规则默认值
+     */
+    public static Float getRuleFloatValue(List<Param> params, String key, int defaultValue) {
+        Float ruleValue = Float.valueOf(defaultValue);
+        // 获取params信息
+        if (CollectionUtils.isNotEmpty(params)) {
+            Optional<String> value = params.stream().filter(q -> key.equals(q.getKey()))
+                    .map(Param::getValue).findFirst();
+            if (value.isPresent()) {
+                ruleValue = Float.valueOf(value.get());
             }
         }
         return ruleValue;

@@ -6388,6 +6388,18 @@ public class DB2ParserBaseListener implements DB2ParserListener {
 	 *
 	 * <p>The default implementation does nothing.</p>
 	 */
+	@Override public void enterAlterRowOrganization(DB2Parser.AlterRowOrganizationContext ctx) { }
+	/**
+	 * {@inheritDoc}
+	 *
+	 * <p>The default implementation does nothing.</p>
+	 */
+	@Override public void exitAlterRowOrganization(DB2Parser.AlterRowOrganizationContext ctx) { }
+	/**
+	 * {@inheritDoc}
+	 *
+	 * <p>The default implementation does nothing.</p>
+	 */
 	@Override public void enterPartitioningClauseElement(DB2Parser.PartitioningClauseElementContext ctx) { }
 	/**
 	 * {@inheritDoc}
@@ -9563,6 +9575,30 @@ public class DB2ParserBaseListener implements DB2ParserListener {
 	 * <p>The default implementation does nothing.</p>
 	 */
 	@Override public void exitSubSelect(DB2Parser.SubSelectContext ctx) { }
+	/**
+	 * {@inheritDoc}
+	 *
+	 * <p>The default implementation does nothing.</p>
+	 */
+	@Override public void enterLimitClause(DB2Parser.LimitClauseContext ctx) { }
+	/**
+	 * {@inheritDoc}
+	 *
+	 * <p>The default implementation does nothing.</p>
+	 */
+	@Override public void exitLimitClause(DB2Parser.LimitClauseContext ctx) { }
+	/**
+	 * {@inheritDoc}
+	 *
+	 * <p>The default implementation does nothing.</p>
+	 */
+	@Override public void enterLimitRowCount(DB2Parser.LimitRowCountContext ctx) { }
+	/**
+	 * {@inheritDoc}
+	 *
+	 * <p>The default implementation does nothing.</p>
+	 */
+	@Override public void exitLimitRowCount(DB2Parser.LimitRowCountContext ctx) { }
 	/**
 	 * {@inheritDoc}
 	 *

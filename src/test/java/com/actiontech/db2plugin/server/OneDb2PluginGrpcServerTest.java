@@ -16,6 +16,7 @@ import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.Assert.*;
@@ -55,7 +56,7 @@ public class OneDb2PluginGrpcServerTest {
                     .setPort("50000")
                     .setUser("db2inst1")
                     .setPassword("123456")
-                    .setDatabase("testdb")
+                    .setDatabase("db2inst1")
                     .addAdditionalParams(Param.newBuilder()
                             .setKey(RuleConstant.DATABASE_NAME)
                             .setValue("testdb")
@@ -161,7 +162,8 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_DQL_CONVENTION)
                 .setLevel(RuleConstant.ERROR)
                 .build());
-        Vo.parseSql = "select * from TABKE1;";
+        //Vo.parseSql = "select * from TABKE1;";
+        Vo.parseSql = "SELECT id, score ,(SELECT COUNT(*) FROM table3 WHERE table3.id = table2.id) AS count FROM table3;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -299,7 +301,7 @@ public class OneDb2PluginGrpcServerTest {
         //Vo.parseSql = "CREATE TRIGGER table6_trigger no cascade before insert on table6 referencing new as obj for each row set obj.id=nextval for sales1_seq;";
         //Vo.parseSql = "create trigger table6_trigger no cascade before insert on table7 referencing new as newrow for each ROW mode DB2SQL begin atomic select * from table7;END;";
         //Vo.parseSql = "CREATE TRIGGER table6_trigger before update on table6 referencing old as o new as n for each row when ( n.name = '2' ) set n.name = '3';";
-        Vo.parseSql ="CREATE TRIGGER table6_trigger NO CASCADE BEFORE INSERT on table6 REFERENCING NEW as obj FOR EACH ROW MODE DB2SQL BEGIN ATOMIC (select * from table7 SEMICOLON); END";
+        Vo.parseSql = "CREATE TRIGGER table6_trigger NO CASCADE BEFORE INSERT on table6 REFERENCING NEW as obj FOR EACH ROW MODE DB2SQL BEGIN ATOMIC (select * from table7 SEMICOLON); END";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = "drop TRIGGER table6_trigger;";
@@ -552,8 +554,8 @@ public class OneDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_NAMING_CONVENTION)
                 .setLevel(RuleConstant.WARN)
                 .build());
-        Vo.parseSql = "CREATE TABLE table15  (id INTEGER , select  VARCHAR(50) );";
-        Vo.auditSqls.add(Vo.parseSql);
+        Vo.parseSql = "CREATE TABLE table15(id INTEGER, select VARCHAR(50));CREATE TABLE table15 ( id INTEGER , name VARCHAR(250) );";
+        Vo.auditSqls.addAll(Arrays.asList(Vo.parseSql.split(";")));
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
@@ -640,6 +642,15 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.NOTICE)
                 .build());
         Vo.parseSql = "create table table18 (id char(8) not null primary key, name char(8));";
+        //Vo.parseSql = "CREATE TABLE TB1 ( ID INTEGER , NAME VARCHAR(50 OCTETS) , JOBROLE VARCHAR(30 OCTETS) , JOINDATE DATE , SALARY DOUBLE ) ORGANIZE BY ROW;";
+        //Vo.parseSql = "drop table DB2INST1.table18,table18_1";
+        //Vo.parseSql = "drop index index_name;";
+        //Vo.parseSql = "drop view view_name;";
+        //Vo.parseSql = "alter table slc.tb1 drop primary key;";
+        //Vo.parseSql = "alter view view_sales1 alter id add scope shopper.sales1";
+        //Vo.parseSql = "alter index table_index alter id add scope shopper.sales1";
+        //Vo.parseSql  = "create view view_sales1(id, itemname, qty, price) as select id, itemname, qty, price from shopper.sales1;";
+        //Vo.parseSql = "create unique index sales1_indx on shopper.sales1(id) include (itemname);";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
@@ -655,6 +666,7 @@ public class OneDb2PluginGrpcServerTest {
                     String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
         }
     }
+
     @Test
     public void testRule19() {
         Vo.ruleList = new ArrayList<>();
@@ -964,7 +976,7 @@ public class OneDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.WARN)
                 .build());
         //Vo.parseSql = "select name from table29 where name like '%abc' and id like '' and value = 2;";
-        Vo.parseSql ="select name from table29 where name like '%abc' and id like '' and value = 2;";
+        Vo.parseSql = "select name from table29 where name like '%abc' and id like '' and value = 2;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = "";
@@ -1034,6 +1046,7 @@ public class OneDb2PluginGrpcServerTest {
                     String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
         }
     }
+
     @Test
     public void testRule32() {
         Vo.ruleList = new ArrayList<>();
@@ -1064,6 +1077,7 @@ public class OneDb2PluginGrpcServerTest {
                     String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
         }
     }
+
     @Test
     public void testRule33() {
         Vo.ruleList = new ArrayList<>();
@@ -1163,6 +1177,433 @@ public class OneDb2PluginGrpcServerTest {
         }
     }
 
+    @Test
+    public void testRule49() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_049")
+                .setDesc("对象命名只能使用英文、下划线或数字，首字母必须是英文")
+                .setAnnotation("通过配置该规则可以规范指定业务的数据对象命名规则")
+                .setCategory(RuleConstant.RULE_TYPE_NAMING_CONVENTION)
+                .setLevel(RuleConstant.ERROR)
+                .build());
+
+
+        //Vo.parseSql = "CREATE TABLE TABLE50( id bigint,name varchar(25));";
+        Vo.parseSql = "CREATE view _table50View as select * from table60;";
+        //Vo.parseSql = "CREATE INDEX table50_index ON table50(id,name);";
+        //Vo.parseSql = "create sequence table50_sequence as int start with 1 increment by 1;";
+        //Vo.parseSql = "CREATE TRIGGER table50_trigger NO CASCADE BEFORE INSERT on table60 REFERENCING NEW as obj FOR EACH ROW MODE DB2SQL BEGIN ATOMIC (select * from table60 SEMICOLON); END";
+        //Vo.parseSql = "create function Ttable50_function() returns  VARCHAR(10) LANGUAGE SQL begin atomic return select name from table60;END";
+        //Vo.parseSql = "CREATE  PROCEDURE  TABLE60_PROCEDURE(IN  emp_id  INTEGER,  OUT  emp_name  VARCHAR(50)) BEGIN SELECT  name  INTO  emp_name  FROM  table60  WHERE  id  =  emp_id; END";
+        //Vo.parseSql = "CREATE TABLESPACE TABLE60_TABLESPACE;";
+
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDdlOperate(RuleConstant.ERROR, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
+    @Test
+    public void testRule50() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_050")
+                .setDesc("对象命名不建议大小写字母混合")
+                .setAnnotation("数据库对象命名规范，不推荐采用大小写混用的形式建议词语之间使用下划线连接，提高代码可读性")
+                .setCategory(RuleConstant.RULE_TYPE_NAMING_CONVENTION)
+                .setLevel(RuleConstant.NOTICE)
+                .build());
+
+
+        //Vo.parseSql = "CREATE TABLE TABLE50( id bigint,name varchar(25));";
+        Vo.parseSql = "CREATE view table50View as select * from table60;";
+        //Vo.parseSql = "CREATE INDEX table50_index ON table50(id,name);";
+        //Vo.parseSql = "create sequence table50_sequence as int start with 1 increment by 1;";
+        //Vo.parseSql = "CREATE TRIGGER table50_trigger NO CASCADE BEFORE INSERT on table60 REFERENCING NEW as obj FOR EACH ROW MODE DB2SQL BEGIN ATOMIC (select * from table60 SEMICOLON); END";
+        //Vo.parseSql = "create function Ttable50_function() returns  VARCHAR(10) LANGUAGE SQL begin atomic return select name from table60;END";
+        //Vo.parseSql = "CREATE  PROCEDURE  TABLE60_PROCEDURE(IN  emp_id  INTEGER,  OUT  emp_name  VARCHAR(50)) BEGIN SELECT  name  INTO  emp_name  FROM  table60  WHERE  id  =  emp_id; END";
+        //Vo.parseSql = "CREATE TABLESPACE TABLE60_TABLESPACE;";
+
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDdlOperate(RuleConstant.ERROR, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
+    @Test
+    public void testRule51() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_051")
+                .setDesc("建议主键命名为PK_表名")
+                .setAnnotation("通过配置该规则可以规范指定业务的主键命名规则")
+                .setCategory(RuleConstant.RULE_TYPE_NAMING_CONVENTION)
+                .setLevel(RuleConstant.NOTICE)
+                .build());
+        Vo.parseSql = "alter table DB2INST1.table51 add primary key(PK_table51);";
+        //Vo.parseSql = "alter table table51.PK_table51 drop primary key;";
+        //Vo.parseSql = "create table DB2INST1.table51(pk_table51 INTEGER primary key NOT NULL,age INTEGER);";
+
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDmlOperate(RuleConstant.NOTICE, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
+    @Test
+    public void testRule52() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_052")
+                .setDesc("JOIN字段类型不一致")
+                .setAnnotation("JOIN字段类型不一致会导致类型不匹配发生隐式准换，建议开启此规则，避免索引失效")
+                .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
+                .setLevel(RuleConstant.WARN)
+                .build());
+        Vo.parseSql = "select * from table52 t1 left join table52_1 t2  on t1.id = t2.id join table52_2 t3 on t2.id = t3.name;";
+        //Vo.parseSql = "select * from table52 t1 left join table52_2 t2  on t1.id = t2.id;";
+        //Vo.parseSql = "select * from table52 t1 left join table52_2 t2  on t1.id = t2.name;";
+
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDmlOperate(RuleConstant.WARN, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
+
+    @Test
+    public void testRule53() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_053")
+                .setDesc("unique索引必须使用固定前缀")
+                .setAnnotation("通过配置该规则可以规范指定业务的unique索引命名规则，具体命名规范可以自定义设置，默认提示值: uniq_")
+                .setCategory(RuleConstant.RULE_TYPE_NAMING_CONVENTION)
+                .setLevel(RuleConstant.ERROR)
+                .addParams(com.actiontech.db2plugin.grpc.Param.newBuilder()
+                        .setKey(RuleConstant.CONSTANT_UNIQUE)
+                        .setValue("uniq_")
+                        .setDesc("可配置索引前缀，默认uniq_")
+                        .setType(RuleConstant.PARAM_TYPE_STRING).build())
+                .build());
+        //Vo.parseSql = "CREATE unique INDEX table53Index ON table53 (id,name);";
+        //Vo.parseSql = "CREATE INDEX table53Index ON table53 (id,name);";
+        //Vo.parseSql = "CREATE unique INDEX Uniq_table53Index ON table53 (id,name);";
+        //Vo.parseSql = "CREATE unique INDEX Uniq2_table53Index ON table53 (id,name);";
+        //Vo.parseSql = "alter table table53 add constraint index_name unique (name);";
+        //Vo.parseSql = "alter table table53 add constraint uniq_table53Index unique (name);";
+        Vo.parseSql = "CREATE TABLE table53 (id integer,name varchar(18) NOT null,CONSTRAINT uniq_table53Index UNIQUE (name));";
+        //Vo.parseSql = "CREATE TABLE table53 (id integer,name varchar(18) NOT null,UNIQUE (name));";
+        //Vo.parseSql = "CREATE TABLE table53 (id integer,name varchar(18) NOT null);";
+
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDmlOperate(RuleConstant.ERROR, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
+    @Test
+    public void testRule54() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_054")
+                .setDesc("复合索引的列数量不建议超过阀值")
+                .setAnnotation("复合索引会根据索引列数创建对应组合的索引，列数越多，创建的索引越多，每个索引都会增加磁盘空间的开销，同时增加索引维护的开销；具体规则阈值可以根据业务需求调整，最大索引列数量默认值：3")
+                .setCategory(RuleConstant.RULE_TYPE_INDEXING_CONVENTION)
+                .setLevel(RuleConstant.WARN)
+                .addParams(com.actiontech.db2plugin.grpc.Param.newBuilder()
+                        .setKey(RuleConstant.INDEX_COLUMN_COUNT)
+                        .setValue("3")
+                        .setDesc("可配置最大索引列数量，默认3")
+                        .setType(RuleConstant.PARAM_TYPE_INT).build())
+                .build());
+        //Vo.parseSql = "CREATE TABLE table54 (id integer,name varchar(18) NOT null,CONSTRAINT uniq_table53Index UNIQUE (name,id,age,value));";
+        //Vo.parseSql = "CREATE TABLE table54 (id integer,name varchar(18) NOT null,CONSTRAINT uniq_table53Index UNIQUE (name,id,age));";
+        //Vo.parseSql = "CREATE TABLE table54 (id integer,name varchar(18) NOT null);";
+        //Vo.parseSql = "CREATE TABLE table54 (id integer,name varchar(18) NOT null,age varchar(18),unique(id,name,age,value) );";
+        //Vo.parseSql = "alter table table54 add constraint uniq_table53Index unique (id,name,age,value);";
+        Vo.parseSql = "CREATE INDEX table54Index ON table54 (id,name,age,value);";
+        //Vo.parseSql = "CREATE INDEX table54Index ON table54 (id,name,age);";
+        //Vo.parseSql = "alter table table54 add primary key(id,name,age,value);";
+        //Vo.parseSql = "CREATE TABLE table54 (id integer,name varchar(18) NOT null,age varchar(18),primary key(id,name,age,value) );";
+        //Vo.parseSql = "alter table table54 add primary key(value,ce,abi,cesa);";
+
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDmlOperate(RuleConstant.ERROR, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
+    @Test
+    public void testRule55() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_055")
+                .setDesc("请使用'<>'代替'!='")
+                .setAnnotation("'!='是非标准的运算符，'<>'才是SQL中标准的不等于运算符")
+                .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
+                .setLevel(RuleConstant.NOTICE)
+                .build());
+
+        Vo.parseSql = "select * from table55 where id != 1 and name = 2;";
+        //Vo.parseSql = "select * from table55 where  name <> 2;";
+        Vo.parseSql = "insert into table55 select * from table55 where name != 2;";
+        Vo.parseSql = "update table55 set id = 1 where id != 2;";
+        Vo.parseSql = "update table55 set id = 1 where id <> 2;";
+        Vo.parseSql = "delete from table55 where id != 2 and name <> 3;";
+
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDmlOperate(RuleConstant.ERROR, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
+    @Test
+    public void testRule56() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_056")
+                .setDesc("禁止进行删除外键的操作")
+                .setAnnotation("删除已有约束会影响已有业务逻辑；开启该规则，SQLE将提醒删除外键为高危操作")
+                .setCategory(RuleConstant.RULE_TYPE_DDL_CONVENTION)
+                .setLevel(RuleConstant.ERROR)
+                .build());
+
+        Vo.parseSql = "alter table table56_1 drop foreign KEY table56_1_fk;";
+
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDdlOperate(RuleConstant.ERROR, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
+    @Test
+    public void testRule57() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_057")
+                .setDesc("select语句必须带limit")
+                .setAnnotation("如果查询的扫描行数很大，可能会导致优化器选择错误的索引甚至不走索引；最大查询行数可以根据业务需求调整，默认值：1000")
+                .setCategory(RuleConstant.RULE_TYPE_DML_CONVENTION)
+                .setLevel(RuleConstant.ERROR)
+                .addParams(com.actiontech.db2plugin.grpc.Param.newBuilder()
+                        .setKey(RuleConstant.LIMIT_ROW_COUNT)
+                        .setValue("3")
+                        .setDesc("最大查询行数可以根据业务需求调整，默认值：1000")
+                        .setType(RuleConstant.PARAM_TYPE_INT).build())
+                .build());
+
+        Vo.parseSql = "select * from table57 limit 4,4;";
+
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDmlOperate(RuleConstant.ERROR, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
+    @Test
+    public void testRule58() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_058")
+                .setDesc("避免创建冗余索引")
+                .setAnnotation("创建冗余索引可能会导致索引过大，并且降低表的性能。")
+                .setCategory(RuleConstant.RULE_TYPE_DDL_CONVENTION)
+                .setLevel(RuleConstant.WARN)
+                .build());
+
+        Vo.parseSql = "CREATE INDEX TABLE58_index2 ON TABLE58 (id);";
+        Vo.parseSql = "alter table TABLE58 add constraint uniq_table53Index unique (id,name);";
+
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDdlOperate(RuleConstant.ERROR, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
+    @Test
+    public void testRule59() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_059")
+                .setDesc("禁止使用自定义函数")
+                .setAnnotation("自定义函数，维护成本较高")
+                .setCategory(RuleConstant.RULE_TYPE_USAGE_SUGGESTION)
+                .setLevel(RuleConstant.ERROR)
+                .build());
+
+        Vo.parseSql = "create function table59_function()\n" +
+                "       returns  VARCHAR(10)\n" +
+                "       LANGUAGE SQL\n" +
+                "begin atomic\n" +
+                "     return select name from table56;\n" +
+                "END";
+
+        Vo.parseSql = "CREATE FUNCTION table59_function(\"A_ID\" BIGINT)\n" +
+                "  RETURNS VARCHAR(9000)\n" +
+                "  LANGUAGE SQL\n" +
+                "BEGIN\n" +
+                "\tATOMIC\n" +
+                "  DECLARE A_CURR_ID BIGINT DEFAULT 0 ;\n" +
+                "--返回值\n" +
+                "  RETURN A_CURR_ID;\n" +
+                "END";
+        //Vo.parseSql = "create table table24(id int);";
+
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDdlOperate(RuleConstant.ERROR, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
+    @Test
+    public void testRule60() {
+        Vo.ruleList = new ArrayList<>();
+        Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
+                .setName("Db2_060")
+                .setDesc("对象名称已被占用")
+                .setAnnotation("创建对象时，使用已存在的对象名称会使创建失败")
+                .setCategory(RuleConstant.RULE_TYPE_DDL_CONVENTION)
+                .setLevel(RuleConstant.ERROR)
+                .build());
+
+
+        Vo.parseSql = "CREATE TABLE TABLE60( id bigint,name varchar(25));";
+        Vo.parseSql = "CREATE view table60_view as select * from table60;";
+        Vo.parseSql = "CREATE INDEX table60_index ON table60(id,name);";
+        Vo.parseSql = "create sequence table60_sequence as int start with 1 increment by 1;";
+        Vo.parseSql = "CREATE TRIGGER table60_trigger NO CASCADE BEFORE INSERT on table60 REFERENCING NEW as obj FOR EACH ROW MODE DB2SQL BEGIN ATOMIC (select * from table60 SEMICOLON); END";
+        //Vo.parseSql = "create function table60_function() returns  VARCHAR(10) LANGUAGE SQL begin atomic return select name from table60;END";
+        //Vo.parseSql = "CREATE  PROCEDURE  TABLE60_PROCEDURE(IN  emp_id  INTEGER,  OUT  emp_name  VARCHAR(50)) BEGIN SELECT  name  INTO  emp_name  FROM  table60  WHERE  id  =  emp_id; END";
+        //Vo.parseSql = "CREATE TABLESPACE TABLE60_TABLESPACE;";
+
+        Vo.auditSqls.add(Vo.parseSql);
+        Vo.execSql = Vo.parseSql;
+        Vo.rollbackSql = null;
+        Vo.txSqlList = null;
+
+        try {
+            // 执行校验规则
+            execDdlOperate(RuleConstant.ERROR, isExecuteDb);
+        } catch (Throwable e) {
+            expectedEx.expect(Throwable.class);
+            // 所抛出的错误信息
+            expectedEx.expectMessage(
+                    String.format("规则'%s'异常:%s", Vo.ruleList.get(0).getName(), ExceptionUtils.getFullStackTrace(e)));
+        }
+    }
+
     ////////////////////////////////////////////////下面是执行接口方法的具体调用/////////////////////////////////////////////
 
     /****
@@ -1178,10 +1619,7 @@ public class OneDb2PluginGrpcServerTest {
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
-            String[] parserSqls = Vo.parseSql.split(RuleConstant.SEMICOLON);
-            for (String sql : parserSqls) {
-                driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(sql)).build());
-            }
+            driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
             // audit sql改成列表
             List<AuditSQL> auditSQLList = new ArrayList<>();
             for (String auditSql : Vo.auditSqls) {
@@ -1228,10 +1666,7 @@ public class OneDb2PluginGrpcServerTest {
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
-            String[] parserSqls = Vo.parseSql.split(RuleConstant.SEMICOLON);
-            for (String sql : parserSqls) {
-                driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(sql)).build());
-            }
+            driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
             // audit sql改成列表
             List<AuditSQL> auditSQLList = new ArrayList<>();
             for (String auditSql : Vo.auditSqls) {
@@ -1278,10 +1713,7 @@ public class OneDb2PluginGrpcServerTest {
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
-            String[] parserSqls = Vo.parseSql.split(RuleConstant.SEMICOLON);
-            for (String sql : parserSqls) {
-                driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(sql)).build());
-            }
+            driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
             // audit sql改成列表
             List<AuditSQL> auditSQLList = new ArrayList<>();
             for (String auditSql : Vo.auditSqls) {
@@ -1328,10 +1760,7 @@ public class OneDb2PluginGrpcServerTest {
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
-            String[] parserSqls = Vo.parseSql.split(RuleConstant.SEMICOLON);
-            for (String sql : parserSqls) {
-                driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(sql)).build());
-            }
+            driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
             // audit sql改成列表
             List<AuditSQL> auditSQLList = new ArrayList<>();
             for (String auditSql : Vo.auditSqls) {
@@ -1377,10 +1806,7 @@ public class OneDb2PluginGrpcServerTest {
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
-            String[] parserSqls = Vo.parseSql.split(RuleConstant.SEMICOLON);
-            for (String sql : parserSqls) {
-                driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(sql)).build());
-            }
+            driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
             // audit sql改成列表
             List<AuditSQL> auditSQLList = new ArrayList<>();
             for (String auditSql : Vo.auditSqls) {
@@ -1426,10 +1852,7 @@ public class OneDb2PluginGrpcServerTest {
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
-            String[] parserSqls = Vo.parseSql.split(RuleConstant.SEMICOLON);
-            for (String sql : parserSqls) {
-                driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(sql)).build());
-            }
+            driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
             // audit sql改成列表
             List<AuditSQL> auditSQLList = new ArrayList<>();
             for (String auditSql : Vo.auditSqls) {

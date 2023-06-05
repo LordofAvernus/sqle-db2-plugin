@@ -16,6 +16,7 @@ import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.Assert.*;
@@ -299,8 +300,7 @@ public class TwoDb2PluginGrpcServerTest {
                 .setLevel(RuleConstant.ERROR)
                 .build());
         //Vo.parseSql = "CREATE TRIGGER table6_trigger no cascade before insert on table6 referencing new as obj for each row set obj.id=nextval for sales1_seq;";
-        Vo.parseSql = "CREATE TRIGGER table6_trigger AFTER INSERT ON table6 FOR EACH ROW UPDATE name SET name = name+1;";
-
+        Vo.parseSql = "CREATE TRIGGER table6_1_trigger AFTER INSERT ON table6 FOR EACH ROW MODE DB2SQL UPDATE table6 SET NAME = NAME+1;";
         Vo.auditSqls.add(Vo.parseSql);
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = "drop TRIGGER table6_trigger;";
@@ -545,8 +545,8 @@ public class TwoDb2PluginGrpcServerTest {
                 .setCategory(RuleConstant.RULE_TYPE_NAMING_CONVENTION)
                 .setLevel(RuleConstant.WARN)
                 .build());
-        Vo.parseSql = "CREATE TABLE table15_1 ( id INTEGER, AFTER VARCHAR(50));";
-        Vo.auditSqls.add(Vo.parseSql);
+        Vo.parseSql = "CREATE TABLE table15_1(id INTEGER, AFTER VARCHAR(50));CREATE TABLE table15 ( id INTEGER , name VARCHAR(250) );";
+        OneDb2PluginGrpcServerTest.Vo.auditSqls.addAll(Arrays.asList(OneDb2PluginGrpcServerTest.Vo.parseSql.split(";")));
         Vo.execSql = Vo.parseSql;
         Vo.rollbackSql = null;
         Vo.txSqlList = null;
@@ -1159,10 +1159,7 @@ public class TwoDb2PluginGrpcServerTest {
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
-            String[] parserSqls = Vo.parseSql.split(RuleConstant.SEMICOLON);
-            for (String sql : parserSqls) {
-                driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(sql)).build());
-            }
+            driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
             // audit sql改成列表
             List<AuditSQL> auditSQLList = new ArrayList<>();
             for (String auditSql : Vo.auditSqls) {
@@ -1209,10 +1206,7 @@ public class TwoDb2PluginGrpcServerTest {
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
-            String[] parserSqls = Vo.parseSql.split(RuleConstant.SEMICOLON);
-            for (String sql : parserSqls) {
-                driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(sql)).build());
-            }
+            driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
             // audit sql改成列表
             List<AuditSQL> auditSQLList = new ArrayList<>();
             for (String auditSql : Vo.auditSqls) {
@@ -1259,10 +1253,7 @@ public class TwoDb2PluginGrpcServerTest {
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
-            String[] parserSqls = Vo.parseSql.split(RuleConstant.SEMICOLON);
-            for (String sql : parserSqls) {
-                driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(sql)).build());
-            }
+            driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
             // audit sql改成列表
             List<AuditSQL> auditSQLList = new ArrayList<>();
             for (String auditSql : Vo.auditSqls) {
@@ -1309,10 +1300,7 @@ public class TwoDb2PluginGrpcServerTest {
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
-            String[] parserSqls = Vo.parseSql.split(RuleConstant.SEMICOLON);
-            for (String sql : parserSqls) {
-                driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(sql)).build());
-            }
+            driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
             // audit sql改成列表
             List<AuditSQL> auditSQLList = new ArrayList<>();
             for (String auditSql : Vo.auditSqls) {
@@ -1358,10 +1346,7 @@ public class TwoDb2PluginGrpcServerTest {
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
-            String[] parserSqls = Vo.parseSql.split(RuleConstant.SEMICOLON);
-            for (String sql : parserSqls) {
-                driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(sql)).build());
-            }
+            driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
             // audit sql改成列表
             List<AuditSQL> auditSQLList = new ArrayList<>();
             for (String auditSql : Vo.auditSqls) {
@@ -1407,10 +1392,7 @@ public class TwoDb2PluginGrpcServerTest {
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
             // parse方法
             assertFalse("parseSql值不能为空", Vo.parseSql == null || Vo.parseSql.isEmpty());
-            String[] parserSqls = Vo.parseSql.split(RuleConstant.SEMICOLON);
-            for (String sql : parserSqls) {
-                driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(sql)).build());
-            }
+            driverBlockingStub.parse(ParseRequest.newBuilder().setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
             // audit sql改成列表
             List<AuditSQL> auditSQLList = new ArrayList<>();
             for (String auditSql : Vo.auditSqls) {

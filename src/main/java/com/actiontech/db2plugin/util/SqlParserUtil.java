@@ -1,28 +1,26 @@
 package com.actiontech.db2plugin.util;
 
-import com.actiontech.db2plugin.antlr4.DB2Lexer;
 import com.actiontech.db2plugin.antlr4.DB2Parser;
 import com.actiontech.db2plugin.antlr4.DB2ParserBaseListener;
 import com.actiontech.db2plugin.antlr4.DB2ParserBaseVisitor;
 import com.actiontech.db2plugin.bean.SqlParserResult;
 import com.actiontech.db2plugin.constants.RuleConstant;
+import com.actiontech.db2plugin.enums.JdbcSqlTypeEnum;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.grpc.Table;
+import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.ast.statement.*;
-import com.alibaba.druid.sql.dialect.db2.ast.stmt.DB2CreateTableStatement;
 import com.alibaba.druid.sql.dialect.db2.visitor.DB2ASTVisitorAdapter;
-import com.alibaba.druid.sql.parser.Lexer;
-import com.alibaba.druid.sql.parser.SQLParser;
-import com.alibaba.druid.sql.parser.SQLParserFeature;
-import com.alibaba.druid.sql.parser.Token;
+import com.alibaba.druid.sql.parser.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
-import org.antlr.v4.runtime.CharStreams;
-import org.antlr.v4.runtime.CommonTokenStream;
+import org.antlr.v4.runtime.BaseErrorListener;
+import org.antlr.v4.runtime.RecognitionException;
+import org.antlr.v4.runtime.Recognizer;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
 import org.antlr.v4.runtime.tree.TerminalNode;
@@ -33,6 +31,7 @@ import org.apache.commons.lang.exception.ExceptionUtils;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 /***
  * sql工具类
@@ -41,6 +40,7 @@ import java.util.List;
  */
 @Slf4j
 public class SqlParserUtil {
+
     /***
      * 解析sql为字符串列表
      * @param sql 待解析的sql
@@ -50,17 +50,26 @@ public class SqlParserUtil {
         if (StringUtils.isEmpty(sql)) {
             return Collections.emptyList();
         }
+        final String BEGIN_TOKEN = "BEGIN";
+        final String END_TOKEN = "END";
         List<String> pieces = new ArrayList<>();
-        StringBuilder stringBuilder = new StringBuilder();
+        StringBuilder stringBuilder = new StringBuilder(sql.length());
         SQLParser sqlParser = new SQLParser(sql, RuleConstant.DB_TYPE);
         Lexer lexer = sqlParser.getLexer();
         Token token = lexer.token();
         int start = 0;
+        boolean inBlock = false;
         while (token != Token.EOF) {
-            if (token == Token.SEMI) {
+            if ((token == Token.IDENTIFIER || token == Token.BEGIN) && lexer.stringVal().equalsIgnoreCase(BEGIN_TOKEN)) {
+                inBlock = true;
+            }
+            if ((token == Token.IDENTIFIER || token == Token.END) && lexer.stringVal().equalsIgnoreCase(END_TOKEN)) {
+                inBlock = false;
+            }
+            if (token == Token.SEMI && !inBlock) {
                 int pos = lexer.pos();
                 stringBuilder.append(sql.substring(start, pos));
-                if (stringBuilder.charAt(stringBuilder.length() - 1) == ';') {
+                if (stringBuilder.charAt(stringBuilder.length() - 1) == RuleConstant.SINGLE_SEMICOLON) {
                     stringBuilder.deleteCharAt(stringBuilder.length() - 1);
                 }
                 start = pos;
@@ -70,9 +79,10 @@ public class SqlParserUtil {
             lexer.nextToken();
             token = lexer.token();
         }
+        // 处理剩余的sql
         if (start < sql.length()) {
-            String lastSql = sql.substring(start, sql.length());
-            if (lastSql.charAt(lastSql.length() - 1) == ';') {
+            String lastSql = sql.substring(start);
+            if (lastSql.charAt(lastSql.length() - 1) == RuleConstant.SINGLE_SEMICOLON) {
                 lastSql = lastSql.substring(0, lastSql.length() - 1);
             }
             if (StringUtils.isNotEmpty(lastSql)) {
@@ -88,7 +98,7 @@ public class SqlParserUtil {
      * @param sql sql语句
      * @return sql类型
      */
-    public static String classifySQL(String sql) {
+    public static String classifySql(String sql) {
         if (StringUtils.isEmpty(sql)) {
             return RuleConstant.SQL_TYPE_DDL;
         }
@@ -106,27 +116,87 @@ public class SqlParserUtil {
     }
 
     /***
+     * 判断jdbc sql类型
+     * @param sql sql语句
+     * @return JdbcSqlTypeEnum枚举
+     */
+    public static JdbcSqlTypeEnum getJdbcSqlType(String sql) throws ParserException {
+        SQLStatement statement = SQLUtils.parseSingleStatement(sql, RuleConstant.DB_TYPE);
+        if (statement instanceof SQLSelectStatement) {
+            return JdbcSqlTypeEnum.SELECT;
+        }
+        if (statement instanceof SQLCallStatement) {
+            return JdbcSqlTypeEnum.CALLSTOREDPROCEDURE;
+        }
+        return JdbcSqlTypeEnum.OTHER;
+    }
+
+    /***
      * 参数化db2 sql
      * @param sql sql语句
      * @return 替换后的sql
      */
-    public static String parameterizeDb2Sql(String sql) {
-        DB2Lexer lexer = new DB2Lexer(CharStreams.fromString(sql));
-        CommonTokenStream tokens = new CommonTokenStream(lexer);
-        DB2Parser parser = new DB2Parser(tokens);
-        // 解析SQL为语法树
-        ParseTree tree = parser.sqlStatement();
-        Db2SqlVisitor visitor = new Db2SqlVisitor();
-        visitor.visit(tree);
-        return visitor.parameterizeSql.toString();
+    public static String parameterizeDb2Sql(String sql) throws Throwable {
+        DB2Parser parser = null;
+        try {
+            parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
+            // 解析SQL为语法树
+            ParseTree tree = parser.sqlStatement();
+            Db2SqlVisitor visitor = new Db2SqlVisitor();
+            visitor.visit(tree);
+            return visitor.parameterizeSql.toString();
+        } catch (Throwable e) {
+            throw e;
+        } finally {
+            if (parser != null) {
+                Db2PluginGrpcServer.pool.releaseParser(parser);
+            }
+        }
     }
 
     /**
-    DB2 里面库表对象命名可能是两种形式，一种是双引号包裹，另一种是无双引号包裹。例如: "t1", t1 都是可行的。
-    区别:
-    在 DB2 里默认是不区分大小写的, t1、T1 在数据库里都是指代的T1, 即转化为大写形式；只有带双引号才显式的申明大小写，
-    即 "t1" 在数据库里为t1, "T1" 在数据库里为T1。另外对象名为数据库关键字时也必须使用双引号, 不过一般不建议这么用。
-    */
+     * 判断是否为Db2 sql
+     *
+     * @param sql sql语句
+     * @return true:db2;false:非db2
+     */
+    public static boolean isDb2Sql(String sql) {
+        DB2Parser parser = null;
+        try {
+            parser = Db2PluginGrpcServer.pool.borrowParser(sql.trim(), 5, TimeUnit.SECONDS);
+            Db2ErrorListener errorListener = new Db2ErrorListener();
+            parser.addErrorListener(errorListener);
+            parser.sqlStatement();
+            if (errorListener.hasSyntaxError) {
+                return false;
+            }
+            return true;
+        } catch (Throwable e) {
+            return false;
+        } finally {
+            if (parser != null) {
+                Db2PluginGrpcServer.pool.releaseParser(parser);
+            }
+        }
+    }
+
+    @Data
+    private static class Db2ErrorListener extends BaseErrorListener {
+        private Boolean hasSyntaxError = false;
+
+        @Override
+        public void syntaxError(Recognizer<?, ?> recognizer, Object offendingSymbol, int line, int charPositionInLine, String msg, RecognitionException e) {
+            log.warn("Syntax error at line " + line + ", position " + charPositionInLine + ": " + msg);
+            hasSyntaxError = true;
+        }
+    }
+
+    /**
+     * DB2 里面库表对象命名可能是两种形式，一种是双引号包裹，另一种是无双引号包裹。例如: "t1", t1 都是可行的。
+     * 区别:
+     * 在 DB2 里默认是不区分大小写的, t1、T1 在数据库里都是指代的T1, 即转化为大写形式；只有带双引号才显式的申明大小写，
+     * 即 "t1" 在数据库里为t1, "T1" 在数据库里为T1。另外对象名为数据库关键字时也必须使用双引号, 不过一般不建议这么用。
+     */
     public static String normalizeName(String name) {
         if (name == null) {
             return null;
@@ -142,7 +212,7 @@ public class SqlParserUtil {
         }
     }
 
-    public static List<Table> extractTableFromSQL(String sql, String currentSchema) {
+    public static List<Table> extractTableFromSql(String sql, String currentSchema) {
         List<Table> tables = new ArrayList<>();
 
         SQLStatement stmt = SQLUtils.parseSingleStatement(sql, RuleConstant.DB_TYPE);
@@ -156,8 +226,7 @@ public class SqlParserUtil {
             //  获取库名
             String schemaName = normalizeName((tableSource.getSchema()));
 
-            Table table = Table.newBuilder().setName(tableName).setSchema(
-                    StringUtils.isNotEmpty(schemaName) ? schemaName : currentSchema).build();
+            Table table = Table.newBuilder().setName(tableName).setSchema(StringUtils.isNotEmpty(schemaName) ? schemaName : currentSchema).build();
 
             if (!tables.stream().anyMatch(t -> t.equals(table))) {
                 tables.add(table);
@@ -195,6 +264,10 @@ public class SqlParserUtil {
                 return druidParserSql(sql);
             } catch (Throwable e) {
                 log.error("druid parser failed:{},sql={}", ExceptionUtils.getFullStackTrace(e), sql);
+                // 判断是否为db2 sql,不是db2就报语法不支持；是继续后面的操作
+                if (!SqlParserUtil.isDb2Sql(sql)) {
+                    return sqlParserResult;
+                }
                 try {
                     return antlrParserSql(sql);
                 } catch (Throwable exc) {
@@ -211,19 +284,32 @@ public class SqlParserUtil {
 
     private static SqlParserResult antlrParserSql(String sql) throws Throwable {
         SqlParserResult sqlParserResult = new SqlParserResult(ParserTypeEnum.ANTLR, SqlTypeEnum.UNKNOWN);
-        if (sql.charAt(sql.length() - 1) != ';') {
-            sql += RuleConstant.SEMICOLON;
+        DB2Parser parser = null;
+        try {
+            if (sql.charAt(sql.length() - 1) != RuleConstant.SINGLE_SEMICOLON) {
+                sql += RuleConstant.SEMICOLON;
+            }
+            parser = Db2PluginGrpcServer.pool.borrowParser(sql.trim(), 5, TimeUnit.SECONDS);
+            Db2ErrorListener errorListener = new Db2ErrorListener();
+            parser.addErrorListener(errorListener);
+            ParseTree tree = parser.sqlStatement();
+            // 有语法错误，就返回
+            if (errorListener.hasSyntaxError) {
+                return sqlParserResult;
+            }
+            ParseTreeWalker walker = new ParseTreeWalker();
+            SqlTypeExtractor extractor = new SqlTypeExtractor();
+            walker.walk(extractor, tree);
+            sqlParserResult.setParserTypeEnum(ParserTypeEnum.ANTLR);
+            sqlParserResult.setSqlTypeEnum(extractor.getSqlTypeEnum());
+            return sqlParserResult;
+        } catch (Throwable e) {
+            throw e;
+        } finally {
+            if (parser != null) {
+                Db2PluginGrpcServer.pool.releaseParser(parser);
+            }
         }
-        DB2Lexer lexer = new DB2Lexer(CharStreams.fromString(sql));
-        CommonTokenStream tokens = new CommonTokenStream(lexer);
-        DB2Parser parser = new DB2Parser(tokens);
-        ParseTree tree = parser.sqlStatement();
-        ParseTreeWalker walker = new ParseTreeWalker();
-        SqlTypeExtractor extractor = new SqlTypeExtractor();
-        walker.walk(extractor, tree);
-        sqlParserResult.setParserTypeEnum(ParserTypeEnum.ANTLR);
-        sqlParserResult.setSqlTypeEnum(extractor.getSqlTypeEnum());
-        return sqlParserResult;
     }
 
     private static SqlParserResult druidParserSql(String sql) throws Throwable {
@@ -233,8 +319,7 @@ public class SqlParserUtil {
         if (CollectionUtils.isNotEmpty(list)) {
             sqlParserResult.setParserTypeEnum(ParserTypeEnum.DRUID);
             for (SQLStatement sqlStatement : list) {
-                if (sqlStatement instanceof SQLCreateStatement || sqlStatement instanceof SQLAlterStatement
-                        || sqlStatement instanceof SQLDropStatement) {
+                if (sqlStatement instanceof SQLCreateStatement || sqlStatement instanceof SQLAlterStatement || sqlStatement instanceof SQLDropStatement) {
                     sqlParserResult.setSqlTypeEnum(SqlTypeEnum.DDL);
                     return sqlParserResult;
                 }
@@ -242,9 +327,7 @@ public class SqlParserUtil {
                     sqlParserResult.setSqlTypeEnum(SqlTypeEnum.DCL);
                     return sqlParserResult;
                 }
-                if (sqlStatement instanceof SQLInsertStatement || sqlStatement instanceof SQLUpdateStatement
-                        || sqlStatement instanceof SQLDeleteStatement
-                        || sqlStatement instanceof SQLSelectStatement) {
+                if (sqlStatement instanceof SQLInsertStatement || sqlStatement instanceof SQLUpdateStatement || sqlStatement instanceof SQLDeleteStatement || sqlStatement instanceof SQLSelectStatement) {
                     sqlParserResult.setSqlTypeEnum(SqlTypeEnum.DML);
                     return sqlParserResult;
                 }
@@ -287,19 +370,25 @@ public class SqlParserUtil {
             String regex = ".*(yyyy).*|(.*mm.*)|(.*dd.*)|(.*hh.*)|(.*mi.*)|(.*ss.*)";
             boolean isMatch = originalText.toLowerCase().matches(regex);
             if (isMatch) {
-                parameterizeSql.append(originalText).append(" ");
+                parameterizeSql.append(RuleConstant.BLANK_SPACE).append(originalText);
                 return originalText;
             }
             // 数值替换为?
-            if (node.getSymbol().getType() == 2237 || node.getSymbol().getType() == 2238
-                    || node.getSymbol().getType() == 2239 || node.getSymbol().getType() == 1638
-                    || node.getSymbol().getType() == 1782) {
+            if (node.getSymbol().getType() == 2237 || node.getSymbol().getType() == 2238 || node.getSymbol().getType() == 2239 || node.getSymbol().getType() == 1638 || node.getSymbol().getType() == 1782) {
                 parameterizeSql.append("?").append(" ");
                 return "?";
             } else if (node.getSymbol().getType() == -1) {
                 parameterizeSql.append(RuleConstant.SEMICOLON);
             } else {
-                parameterizeSql.append(originalText).append(" ");
+                if (!originalText.equals(RuleConstant.SEMICOLON) && !originalText.equalsIgnoreCase("<EOF>")) {
+                    if (parameterizeSql.length() > 0 && parameterizeSql.charAt(parameterizeSql.length() - 1) == ' ') {
+                        parameterizeSql.deleteCharAt(parameterizeSql.length() - 1);
+                    }
+                    if (parameterizeSql.length() > 0 && !originalText.trim().equals(RuleConstant.COMMA)) {
+                        parameterizeSql.append(RuleConstant.BLANK_SPACE);
+                    }
+                    parameterizeSql.append(originalText.trim());
+                }
             }
             return originalText;
         }
@@ -313,6 +402,13 @@ public class SqlParserUtil {
         @Override
         public void enterSelectStatement(DB2Parser.SelectStatementContext ctx) {
             sqlTypeEnum = SqlTypeEnum.DML;
+        }
+
+        @Override
+        public void enterSubSelect(DB2Parser.SubSelectContext ctx) {
+            if (sqlTypeEnum.compareTo(SqlTypeEnum.UNKNOWN) == 0) {
+                sqlTypeEnum = SqlTypeEnum.DML;
+            }
         }
 
         @Override
@@ -426,6 +522,11 @@ public class SqlParserUtil {
         }
 
         @Override
+        public void enterCreateProcedureSQLPLStatement(DB2Parser.CreateProcedureSQLPLStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
+
+        @Override
         public void enterDropTriggerClause(DB2Parser.DropTriggerClauseContext ctx) {
             sqlTypeEnum = SqlTypeEnum.DDL;
         }
@@ -464,5 +565,153 @@ public class SqlParserUtil {
         public void enterGrantTableStatement(DB2Parser.GrantTableStatementContext ctx) {
             sqlTypeEnum = SqlTypeEnum.DCL;
         }
+
+        @Override
+        public void enterAlterProcedureSQLPLStatement(DB2Parser.AlterProcedureSQLPLStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
+
+        @Override
+        public void enterViewName(DB2Parser.ViewNameContext ctx) {
+            if (sqlTypeEnum.compareTo(SqlTypeEnum.UNKNOWN) == 0) {
+                sqlTypeEnum = SqlTypeEnum.DML;
+            }
+        }
+        @Override
+        public void enterRenameStatement(DB2Parser.RenameStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
     }
+
+    @Data
+    @EqualsAndHashCode(callSuper = false)
+    private static class Antlr4SqlSplittingVisitor extends DB2ParserBaseVisitor<String> {
+
+        private List<String> sqlStatements = new ArrayList<>();
+        private StringBuilder currentStatement = new StringBuilder();
+
+        public List<String> getSqlStatements() {
+            return sqlStatements;
+        }
+
+        @Override
+        public String visitTerminal(TerminalNode node) {
+            String text = node.getText();
+            if (text.equals(";")) {
+                sqlStatements.add(currentStatement.toString().trim());
+                currentStatement.setLength(0);
+            } else {
+                currentStatement.append(text).append(" ");
+            }
+            return null;
+        }
+    }
+
+    @Data
+    @EqualsAndHashCode(callSuper = false)
+    public static class ObjectNameParserListener extends DB2ParserBaseListener {
+
+        List<String> list = new ArrayList<>();
+
+        @Override
+        public void enterCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
+            List<DB2Parser.TableNameContext> tableNameContexts = ctx.tableName();
+            for (DB2Parser.TableNameContext nameContext : tableNameContexts) {
+                String name = nameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+                list.add(name);
+            }
+        }
+
+        @Override
+        public void enterCreateViewStatement(DB2Parser.CreateViewStatementContext ctx) {
+            DB2Parser.ViewNameContext viewNameContext = ctx.viewName();
+            String name = viewNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            list.add(name);
+        }
+
+        @Override
+        public void enterCreateIndexStatement(DB2Parser.CreateIndexStatementContext ctx) {
+            DB2Parser.IndexNameContext indexNameContext = ctx.indexName();
+            String name = indexNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            list.add(name);
+        }
+
+        @Override
+        public void enterCreateSequenceStatement(DB2Parser.CreateSequenceStatementContext ctx) {
+            DB2Parser.SequenceNameContext sequenceNameContext = ctx.sequenceName();
+            String name = sequenceNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            list.add(name);
+        }
+
+        @Override
+        public void enterCreateTriggerStatement(DB2Parser.CreateTriggerStatementContext ctx) {
+            DB2Parser.TriggerNameContext triggerNameContext = ctx.triggerName();
+            String name = triggerNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            list.add(name);
+        }
+
+        @Override
+        public void enterCreateFunctionStatement(DB2Parser.CreateFunctionStatementContext ctx) {
+            String name = "";
+            if (ctx.createFunctionStatementSqlTable() != null) {
+                name = ctx.createFunctionStatementSqlTable().functionName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            }
+            if (ctx.createFunctionStatementSourced() != null) {
+                name = ctx.createFunctionStatementSourced().functionName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            }
+            if (ctx.createFunctionStatementExternalScalar() != null) {
+                name = ctx.createFunctionStatementExternalScalar().functionName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            }
+            if (ctx.createFunctionStatementExternalTable() != null) {
+                name = ctx.createFunctionStatementExternalTable().functionName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            }
+            if (ctx.createFunctionStatementInlineSqlScalar() != null) {
+                name = ctx.createFunctionStatementInlineSqlScalar().functionName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            }
+            if (ctx.createFunctionStatementCompiledSqlScalar() != null) {
+                name = ctx.createFunctionStatementCompiledSqlScalar().functionName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            }
+            list.add(name);
+        }
+
+        @Override
+        public void enterCreateDatabaseStatement(DB2Parser.CreateDatabaseStatementContext ctx) {
+            DB2Parser.DatabaseNameContext databaseNameContext = ctx.databaseName();
+            String name = databaseNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            list.add(name);
+        }
+
+        @Override
+        public void enterCreateProcedureSQLPLStatement(DB2Parser.CreateProcedureSQLPLStatementContext ctx) {
+            DB2Parser.ProcedureNameContext procedureNameContext = ctx.procedureName();
+            String name = procedureNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            list.add(name);
+        }
+
+        @Override
+        public void enterCreateTablespaceStatement(DB2Parser.CreateTablespaceStatementContext ctx) {
+            DB2Parser.TablespaceNameContext tablespaceNameContext = ctx.tablespaceName();
+            String name = tablespaceNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            list.add(name);
+        }
+
+        @Override
+        public void enterRenameStatement(DB2Parser.RenameStatementContext ctx) {
+            List<DB2Parser.TableNameContext> tableNameContexts = ctx.tableName();
+            if (CollectionUtils.isNotEmpty(tableNameContexts)) {
+                for (DB2Parser.TableNameContext tableNameContext : tableNameContexts) {
+                    String name = tableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+                    list.add(name);
+                }
+            }
+            List<DB2Parser.IndexNameContext> indexNameContexts = ctx.indexName();
+            if (CollectionUtils.isNotEmpty(indexNameContexts)) {
+                for (DB2Parser.IndexNameContext indexNameContext : indexNameContexts) {
+                    String name = indexNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+                    list.add(name);
+                }
+            }
+        }
+    }
+
 }

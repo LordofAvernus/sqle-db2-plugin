@@ -3197,6 +3197,12 @@ public interface DB2ParserVisitor<T> extends ParseTreeVisitor<T> {
 	 */
 	T visitAlterHashOrganization(DB2Parser.AlterHashOrganizationContext ctx);
 	/**
+	 * Visit a parse tree produced by {@link DB2Parser#alterRowOrganization}.
+	 * @param ctx the parse tree
+	 * @return the visitor result
+	 */
+	T visitAlterRowOrganization(DB2Parser.AlterRowOrganizationContext ctx);
+	/**
 	 * Visit a parse tree produced by {@link DB2Parser#partitioningClauseElement}.
 	 * @param ctx the parse tree
 	 * @return the visitor result
@@ -4786,6 +4792,18 @@ public interface DB2ParserVisitor<T> extends ParseTreeVisitor<T> {
 	 * @return the visitor result
 	 */
 	T visitSubSelect(DB2Parser.SubSelectContext ctx);
+	/**
+	 * Visit a parse tree produced by {@link DB2Parser#limitClause}.
+	 * @param ctx the parse tree
+	 * @return the visitor result
+	 */
+	T visitLimitClause(DB2Parser.LimitClauseContext ctx);
+	/**
+	 * Visit a parse tree produced by {@link DB2Parser#limitRowCount}.
+	 * @param ctx the parse tree
+	 * @return the visitor result
+	 */
+	T visitLimitRowCount(DB2Parser.LimitRowCountContext ctx);
 	/**
 	 * Visit a parse tree produced by {@link DB2Parser#selectIntoStatement}.
 	 * @param ctx the parse tree

@@ -16,6 +16,8 @@ import org.apache.commons.lang.exception.ExceptionUtils;
 
 import java.sql.*;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 
 /**
  * 获取数据库链接类
@@ -233,6 +235,245 @@ public class Db2Util {
         throw new SqlNotSupportException("unknown select stmt");
     }
 
+    /***
+     * 从数据库中获取所有视图名
+     * @return 视图集合
+     * @throws SQLException sql异常
+     */
+    public static Set<String> getDatabaseViews(Connection connection) throws Throwable {
+        Set<String> views = new HashSet<>();
+        ResultSet rs = null;
+        try {
+            // Get metadata of the database
+            DatabaseMetaData dbmd = connection.getMetaData();
+            // Get all the view names
+            rs = dbmd.getTables(null, null, null, new String[]{RuleConstant.VIEW});
+            while (rs.next()) {
+                views.add(rs.getString(RuleConstant.TABLE_NAME));
+            }
+        } catch (Throwable e) {
+            throw e;
+        } finally {
+            closeResultSet(rs);
+        }
+        return views;
+    }
+
+    public static boolean getFlag(Connection connection, String schemaName, String tableName, int type) {
+        boolean flag = false;
+        Statement st = null;
+        ResultSet rs = null;
+        String querySql;
+        try {
+            DatabaseMetaData metaData = connection.getMetaData();
+            if (StringUtils.isEmpty(schemaName)) {
+                schemaName = connection.getSchema();
+            }
+            switch (type) {
+                case 1:
+                    //是否存在表
+                    rs = metaData.getTables(null, schemaName.toUpperCase(), tableName.toUpperCase(), new String[]{"TABLE"});
+                    while (rs.next()) {
+                        flag = true;
+                    }
+                    break;
+                case 2:
+                    //是否存在视图
+                    rs = metaData.getTables(null, schemaName.toUpperCase(), tableName.toUpperCase(), new String[]{"VIEW"});
+                    while (rs.next()) {
+                        flag = true;
+                    }
+                    break;
+                case 3:
+                    //是否存在索引
+                    querySql = String.format("SELECT * from syscat.indexes WHERE TABSCHEMA  = '%s' AND INDNAME = '%s';", schemaName.toUpperCase(), tableName.toUpperCase());
+                    st = connection.createStatement();
+                    rs = st.executeQuery(querySql);
+                    while (rs.next()) {
+                        flag = true;
+                    }
+                    break;
+                case 4:
+                    //是否存在序列
+                    querySql = String.format("SELECT * FROM SYSCAT.SEQUENCES WHERE SEQSCHEMA ='%s' AND SEQNAME ='%s';", schemaName.toUpperCase(), tableName.toUpperCase());
+                    st = connection.createStatement();
+                    rs = st.executeQuery(querySql);
+                    while (rs.next()) {
+                        flag = true;
+                    }
+                    break;
+                case 5:
+                    //是否存在触发器
+                    querySql = String.format("SELECT * FROM SYSCAT.TRIGGERS WHERE TRIGSCHEMA = '%s' AND TRIGNAME = '%s';", schemaName.toUpperCase(), tableName.toUpperCase());
+                    st = connection.createStatement();
+                    rs = st.executeQuery(querySql);
+                    while (rs.next()) {
+                        flag = true;
+                    }
+                    break;
+                case 6:
+                    //是否存在函数
+                    querySql = String.format("SELECT * FROM SYSCAT.FUNCTIONS WHERE FUNCSCHEMA = '%s' AND FUNCNAME = '%s';", schemaName.toUpperCase(), tableName.toUpperCase());
+                    st = connection.createStatement();
+                    rs = st.executeQuery(querySql);
+                    while (rs.next()) {
+                        flag = true;
+                    }
+                    break;
+                case 7:
+                    //是否存在数据库
+                    querySql = String.format("SELECT DISTINCT DB_NAME FROM TABLE(MON_GET_MEMORY_SET('DATABASE', NULL, -2)) WHERE DB_NAME = '%s';", tableName.toUpperCase());
+                    st = connection.createStatement();
+                    rs = st.executeQuery(querySql);
+                    while (rs.next()) {
+                        flag = true;
+                    }
+                    break;
+                case 8:
+                    //是否存在存储过程
+                    querySql = String.format("SELECT * from syscat.procedures WHERE procschema = '%s' and procname = '%s';", schemaName.toUpperCase(), tableName.toUpperCase());
+                    st = connection.createStatement();
+                    rs = st.executeQuery(querySql);
+                    while (rs.next()) {
+                        flag = true;
+                    }
+                    break;
+                case 9:
+                    //是否存在表空间
+                    querySql = String.format("SELECT * FROM  SYSIBMADM.TBSP_UTILIZATION WHERE tbsp_name = '%s';", tableName.toUpperCase());
+                    st = connection.createStatement();
+                    rs = st.executeQuery(querySql);
+                    while (rs.next()) {
+                        flag = true;
+                    }
+                    break;
+                default:
+                    break;
+            }
+        } catch (SQLException e) {
+            log.error(ExceptionUtils.getFullStackTrace(e));
+        } finally {
+            closeStatement(st);
+            closeResultSet(rs);
+        }
+        return flag;
+    }
+
+    /**
+     * 获取列个数
+     *
+     * @param connection db连接
+     * @param schemaName schema名称
+     * @param tableName  表名
+     * @return 索引个数
+     */
+    public static Integer getFieldCount(Connection connection, String schemaName, String tableName) {
+        Statement st = null;
+        ResultSet rs = null;
+        String querySql;
+        Integer indexCount = 0;
+        try {
+            if (StringUtils.isEmpty(schemaName)) {
+                schemaName = connection.getSchema();
+            }
+            // 统计表存在多少列
+            querySql = String.format("SELECT COLNAME FROM SYSCAT.COLUMNS WHERE TABSCHEMA = '%s' AND TABNAME = '%s';", schemaName.toUpperCase(), tableName.toUpperCase());
+            st = connection.createStatement();
+            rs = st.executeQuery(querySql);
+            while (rs.next()) {
+                indexCount++;
+            }
+        } catch (SQLException e) {
+            log.error(ExceptionUtils.getFullStackTrace(e));
+        } finally {
+            closeStatement(st);
+            closeResultSet(rs);
+        }
+        return indexCount;
+    }
+
+    /**
+     * 获取索引个数
+     *
+     * @param connection db连接
+     * @param schemaName schema名称
+     * @param tableName  表名
+     * @return 索引个数
+     */
+    public static Integer getIndexCount(Connection connection, String schemaName, String tableName) {
+        Statement st = null;
+        ResultSet rs = null;
+        String querySql;
+        Integer indexCount = 0;
+        try {
+            if (StringUtils.isEmpty(schemaName)) {
+                schemaName = connection.getSchema();
+            }
+            // 是否存在索引
+            querySql = String.format("SELECT * from syscat.indexes WHERE TABSCHEMA  = '%s' AND TABNAME = '%s';", schemaName.toUpperCase(), tableName.toUpperCase());
+            st = connection.createStatement();
+            rs = st.executeQuery(querySql);
+            while (rs.next()) {
+                indexCount++;
+            }
+        } catch (SQLException e) {
+            log.error(ExceptionUtils.getFullStackTrace(e));
+        } finally {
+            closeStatement(st);
+            closeResultSet(rs);
+        }
+        return indexCount;
+    }
+
+    /**
+     * 获取表空间信息
+     *
+     * @param connection db连接
+     * @param schemaName schema
+     * @param tableName  表名
+     * @param type       查询jdbc类型
+     * @return 表空间名
+     */
+    public static String getTableSpace(Connection connection, String schemaName, String tableName, Integer type) {
+        String flag = "";
+        Statement st = null;
+        ResultSet rs = null;
+        String querySql;
+        try {
+            if (StringUtils.isEmpty(schemaName)) {
+                schemaName = connection.getSchema();
+            }
+            switch (type) {
+                case 1:
+                    // 获取表的空间名称
+                    querySql = String.format("SELECT TBSPACE FROM SYSCAT.TABLES WHERE  tabschema = '%s' AND tabname = '%s';", schemaName.toUpperCase(), tableName.toUpperCase());
+                    st = connection.createStatement();
+                    rs = st.executeQuery(querySql);
+                    while (rs.next()) {
+                        flag = rs.getString("TBSPACE");
+                    }
+                    break;
+                case 2:
+                    // 是否存在表空间
+                    querySql = String.format("SELECT tbsp_total_size_kb from SYSIBMADM.TBSP_UTILIZATION WHERE tbsp_name = '%s';", tableName.toUpperCase());
+                    st = connection.createStatement();
+                    rs = st.executeQuery(querySql);
+                    while (rs.next()) {
+                        flag = rs.getString("tbsp_total_size_kb");
+                    }
+                    break;
+                default:
+                    break;
+            }
+        } catch (SQLException e) {
+            log.error(ExceptionUtils.getFullStackTrace(e));
+        } finally {
+            closeStatement(st);
+            closeResultSet(rs);
+        }
+        return flag;
+    }
+
     private static Boolean checkSqlIsSelectCountStmt(String sql) {
         // check sql is SELECT COUNT and not SELECT ... INTO ...
         SQLStatement stmt = SQLUtils.parseSingleStatement(sql, RuleConstant.DB_TYPE);
@@ -260,12 +501,8 @@ public class Db2Util {
                 return count;
             }
         } finally {
-            if (resultSet != null) {
-                resultSet.close();
-            }
-            if (statement != null) {
-                statement.close();
-            }
+            closeStatement(statement);
+            closeResultSet(resultSet);
         }
         return count;
     }
@@ -274,6 +511,146 @@ public class Db2Util {
         public SqlNotSupportException(String s) {
             super(s);
         }
+    }
+
+    public static Set<String> getIndexInfos(Connection connection, String tableSchema, String tableName) {
+        Set<String> columns = new HashSet<>();
+        Statement statement = null;
+        ResultSet rs = null;
+        try {
+            if (StringUtils.isEmpty(tableSchema)) {
+                tableSchema = connection.getSchema();
+            }
+            String querySql = String.format("SELECT * from syscat.indexes WHERE TABSCHEMA  = '%s' and TABNAME = '%s';", tableSchema.toUpperCase(), tableName.toUpperCase());
+            statement = connection.createStatement();
+            rs = statement.executeQuery(querySql);
+            while (rs.next()) {
+                columns.add(rs.getString("COLNAMES"));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        } finally {
+            closeResultSet(rs);
+        }
+        return columns;
+    }
+
+    /**
+     * 是否全表扫描(通过执行计划)
+     * @param conn 数据库连接
+     * @param tableSchema schema
+     * @param query sql
+     * @return true：是；false:否
+     */
+    public static boolean isFullTableScanByExplain(Connection conn, String tableSchema, String query) {
+        boolean result = false;
+        AtomicInteger stmtNoGen = new AtomicInteger(Long.valueOf(System.currentTimeMillis() / 10000000L).intValue());
+        ResultSet rs = null;
+        try {
+            if (StringUtils.isEmpty(tableSchema)) {
+                tableSchema = conn.getSchema();
+            }
+            Integer stmtNo = stmtNoGen.incrementAndGet();
+            String explainStmt = String.format(PT_EXPLAIN, stmtNo, query);
+            PreparedStatement preparedStatement = null;
+            try {
+                cleanExplainTables(conn, stmtNo, tableSchema);
+                preparedStatement = conn.prepareStatement(explainStmt);
+                preparedStatement.execute();
+                preparedStatement = conn.prepareStatement(String.format(SEL_STMT, tableSchema, tableSchema));
+                preparedStatement.setInt(1, stmtNo);
+                rs = preparedStatement.executeQuery();
+                while (rs.next()) {
+                    if (RuleConstant.TBSCAN.contains(rs.getString("OPERATOR_TYPE"))) {
+                        result = true;
+                    }
+                }
+                cleanExplainTables(conn, stmtNo, tableSchema);
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            } finally {
+                closeStatement(preparedStatement);
+                closeResultSet(rs);
+            }
+        } catch (SQLException e) {
+            log.error(ExceptionUtils.getFullStackTrace(e));
+        } finally {
+            closeResultSet(rs);
+        }
+        return result;
+    }
+
+    private static void cleanExplainTables(Connection conn, Integer stmtNo, String tableSchema) throws SQLException {
+        PreparedStatement dbStat = null;
+        try {
+            dbStat = conn.prepareStatement(String.format(PT_DELETE, tableSchema, tableSchema));
+            dbStat.setInt(1, stmtNo);
+            dbStat.execute();
+        } catch (SQLException e) {
+            throw e;
+        } finally {
+            closeStatement(dbStat);
+        }
+    }
+
+    private static void closeResultSet(ResultSet rs) throws RuntimeException {
+        if (rs != null) {
+            try {
+                rs.close();
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+        }
+    }
+
+    private static void closeStatement(Statement statement) throws RuntimeException {
+        if (statement != null) {
+            try {
+                statement.close();
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+        }
+    }
+
+    public static boolean getColumnType(Connection connection, Map<String, Map<String, String>> map, List<Map<String, String>> mapList) {
+        boolean flag = false;
+        Statement st = null;
+        ResultSet rs = null;
+        String querySql = "";
+        try {
+            st = connection.createStatement();
+            for (Map<String, String> stringMap : mapList) {
+                List<String> stringList = new ArrayList<>();
+                for (String key : stringMap.keySet()) {
+                    String columnName = stringMap.get(key);
+                    Map<String, String> newMap = map.get(key);
+                    for (String mapKey : newMap.keySet()) {
+                        String tabName = mapKey;
+                        String schName = newMap.get(mapKey);
+                        if (StringUtils.isEmpty(schName)) {
+                            schName = connection.getSchema();
+                        }
+                        querySql = String.format("SELECT * FROM syscat.columns WHERE tabschema = '%s' and tabname = '%s' AND colname = '%s';", schName.toUpperCase(), tabName.toUpperCase(), columnName.toUpperCase());
+                        rs = st.executeQuery(querySql);
+                        while (rs.next()) {
+                            //System.out.println(rs.getString("TYPENAME"));
+                            stringList.add(rs.getString("TYPENAME"));
+                        }
+                    }
+                }
+                List<String> stringList1 = stringList.stream().distinct().collect(Collectors.toList());
+                if (stringList.size() == stringList1.size()) {
+                    flag = true;
+                }
+            }
+        } catch (SQLException e) {
+            log.error(ExceptionUtils.getFullStackTrace(e));
+        } finally {
+            closeResultSet(rs);
+            closeStatement(st);
+        }
+        return flag;
     }
 
     public static String getSqlddl(Connection conn, String tableName) throws SQLException {

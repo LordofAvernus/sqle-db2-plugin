@@ -2075,7 +2075,7 @@ triggerDefinition
 	triggerActivationTime triggerEvent ON tableName
 	(REFERENCING
 		((OLD | NEW | OLD_TABLE | NEW_TABLE | (OLD TABLE) | (NEW TABLE)) AS? correlationName)+)?
-	triggerGranularity MODE_ DB2SQL triggerDefinitionOption? triggeredAction
+	triggerGranularity (MODE_ DB2SQL)? triggerDefinitionOption? triggeredAction
 	)
 	;
 
@@ -2156,7 +2156,7 @@ customVolatileClause
 createTableColumnDefinition
 	: (
 	columnName dataType?
-	(NOT NULL)?
+	(PRIMARY KEY NOT NULL | NOT NULL PRIMARY KEY| NOT NULL)?
 	generatedClause?
 	createTableColumnConstraint?
 	defaultClause?
@@ -2306,13 +2306,29 @@ createTableColumnConstraint
 Deprecated as of Db2 12.
 */
 //#KMG
+//organizationClause
+//	: (
+//	ORGANIZE BY HASH UNIQUE
+//	LPAREN columnName (COMMA columnName)* RPAREN
+//	(HASH SPACE INTEGERLITERAL? sqlidentifier)?
+//	)
+//	;
+// 2023-05-13：支持ROW解析
 organizationClause
-	: (
-	ORGANIZE BY HASH UNIQUE
-	LPAREN columnName (COMMA columnName)* RPAREN
-	(HASH SPACE INTEGERLITERAL? sqlidentifier)?
-	)
-	;
+    : (
+    ORGANIZE BY (HASH | ROW) UNIQUE?
+    (LPAREN columnName (COMMA columnName)* RPAREN)?
+    (
+        (HASH SPACE INTEGERLITERAL? sqlidentifier)?
+        |
+        (
+            ROW
+            ROWS IN INTEGERLITERAL STORAGECELLS
+            (ON INDEX COLUMN_LIST)?
+        )
+    )
+    )
+    ;
 
 createGlobalTemporaryTableColumnDefinition
 	: (
@@ -3709,6 +3725,7 @@ alterTableOptionList
 	| (ROTATE PARTITION (FIRST | INTEGERLITERAL) TO LAST rotatePartitionClause)
 	| (DROP ORGANIZATION)
 	| (alterHashOrganization)
+	| (alterRowOrganization)
 	| (ADD SYSTEM? VERSIONING USE HISTORY TABLE historyTableName extraRowOption?)
 	| (DROP SYSTEM? VERSIONING)
 	| (ADD ((MATERIALIZED QUERY) | QUERY)? materializedQueryDefinition)
@@ -4445,6 +4462,21 @@ alterHashOrganization
 	| (ALTER ORGANIZATION SET HASH SPACE INTEGERLITERAL? sqlidentifier)
 	)
 	;
+
+// 2023-05-13：支持ROW解析
+alterRowOrganization
+    : (
+        ADD ORGANIZE BY ROW UNIQUE?
+        (LPAREN columnName (COMMA columnName)* RPAREN)?
+        ROWS IN INTEGERLITERAL STORAGECELLS
+        (ON INDEX COLUMN_LIST)?
+    )
+    | (
+        ALTER ORGANIZATION SET ROW UNIQUE?
+        ROWS IN INTEGERLITERAL STORAGECELLS
+        (ON INDEX COLUMN_LIST)?
+    )
+    ;
 
 partitioningClauseElement
 	: (
@@ -6488,9 +6520,20 @@ subSelect
 	havingClause?
 	orderByClause?
 	offsetClause?
-	fetchClause?
+    (fetchClause|limitClause)?
 	)
 	;
+
+limitClause
+    : LIMIT
+    (
+        (offset=INTEGERLITERAL ',')? limit=limitRowCount| limit=limitRowCount OFFSET offset=INTEGERLITERAL
+    )
+    ;
+
+limitRowCount
+    : INTEGERLITERAL
+    ;
 
 selectIntoStatement
 	: (

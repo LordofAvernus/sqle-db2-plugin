@@ -29,6 +29,7 @@ public class RuleConstant {
     public static final String ONE_EQUAL_ONE = "1 = 1";
     public static final String DBA = "dba";
     public static final String GRANT = "grant ";
+    public static final String HAVING = "having";
 
     /**
      * 审核规则等级
@@ -59,12 +60,13 @@ public class RuleConstant {
     public static final String INDEX_SKIP_SCAN_OPTION = "SKIP SCAN";
     public static final String INDEX_FULL_SCAN_OPTION = "FULL SCAN";
     public static final String INDEX_FAST_FULL_SCAN_OPTION = "FAST FULL SCAN";
+    public static final String TBSCAN = "TBSCAN";
 
     public static final DbType DB_TYPE = DbType.valueOf("db2");
     /**
-     * 规则长度，目前为35
+     * 规则长度，目前为60
      */
-    public static final int RULE_LENGTH = 35;
+    public static final int RULE_LENGTH = 60;
     /**
      * SQL语句类型
      */
@@ -95,19 +97,28 @@ public class RuleConstant {
     public static final String CONSTANT_TABLE = "TABLE";
     public static final String CONSTANT_COLUMN = "COLUMN";
     public static final String CONSTANT_UNIQUE = "UNIQUE";
+    public static final String CONSTANT_IDX = "idx_";
     public static final String CONSTANT_BITMAP = "BITMAP";
     public static final String CONSTANT_SQL_LENGTH = "sql_length";
     public static final String CONSTANT_INDEX_COUNT = "index_count";
     public static final String CONSTANT_TIMESTAMP = "timestamp";
     public static final String CONSTANT_SQL_IS_EMPTY = "sql为空";
-    public static final String SELECT = "SELECT";
     public static final String NOT_IN = "NOT IN";
     public static final String NOT_EQUAL = "!=";
     public static final String NOT = "NOT";
     public static final String NOT_LIKE = "NOT LIKE";
     public static final String NOT_EXISTS = "NOT EXISTS";
     public static final String IS_NOT_NULL = "IS NOT NULL";
+
+    public static final String NULL = "NULL";
     public static final String NOT_BETWEEN = "NOT BETWEEN";
+    public static final String SELECT = "SELECT";
+    public static final String UPDATE = "UPDATE";
+    public static final String INSERT = "INSERT";
+    public static final String DELETE = "DELETE";
+    public static final String VIEW = "VIEW";
+    public static final String TABLE_NAME = "TABLE_NAME";
+    public static final String SCHEMA = "sys";
 
 
     /**
@@ -145,6 +156,21 @@ public class RuleConstant {
      * ';'
      */
     public static final char SINGLE_SEMICOLON = ';';
+    /**
+     * jdbc处理sql使用的常量
+     */
+    public static final String ROW = "row";
+    public static final String ROWS_AFFECTED = "rowsAffected";
+
+    public static final String SELECT_ALL = "select*";
+
+    public static final String EMPTY = "空";
+
+    public static final String INDEX_COLUMN_COUNT = "index_column_count";
+
+    public static final String LIMIT_ROW_COUNT = "limit_row_count";
+
+    public static final String NAMING_REGULAREXPRESSION = "^[a-zA-Z][a-zA-Z0-9_]*$";
 
     public static final String PLAN_COST_FORMAT = "###,###,###,##0.000";
 

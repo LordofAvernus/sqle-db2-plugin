@@ -1,6 +1,5 @@
 package com.actiontech.db2plugin.bean;
 
-import com.actiontech.db2plugin.constants.RuleConstant;
 import lombok.Data;
 
 /**
@@ -12,7 +11,7 @@ import lombok.Data;
 @Data
 public class Response {
     private String message = "";
-    private String level = RuleConstant.NORMAL;
+    private String level = "";
 
     public Response() {
 
