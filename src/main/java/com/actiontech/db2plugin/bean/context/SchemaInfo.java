@@ -20,7 +20,7 @@ public class SchemaInfo {
     /**
      * schema下所有的表名
      */
-    private List<TableInfo> TableInfoList = new CopyOnWriteArrayList<>();
+    private List<TableInfo> tableInfoList = new CopyOnWriteArrayList<>();
     /**
      * schema下所有的索引
      */

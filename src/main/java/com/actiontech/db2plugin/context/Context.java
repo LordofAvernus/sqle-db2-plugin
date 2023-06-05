@@ -101,7 +101,7 @@ public class Context {
                 return Boolean.FALSE;
             }
 
-            Boolean isTrue = tableInfoList.stream().anyMatch(q -> q.getTableName().equalsIgnoreCase(tableName));
+            boolean isTrue = tableInfoList.stream().anyMatch(q -> q.getTableName().equalsIgnoreCase(tableName));
             if (isTrue) {
                 flag = Boolean.TRUE;
             }
@@ -132,7 +132,7 @@ public class Context {
             }
 
             String realColumnName = columnName.trim().toUpperCase();
-            Boolean isTrue = tableInfoList.stream().anyMatch(q -> q.getTableName().equalsIgnoreCase(tableName)
+            boolean isTrue = tableInfoList.stream().anyMatch(q -> q.getTableName().equalsIgnoreCase(tableName)
                     && CollectionUtils.isNotEmpty(q.getColumnInfoList())
                     && q.getColumnInfoList().stream().anyMatch(qq -> qq.getColumnName().equals(realColumnName)));
             if (isTrue) {
@@ -163,7 +163,7 @@ public class Context {
                 return Boolean.FALSE;
             }
 
-            Boolean isTrue = indexInfoList.stream().anyMatch(q -> q.getIndexName().equalsIgnoreCase(indexName.trim()));
+            boolean isTrue = indexInfoList.stream().anyMatch(q -> q.getIndexName().equalsIgnoreCase(indexName.trim()));
             if (isTrue) {
                 flag = Boolean.TRUE;
             }
@@ -192,7 +192,7 @@ public class Context {
                 return Boolean.FALSE;
             }
 
-            Boolean isTrue = viewInfoList.stream().anyMatch(q -> q.getViewName().equalsIgnoreCase(viewName.trim()));
+            boolean isTrue = viewInfoList.stream().anyMatch(q -> q.getViewName().equalsIgnoreCase(viewName.trim()));
             if (isTrue) {
                 flag = Boolean.TRUE;
             }
@@ -221,7 +221,7 @@ public class Context {
                 return Boolean.FALSE;
             }
 
-            Boolean isTrue = triggerInfoList.stream()
+            boolean isTrue = triggerInfoList.stream()
                     .anyMatch(q -> q.getTriggerName().equalsIgnoreCase(triggerName.trim()));
             if (isTrue) {
                 flag = Boolean.TRUE;
@@ -251,7 +251,7 @@ public class Context {
                 return Boolean.FALSE;
             }
 
-            Boolean isTrue = procedureInfoList.stream()
+            boolean isTrue = procedureInfoList.stream()
                     .anyMatch(q -> q.getProcedureName().equalsIgnoreCase(procedureName.trim()));
             if (isTrue) {
                 flag = Boolean.TRUE;
@@ -281,7 +281,7 @@ public class Context {
                 return Boolean.FALSE;
             }
 
-            Boolean isTrue = functionInfoList.stream()
+            boolean isTrue = functionInfoList.stream()
                     .anyMatch(q -> q.getFunctionName().equalsIgnoreCase(functionName.trim()));
             if (isTrue) {
                 flag = Boolean.TRUE;
@@ -311,7 +311,7 @@ public class Context {
                 return Boolean.FALSE;
             }
 
-            Boolean isTrue = tablespaceInfoList.stream()
+            boolean isTrue = tablespaceInfoList.stream()
                     .anyMatch(q -> q.getTablespaceName().equalsIgnoreCase(tablespaceName.trim()));
             if (isTrue) {
                 flag = Boolean.TRUE;
@@ -334,9 +334,7 @@ public class Context {
             throw new RuntimeException("schema is empty");
         }
         SchemaInfo schemaInfo;
-        String schema;
-        for (int i = 0; i < schemaList.size(); i++) {
-            schema = schemaList.get(i);
+        for (String schema : schemaList) {
             schemaInfo = new SchemaInfo();
             schemaInfo.setSchemaName(schema);
 
@@ -374,7 +372,7 @@ public class Context {
             schemaInfo.getFunctionInfoList().addAll(functionList);
             schemaInfo.getTablespaceInfoList().addAll(tablespaceList);
 
-            context.schemas.put(schemaList.get(i), schemaInfo);
+            context.schemas.put(schema, schemaInfo);
         }
     }
 }
