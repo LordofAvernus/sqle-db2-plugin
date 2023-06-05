@@ -85,10 +85,6 @@ public class Db2PluginGrpcServer {
      * db2 parser pool,从池中获取antlr的parser
      */
     public static Db2ParserPool pool = Db2ParserPool.getInstance(20);
-    /**
-     * 未实现的规则id列表
-     */
-    public static List<Integer> notImplementRuleIdList = Collections.synchronizedList(new ArrayList<>());
 
     public static void main(String[] args) {
         try {
@@ -145,11 +141,8 @@ public class Db2PluginGrpcServer {
             // 不要在这里之前调用标准输出，可能会导致 go-plugin 读取错误的连接信息
             System.out.println("1|2|unix|" + socketPath + "|grpc");
         }
-        List<AbstractRuleHandler> ruleList = new ArrayList<>();
+        List<AbstractRuleHandler> ruleList = Collections.synchronizedList(new ArrayList<>());
         for (int i = 1; i <= RuleConstant.RULE_LENGTH; i++) {
-            if (notImplementRuleIdList.contains(i)) {
-                continue;
-            }
             Class<?> aClass = Class.forName(RuleConstant.PRE_RULE + i);
             AbstractRuleHandler ruleHandler = (AbstractRuleHandler) aClass.newInstance();
             // 执行方法maintenanceParams，设置参数
@@ -922,6 +915,78 @@ public class Db2PluginGrpcServer {
             resp.addAllDatabases(databases);
             responseObserver.onNext(resp.build());
             responseObserver.onCompleted();
+        }
+
+        @Override
+        public void sqlAnalysis(ExplainRequest request, StreamObserver<SqlAnalysisResponse> responseObserver) {
+            SqlAnalysisResponse.Builder response = SqlAnalysisResponse.newBuilder();
+            List<String> tableNames = new CopyOnWriteArrayList<>();
+            List<String> tableList = new CopyOnWriteArrayList<>();
+
+            Session session = request.getSession();
+            Connection connection = getConnection(session.getId());
+
+            ExplainSQL sql = request.getSql();
+            String sqlStr = sql.getQuery().trim();
+            try {
+                List<SQLStatement> list = SQLUtils.parseStatements(sqlStr, RuleConstant.DB_TYPE);
+                for (SQLStatement sqlStatement : list) {
+                    DB2SchemaStatVisitor visitor = new DB2SchemaStatVisitor();
+                    sqlStatement.accept(visitor);
+                    List<SQLName> sqlNames = visitor.getOriginalTables();
+                    sqlNames.stream().forEach(x -> {
+                        tableList.add(x.getSimpleName());
+                    });
+                }
+                tableNames = tableList.stream().distinct().collect(Collectors.toList());
+                //SQL解析
+                SqlExplain.Builder sqlExplain = SqlExplain.newBuilder();
+                sqlExplain.setSql(sqlStr);
+                // 执行计划
+                TabularData explain = Db2Util.getSqlExplain(connection, sqlStr);
+                sqlExplain.setClassicResulte(explain);
+                //性能统计,影响行数分析
+                SQLPerformance.Builder sqlPerformance = SQLPerformance.newBuilder();
+                SQLAffectRows.Builder sqlAffectRows = SQLAffectRows.newBuilder();
+                sqlAffectRows.setCount(Db2Util.estimateSqlAffectRows(connection, sqlStr));
+                sqlPerformance.setAffectRows(sqlAffectRows);
+                sqlExplain.setPerformanceStatistics(sqlPerformance);
+                response.setSqlExplain(sqlExplain);
+
+                // 表元数据内容
+                if (CollectionUtils.isNotEmpty(tableNames)) {
+                    TableMetas.Builder tableMeta = TableMetas.newBuilder();
+                    ArrayList<TableMetaItems> items = new ArrayList<>();
+                    for (String tabName : tableNames) {
+                        //表元数据
+                        TableMetaItems.Builder tableMetaItems = TableMetaItems.newBuilder();
+                        //表名
+                        tableMetaItems.setName(tabName);
+                        //库名
+                        tableMetaItems.setSchema(connection.getSchema());
+                        //设置列信息
+                        TabularData columnsInfo = Db2Util.getTableColumn(connection, connection.getSchema(), tabName);
+                        //列信息
+                        tableMetaItems.setColumns(columnsInfo);
+                        //设置索引信息
+                        TabularData indexesInfo = Db2Util.getTableIndex(connection, connection.getSchema(), tabName);
+                        //索引信息
+                        tableMetaItems.setIndexes(indexesInfo);
+
+                        //建表语句
+                        tableMetaItems.setCreateTableSQL(Db2Util.getSqlddl(connection, tabName));
+                        items.add(tableMetaItems.build());
+                    }
+                    tableMeta.addAllTableMetaItems(items);
+                    response.setTableMetas(tableMeta);
+                }
+
+                responseObserver.onNext(response.build());
+                responseObserver.onCompleted();
+            } catch (SQLException e) {
+                responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
+                return;
+            }
         }
 
         static class Dsn {

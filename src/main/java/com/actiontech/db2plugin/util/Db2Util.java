@@ -28,6 +28,12 @@ import java.util.stream.Collectors;
 @Slf4j
 public class Db2Util {
 
+    private static final String PT_EXPLAIN = "EXPLAIN PLAN SET QUERYNO = %d FOR %s";
+
+    private static final String SEL_STMT = "SELECT OPERATOR_TYPE FROM %s.EXPLAIN_OPERATOR eo,%s.EXPLAIN_STATEMENT es \n" + "WHERE eo.EXPLAIN_REQUESTER =es.EXPLAIN_REQUESTER \n" + "AND eo.EXPLAIN_TIME = es.EXPLAIN_TIME \n" + "AND eo.SOURCE_NAME = es.SOURCE_NAME \n" + "AND eo.SOURCE_SCHEMA = es.SOURCE_SCHEMA \n" + "AND eo.SOURCE_VERSION  = es.SOURCE_VERSION \n" + "AND eo.EXPLAIN_LEVEL  = es.EXPLAIN_LEVEL \n" + "AND eo.STMTNO = es.STMTNO \n" + "AND eo.SECTNO = es.SECTNO \n" + "and es.QUERYNO = ? AND es.EXPLAIN_LEVEL = 'P'\n" + "ORDER BY eo.OPERATOR_ID WITH ur;";
+
+    private static final String PT_DELETE = "DELETE FROM %s.EXPLAIN_INSTANCE I WHERE EXISTS \n" + "(SELECT 1 FROM %s.EXPLAIN_STATEMENT S WHERE S.EXPLAIN_TIME = I.EXPLAIN_TIME \n" + "AND S.SOURCE_NAME = I.SOURCE_NAME\n" + "AND S.SOURCE_SCHEMA = I.SOURCE_SCHEMA\n" + "AND S.SOURCE_VERSION = I.SOURCE_VERSION\n" + "AND QUERYNO = ?)";
+
     public static List<ExplainRecord> explainPlan(String rawSql, Connection conn) throws SQLException {
         List<ExplainRecord> resultList = new ArrayList<>();
         DB2PlanAnalyser analyser = new DB2PlanAnalyser(rawSql, conn.getSchema());
@@ -634,7 +640,6 @@ public class Db2Util {
                         querySql = String.format("SELECT * FROM syscat.columns WHERE tabschema = '%s' and tabname = '%s' AND colname = '%s';", schName.toUpperCase(), tabName.toUpperCase(), columnName.toUpperCase());
                         rs = st.executeQuery(querySql);
                         while (rs.next()) {
-                            //System.out.println(rs.getString("TYPENAME"));
                             stringList.add(rs.getString("TYPENAME"));
                         }
                     }
@@ -693,7 +698,6 @@ public class Db2Util {
         Statement statement = null;
         ResultSet rs = null;
         try {
-            //DatabaseMetaData metaData = conn.getMetaData();
             String columnName = "COLUMN_NAME";
             String indexName = "INDNAME";
             String uniqueness = "UNIQUERULE";
@@ -712,8 +716,6 @@ public class Db2Util {
             tabularData.addColumns(TabularDataHead.newBuilder().setName(indexType).setDesc("索引类型"));
             tabularData.addColumns(TabularDataHead.newBuilder().setName(remarks).setDesc("备注"));
 
-
-            //rs = metaData.getIndexInfo(null, tableSchema.toUpperCase(), tableName.toUpperCase(), false, false);
             String querySql = String.format("SELECT SUBSTR(COLNAMES ,2) AS COLUMN_NAME,* FROM syscat.INDEXES WHERE TABNAME  = '%s' with ur;", tableName.toUpperCase());
             statement = conn.createStatement();
             rs = statement.executeQuery(querySql);
@@ -754,10 +756,8 @@ public class Db2Util {
     public static TabularData getTableColumn(Connection conn, String tableSchema, String tableName) throws SQLException {
         Statement statement = null;
         ResultSet rs = null;
-        //DatabaseMetaData metaData = conn.getMetaData();
 
         TabularData.Builder tabularData = TabularData.newBuilder();
-
         String columnName = "COLNAME";
         String typeName = "TYPENAME";
         String columnSize = "LENGTH";
@@ -775,14 +775,12 @@ public class Db2Util {
         tabularData.addColumns(TabularDataHead.newBuilder().setName(columnDef).setDesc("默认值"));
         tabularData.addColumns(TabularDataHead.newBuilder().setName(remarks).setDesc("列说明"));
 
-
         try {
-            String querySql = String.format("SELECT * FROM SYSCAT.COLUMNS T WHERE T.TABSCHEMA = '%s' AND T.TABNAME = '%s';", tableSchema.toUpperCase(), tableName.toUpperCase());
+            String querySql = String.format("SELECT * FROM SYSCAT.COLUMNS T WHERE T.TABSCHEMA = '%s' AND T.TABNAME = '%s';",
+                    tableSchema.toUpperCase(), tableName.toUpperCase());
             statement = conn.createStatement();
             rs = statement.executeQuery(querySql);
-            //rs = metaData.getColumns(null, tableSchema.toUpperCase(), tableName.toUpperCase(), null);
             while (rs.next()) {
-
                 TabularDataRows.Builder rows = TabularDataRows.newBuilder();
                 // column name
                 String vColumnName = rs.getString(columnName);
@@ -835,7 +833,6 @@ public class Db2Util {
         tabularData.addColumns(TabularDataHead.newBuilder().setName(id).setDesc("Id"));
         tabularData.addColumns(TabularDataHead.newBuilder().setName(est_cardinality).setDesc("Est. Cardinality"));
         tabularData.addColumns(TabularDataHead.newBuilder().setName(total_cost).setDesc("Total Cost"));
-
 
         DB2PlanAnalyser analyser = new DB2PlanAnalyser(sql, conn.getSchema());
         analyser.explain(conn);
