@@ -1,5 +1,6 @@
 package com.actiontech.db2plugin.context;
 
+import com.actiontech.db2plugin.bean.ExplainRecord;
 import com.actiontech.db2plugin.bean.context.*;
 import com.actiontech.db2plugin.util.Db2Util;
 import lombok.Data;
@@ -34,6 +35,11 @@ public class Context {
      * schema数组,key=schema,value=SchemaInfo
      */
     private Map<String, SchemaInfo> schemas = new ConcurrentHashMap<>(100);
+
+    /**
+     * 执行计划,key=sql,value=执行计划列表
+     */
+    private Map<String, List<ExplainRecord>> explainPlans = new ConcurrentHashMap<>(100);
 
     /**
      * 禁止使用默认构造器创建context
@@ -375,4 +381,14 @@ public class Context {
             context.schemas.put(schema, schemaInfo);
         }
     }
+
+    /**
+     * 获取执行计划
+     * @param sql sql语句
+     * @return 执行计划列表
+     */
+    public List<ExplainRecord> getExplainPlan(String sql) {
+        return explainPlans.get(sql);
+    }
+
 }
