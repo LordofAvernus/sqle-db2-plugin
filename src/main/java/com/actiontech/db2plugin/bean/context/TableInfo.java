@@ -24,6 +24,16 @@ public class TableInfo {
     private String ownerName;
 
     /**
+     * 表大小
+     */
+    private float tableSize;
+
+    /**
+     * 是否从数据库装载
+     */
+    private Boolean isLoadFromDb;
+
+    /**
      * table对应的column信息列表
      */
     private List<ColumnInfo> columnInfoList = new CopyOnWriteArrayList<>();

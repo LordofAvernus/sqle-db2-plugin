@@ -14,7 +14,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * 上下文抽象类
+ * 上下文类
  *
  * @author zhsy
  * @Date 2023-06-01
@@ -35,6 +35,11 @@ public class Context {
      * schema数组,key=schema,value=SchemaInfo
      */
     private Map<String, SchemaInfo> schemas = new ConcurrentHashMap<>(100);
+
+    /**
+     * schema是否装载，true:已装载；false:未装载；默认：false
+     */
+    private AtomicReference<Boolean> schemaHasLoad = new AtomicReference<>(Boolean.FALSE);
 
     /**
      * 执行计划,key=sql,value=执行计划列表
@@ -345,13 +350,15 @@ public class Context {
             schemaInfo.setSchemaName(schema);
 
             // 设置表信息
-            List<String> tables = Db2Util.getTables(connection, schema);
+            List<String> tables = Db2Util.getTableNames(connection, schema);
             List<TableInfo> tableInfoList = new CopyOnWriteArrayList<>();
             TableInfo tableInfo;
             for (String tableName : tables) {
                 tableInfo = new TableInfo();
                 tableInfo.setTableName(tableName);
                 tableInfo.setOwnerName(schema);
+                tableInfo.setTableSize(100);
+                tableInfo.setIsLoadFromDb(Boolean.TRUE);
                 List<ColumnInfo> columnList = Db2Util.getColumnsByTableName(connection, schema, tableName);
                 tableInfo.getColumnInfoList().addAll(columnList);
                 tableInfoList.add(tableInfo);
@@ -379,6 +386,7 @@ public class Context {
             schemaInfo.getTablespaceInfoList().addAll(tablespaceList);
 
             context.schemas.put(schema, schemaInfo);
+            context.schemaHasLoad.set(Boolean.TRUE);
         }
     }
 

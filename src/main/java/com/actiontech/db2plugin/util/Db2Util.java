@@ -275,14 +275,14 @@ public class Db2Util {
     }
 
     /**
-     * 获取所有表列表
+     * 获取所有表名称列表
      *
      * @param connection 数据库连接
      * @param schema     schema名也即数据库名
      * @return 所有表列表
      * @throws Throwable 异常
      */
-    public static List<String> getTables(Connection connection, String schema) throws Throwable {
+    public static List<String> getTableNames(Connection connection, String schema) throws Throwable {
         ResultSet resultSet = null;
         List<String> tableNameList = Collections.synchronizedList(new ArrayList<>(100));
         try {
@@ -297,12 +297,35 @@ public class Db2Util {
                 }
             }
         } catch (Throwable e) {
-            log.error("get tables exception:{}", ExceptionUtils.getFullStackTrace(e));
+            log.error("get table name exception:{}", ExceptionUtils.getFullStackTrace(e));
             throw e;
         } finally {
             closeResultSet(resultSet);
         }
         return tableNameList;
+    }
+
+    public static float getTableSize(Connection connection, String schema, String tableName) throws SQLException {
+        float tableSize = 0;
+        PreparedStatement stmt = null;
+        ResultSet resultSet = null;
+        try {
+            stmt = connection.prepareStatement("SELECT SUM(DATA_OBJECT_P_SIZE + INDEX_OBJECT_P_SIZE)" +
+                    " AS TABLE_SIZE FROM SYSCAT.TABLES WHERE TABSCHEMA = ? AND TABNAME = ?");
+            stmt.setString(1, schema);
+            stmt.setString(2, tableName);
+            resultSet = stmt.executeQuery();
+            while (resultSet.next()) {
+                tableSize = resultSet.getLong("TABLE_SIZE");
+            }
+        } catch (Throwable e) {
+            log.error("get table size exception:{}", ExceptionUtils.getFullStackTrace(e));
+            throw e;
+        } finally {
+            closeStatement(stmt);
+            closeResultSet(resultSet);
+        }
+        return tableSize;
     }
 
     /**
@@ -819,7 +842,7 @@ public class Db2Util {
                     }
                     break;
                 case 2:
-                    // 是否存在表空间
+                    // 获取表的表空间大小
                     querySql = String.format("SELECT tbsp_total_size_kb from SYSIBMADM.TBSP_UTILIZATION WHERE tbsp_name = '%s';", tableName.toUpperCase());
                     st = connection.createStatement();
                     rs = st.executeQuery(querySql);
