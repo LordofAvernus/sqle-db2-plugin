@@ -330,6 +330,37 @@ public class Db2Util {
     }
 
     /**
+     * 获取表的大小
+     * @param connection 数据库连接
+     * @param schema schema名
+     * @param tableName 表名
+     * @return 表大小
+     * @throws SQLException 异常
+     */
+    public static float getTableSize(Connection connection, String schema, String tableName) throws Throwable {
+        float tableSize = 0;
+        PreparedStatement stmt = null;
+        ResultSet resultSet = null;
+        try {
+            stmt = connection.prepareStatement("SELECT SUM(DATA_OBJECT_P_SIZE + INDEX_OBJECT_P_SIZE)" +
+                    " AS TABLE_SIZE FROM SYSCAT.TABLES WHERE TABSCHEMA = ? AND TABNAME = ?");
+            stmt.setString(1, schema);
+            stmt.setString(2, tableName);
+            resultSet = stmt.executeQuery();
+            while (resultSet.next()) {
+                tableSize = resultSet.getLong("TABLE_SIZE");
+            }
+        } catch (Throwable e) {
+            log.error("get table size exception:{}", ExceptionUtils.getFullStackTrace(e));
+            throw e;
+        } finally {
+            closeStatement(stmt);
+            closeResultSet(resultSet);
+        }
+        return tableSize;
+    }
+
+    /**
      * 获取表对应的所有列
      *
      * @param connection 数据库连接
