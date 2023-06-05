@@ -305,29 +305,6 @@ public class Db2Util {
         return tableNameList;
     }
 
-    public static float getTableSize(Connection connection, String schema, String tableName) throws SQLException {
-        float tableSize = 0;
-        PreparedStatement stmt = null;
-        ResultSet resultSet = null;
-        try {
-            stmt = connection.prepareStatement("SELECT SUM(DATA_OBJECT_P_SIZE + INDEX_OBJECT_P_SIZE)" +
-                    " AS TABLE_SIZE FROM SYSCAT.TABLES WHERE TABSCHEMA = ? AND TABNAME = ?");
-            stmt.setString(1, schema);
-            stmt.setString(2, tableName);
-            resultSet = stmt.executeQuery();
-            while (resultSet.next()) {
-                tableSize = resultSet.getLong("TABLE_SIZE");
-            }
-        } catch (Throwable e) {
-            log.error("get table size exception:{}", ExceptionUtils.getFullStackTrace(e));
-            throw e;
-        } finally {
-            closeStatement(stmt);
-            closeResultSet(resultSet);
-        }
-        return tableSize;
-    }
-
     /**
      * 获取表对应的所有列
      *
