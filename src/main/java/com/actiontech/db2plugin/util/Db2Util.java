@@ -39,8 +39,7 @@ public class Db2Util {
             String querySql = String.format("SELECT * FROM EXPLAIN_STATEMENT WHERE QUERYTAG = '%s' AND EXPLAIN_LEVEL = 'P' WITH UR", statementId);
             resultSet = statement.executeQuery(querySql);
             while (resultSet.next()) {
-                System.out.println(resultSet.getString(1).toString());
-                resultList.add(null);
+
             }
         } catch (SQLException e) {
             throw e;
