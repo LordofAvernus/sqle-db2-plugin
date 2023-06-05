@@ -27,30 +27,33 @@ import java.util.*;
 public class Db2Util {
 
     public static List<ExplainRecord> explainPlan(String rawSql, Connection conn) throws SQLException {
-        CommonUtil util = new CommonUtil();
-        Statement statement = null;
-        ResultSet resultSet = null;
         List<ExplainRecord> resultList = new ArrayList<>();
-        try {
-            String statementId = util.generateRandStr();
-            String explainSql = String.format("EXPLAIN PLAN SET QUERYTAG = '%s' FOR %s", statementId, rawSql);
-            statement = conn.createStatement();
-            statement.execute(explainSql);
-            String querySql = String.format("SELECT * FROM EXPLAIN_STATEMENT WHERE QUERYTAG = '%s' AND EXPLAIN_LEVEL = 'P' WITH UR", statementId);
-            resultSet = statement.executeQuery(querySql);
-            while (resultSet.next()) {
+        DB2PlanAnalyser analyser = new DB2PlanAnalyser(rawSql, conn.getSchema());
+        analyser.explain(conn);
+        DB2PlanStatement db2PlanStatement = analyser.getDb2PlanStatement();
+        DB2PlanNode rootNode = db2PlanStatement.getRootNode();
+        List<DB2PlanNode> list = new ArrayList<>();
+        List<DB2PlanNode> planNodes = getPlanNodes(rootNode, list);
+        planNodes.stream().forEach(x -> {
+            ExplainRecord explainRecord = new ExplainRecord();
+            if (x instanceof DB2PlanOperator) {
+                DB2PlanOperator planOperator = (DB2PlanOperator) x;
+                explainRecord.operator = planOperator.getOperatorType() != null ? planOperator.getOperatorType().toString() : "";
+                explainRecord.name = "";
+                explainRecord.id = planOperator.getOperatorId() != null ? String.valueOf(planOperator.getOperatorId()) : "";
+                explainRecord.estCardinality = planOperator.getEstimatedCardinality() != null ? planOperator.getEstimatedCardinality() : "";
+                explainRecord.totalCost = planOperator.getTotalCost() != null ? String.valueOf(planOperator.getTotalCost()) : "";
+            } else if (x instanceof DB2PlanObject) {
+                DB2PlanObject planObject = (DB2PlanObject) x;
+                explainRecord.operator = "-";
+                explainRecord.name = planObject.getDisplayName() != null ? planObject.getDisplayName() : "";
+                explainRecord.id = "-";
+                explainRecord.estCardinality = planObject.getEstimatedCardinality() != null ? planObject.getEstimatedCardinality() : "";
+                explainRecord.totalCost = "-";
+            }
+            resultList.add(explainRecord);
+        });
 
-            }
-        } catch (SQLException e) {
-            throw e;
-        } finally {
-            if (resultSet != null) {
-                resultSet.close();
-            }
-            if (statement != null) {
-                statement.close();
-            }
-        }
         return resultList;
     }
 
