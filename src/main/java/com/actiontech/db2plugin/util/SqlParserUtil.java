@@ -577,6 +577,7 @@ public class SqlParserUtil {
                 sqlTypeEnum = SqlTypeEnum.DML;
             }
         }
+
         @Override
         public void enterRenameStatement(DB2Parser.RenameStatementContext ctx) {
             sqlTypeEnum = SqlTypeEnum.DDL;
@@ -632,6 +633,10 @@ public class SqlParserUtil {
         @Override
         public void enterCreateIndexStatement(DB2Parser.CreateIndexStatementContext ctx) {
             DB2Parser.IndexNameContext indexNameContext = ctx.indexName();
+            if (ctx.tableName() != null) {
+                String tabName = ctx.tableName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
+                list.add(tabName);
+            }
             String name = indexNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
             list.add(name);
         }
@@ -646,6 +651,10 @@ public class SqlParserUtil {
         @Override
         public void enterCreateTriggerStatement(DB2Parser.CreateTriggerStatementContext ctx) {
             DB2Parser.TriggerNameContext triggerNameContext = ctx.triggerName();
+            if (ctx.triggerDefinition().tableName() != null) {
+                String tabName = ctx.triggerDefinition().tableName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
+                list.add(tabName);
+            }
             String name = triggerNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
             list.add(name);
         }
@@ -710,6 +719,14 @@ public class SqlParserUtil {
                     String name = indexNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
                     list.add(name);
                 }
+            }
+        }
+
+        @Override
+        public void enterTableReference(DB2Parser.TableReferenceContext ctx) {
+            if (ctx.singleTableReference() != null) {
+                String name = ctx.singleTableReference().tableName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
+                list.add(name);
             }
         }
     }
