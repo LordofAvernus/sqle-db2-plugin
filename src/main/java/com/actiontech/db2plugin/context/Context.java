@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 
 /**
  * 上下文类
@@ -178,6 +179,126 @@ public class Context {
     }
 
     /**
+     * 添加schema
+     *
+     * @param schema     schema名
+     * @param schemaInfo schemaInfo对象
+     * @return true:添加成功;false:添加失败
+     */
+    public ContextResponse addSchema(String schema, SchemaInfo schemaInfo) {
+        ContextResponse contextResponse = new ContextResponse(1, "The schema add successfully");
+        if (isExistSchema(schema)) {
+            contextResponse.setCode(0);
+            contextResponse.setMessage("The schema already exists");
+            return contextResponse;
+        }
+        schemaInfo.setIsLoadFromDb(false);
+        schemas.put(schema, schemaInfo);
+        return contextResponse;
+    }
+
+    /**
+     * 删除schema
+     *
+     * @param schema schema名
+     * @return true:删除成功;false:删除失败
+     */
+    public ContextResponse deleteSchema(String schema) {
+        ContextResponse contextResponse = new ContextResponse(1, "The schema delete successfully");
+        if (!isExistSchema(schema)) {
+            contextResponse.setCode(0);
+            contextResponse.setMessage("The schema does not exist");
+            return contextResponse;
+        }
+        schemas.remove(schema);
+        return contextResponse;
+    }
+
+    /**
+     * 添加table
+     *
+     * @param schema    schema名
+     * @param tableInfo 表对象
+     * @return true:添加成功;false:添加失败
+     */
+    public ContextResponse addTable(String schema, TableInfo tableInfo) {
+        ContextResponse contextResponse = new ContextResponse(1, "The table add successfully");
+        if (isExistTable(schema, tableInfo.getTableName())) {
+            contextResponse.setCode(0);
+            contextResponse.setMessage("The table already exists");
+            return contextResponse;
+        }
+        tableInfo.setIsLoadFromDb(false);
+        schemas.get(schema).getTableInfoList().add(tableInfo);
+        return contextResponse;
+    }
+
+    /**
+     * 删除表
+     *
+     * @param schema    schema名
+     * @param tableName 表名
+     * @return true:删除成功;false:删除失败
+     */
+    public ContextResponse deleteTable(String schema, String tableName) {
+        ContextResponse contextResponse = new ContextResponse(1, "The table delete successfully");
+        if (!isExistTable(schema, tableName)) {
+            contextResponse.setCode(0);
+            contextResponse.setMessage("The table does not exist");
+            return contextResponse;
+        }
+        List<TableInfo> tableInfoList = schemas.get(schema).getTableInfoList();
+        tableInfoList.stream()
+                .filter(tableInfo -> tableInfo.getTableName().equalsIgnoreCase(tableName))
+                .findFirst()
+                .ifPresent(tableInfo -> tableInfoList.remove(tableInfo));
+        schemas.get(schema).setTableInfoList(tableInfoList);
+        return contextResponse;
+    }
+
+    /**
+     * 添加所有
+     *
+     * @param schema    schema名
+     * @param indexInfo 索引对象
+     * @return true:添加成功;false:添加失败
+     */
+    public ContextResponse addIndex(String schema, IndexInfo indexInfo) {
+        ContextResponse contextResponse = new ContextResponse(1, "The index add successfully");
+        if (isExistIndex(schema, indexInfo.getIndexName())) {
+            contextResponse.setCode(0);
+            contextResponse.setMessage("The index already exists");
+            return contextResponse;
+        }
+        indexInfo.setIsLoadFromDb(false);
+        schemas.get(schema).getIndexInfoList().add(indexInfo);
+        return contextResponse;
+    }
+
+    /**
+     * 删除索引
+     *
+     * @param schema    schema名
+     * @param indexName 索引名
+     * @return true:删除成功;false:删除失败
+     */
+    public ContextResponse deleteIndex(String schema, String indexName) {
+        ContextResponse contextResponse = new ContextResponse(1, "The index delete successfully");
+        if (!isExistIndex(schema, indexName)) {
+            contextResponse.setCode(0);
+            contextResponse.setMessage("The index does not exist");
+            return contextResponse;
+        }
+        List<IndexInfo> indexInfoList = schemas.get(schema).getIndexInfoList();
+        indexInfoList.stream()
+                .filter(indexInfo -> indexInfo.getIndexName().equalsIgnoreCase(indexName))
+                .findFirst()
+                .ifPresent(indexInfo -> indexInfoList.remove(indexInfo));
+        schemas.get(schema).setIndexInfoList(indexInfoList);
+        return contextResponse;
+    }
+
+    /**
      * 填充上下文数据
      *
      * @throws Throwable 异常
@@ -192,26 +313,41 @@ public class Context {
         for (String schema : schemaList) {
             schemaInfo = new SchemaInfo();
             schemaInfo.setSchemaName(schema);
+            schemaInfo.setIsLoadFromDb(true);
 
             // 设置表信息
             List<String> tables = Db2Util.getTableNames(connection, schema);
             List<TableInfo> tableInfoList = new CopyOnWriteArrayList<>();
             TableInfo tableInfo;
+            List<ColumnInfo> columnList;
+            List<ColumnInfo> updatedColumnList;
             for (String tableName : tables) {
                 tableInfo = new TableInfo();
                 tableInfo.setTableName(tableName);
                 tableInfo.setOwnerName(schema);
                 tableInfo.setIsLoadFromDb(Boolean.TRUE);
-                List<ColumnInfo> columnList = Db2Util.getColumnsByTableName(connection, schema, tableName);
-                tableInfo.getColumnInfoList().addAll(columnList);
+                columnList = Db2Util.getColumnsByTableName(connection, schema, tableName);
+                updatedColumnList = columnList.stream()
+                        .map(column -> {
+                            column.setIsLoadFromDb(true);
+                            return column;
+                        })
+                        .collect(Collectors.toList());
+                tableInfo.getColumnInfoList().addAll(updatedColumnList);
                 tableInfoList.add(tableInfo);
             }
 
             // 设置索引
             List<IndexInfo> indexList = Db2Util.getIndexes(connection, schema);
+            List<IndexInfo> updatedIndexList = indexList.stream()
+                    .map(index -> {
+                        index.setIsLoadFromDb(true);
+                        return index;
+                    })
+                    .collect(Collectors.toList());
 
             schemaInfo.getTableInfoList().addAll(tableInfoList);
-            schemaInfo.getIndexInfoList().addAll(indexList);
+            schemaInfo.getIndexInfoList().addAll(updatedIndexList);
 
             context.schemas.put(schema, schemaInfo);
             context.schemaHasLoad.set(Boolean.TRUE);

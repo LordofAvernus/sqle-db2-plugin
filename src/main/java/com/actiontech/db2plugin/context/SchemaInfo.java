@@ -17,6 +17,11 @@ public class SchemaInfo {
      * schema名
      */
     private String schemaName;
+
+    /**
+     * 是否从数据库装载
+     */
+    private Boolean isLoadFromDb;
     /**
      * schema下所有的表名
      */

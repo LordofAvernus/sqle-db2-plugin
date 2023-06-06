@@ -22,6 +22,10 @@ public class TableInfo {
      * 属主名
      */
     private String ownerName;
+    /**
+     * 表名注释
+     */
+    private String tableNameComment;
 
     /**
      * 表大小

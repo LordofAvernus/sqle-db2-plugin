@@ -24,6 +24,10 @@ public class ColumnInfo {
      */
     private String columnName;
     /**
+     * 列名注释
+     */
+    private String columnNameComment;
+    /**
      * 列类型
      */
     private String columnType;
@@ -55,4 +59,8 @@ public class ColumnInfo {
      * 列拥有的约束名
      */
     private String constraintName;
+    /**
+     * 是否从数据库装载
+     */
+    private Boolean isLoadFromDb;
 }

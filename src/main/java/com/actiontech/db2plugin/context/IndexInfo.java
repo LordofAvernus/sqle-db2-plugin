@@ -34,4 +34,9 @@ public class IndexInfo {
      * 索引类型
      */
     private String indexType;
+
+    /**
+     * 是否从数据库装载
+     */
+    private Boolean isLoadFromDb;
 }
