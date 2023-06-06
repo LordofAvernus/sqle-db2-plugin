@@ -1,4 +1,4 @@
-package com.actiontech.db2plugin.bean.context;
+package com.actiontech.db2plugin.context;
 
 import lombok.Data;
 

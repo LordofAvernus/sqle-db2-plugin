@@ -1,7 +1,5 @@
 package com.actiontech.db2plugin.context;
 
-import com.actiontech.db2plugin.bean.ExplainRecord;
-import com.actiontech.db2plugin.bean.context.*;
 import com.actiontech.db2plugin.util.Db2Util;
 import lombok.Data;
 import org.apache.commons.collections4.CollectionUtils;
@@ -40,11 +38,6 @@ public class Context {
      * schema是否装载，true:已装载；false:未装载；默认：false
      */
     private AtomicReference<Boolean> schemaHasLoad = new AtomicReference<>(Boolean.FALSE);
-
-    /**
-     * 执行计划,key=sql,value=执行计划列表
-     */
-    private Map<String, List<ExplainRecord>> explainPlans = new ConcurrentHashMap<>(100);
 
     /**
      * 禁止使用默认构造器创建context
@@ -208,7 +201,6 @@ public class Context {
                 tableInfo = new TableInfo();
                 tableInfo.setTableName(tableName);
                 tableInfo.setOwnerName(schema);
-                tableInfo.setTableSize(100);
                 tableInfo.setIsLoadFromDb(Boolean.TRUE);
                 List<ColumnInfo> columnList = Db2Util.getColumnsByTableName(connection, schema, tableName);
                 tableInfo.getColumnInfoList().addAll(columnList);
@@ -224,15 +216,6 @@ public class Context {
             context.schemas.put(schema, schemaInfo);
             context.schemaHasLoad.set(Boolean.TRUE);
         }
-    }
-
-    /**
-     * 获取执行计划
-     * @param sql sql语句
-     * @return 执行计划列表
-     */
-    public List<ExplainRecord> getExplainPlan(String sql) {
-        return explainPlans.get(sql);
     }
 
 }

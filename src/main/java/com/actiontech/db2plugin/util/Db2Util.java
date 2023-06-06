@@ -1,8 +1,9 @@
 package com.actiontech.db2plugin.util;
 
 import com.actiontech.db2plugin.bean.ExplainRecord;
-import com.actiontech.db2plugin.bean.context.*;
 import com.actiontech.db2plugin.constants.RuleConstant;
+import com.actiontech.db2plugin.context.ColumnInfo;
+import com.actiontech.db2plugin.context.IndexInfo;
 import com.actiontech.db2plugin.grpc.DSN;
 import com.actiontech.db2plugin.grpc.Param;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
@@ -330,37 +331,6 @@ public class Db2Util {
     }
 
     /**
-     * 获取表的大小
-     * @param connection 数据库连接
-     * @param schema schema名
-     * @param tableName 表名
-     * @return 表大小
-     * @throws SQLException 异常
-     */
-    public static float getTableSize(Connection connection, String schema, String tableName) throws Throwable {
-        float tableSize = 0;
-        PreparedStatement stmt = null;
-        ResultSet resultSet = null;
-        try {
-            stmt = connection.prepareStatement("SELECT SUM(DATA_OBJECT_P_SIZE + INDEX_OBJECT_P_SIZE)" +
-                    " AS TABLE_SIZE FROM SYSCAT.TABLES WHERE TABSCHEMA = ? AND TABNAME = ?");
-            stmt.setString(1, schema);
-            stmt.setString(2, tableName);
-            resultSet = stmt.executeQuery();
-            while (resultSet.next()) {
-                tableSize = resultSet.getLong("TABLE_SIZE");
-            }
-        } catch (Throwable e) {
-            log.error("get table size exception:{}", ExceptionUtils.getFullStackTrace(e));
-            throw e;
-        } finally {
-            closeStatement(stmt);
-            closeResultSet(resultSet);
-        }
-        return tableSize;
-    }
-
-    /**
      * 获取表对应的所有列
      *
      * @param connection 数据库连接
@@ -395,37 +365,48 @@ public class Db2Util {
                 columnInfo = new ColumnInfo();
                 // 该列是否为主键列
                 Boolean isPrimayColumn = Boolean.FALSE;
-                ResultSet rs = metaData.getPrimaryKeys(null, schema, tableName);
-                while (rs.next()) {
-                    String pkColumnName = rs.getString("COLUMN_NAME");
-                    if (pkColumnName.equalsIgnoreCase(columnName)) {
-                        isPrimayColumn = true;
-                        break;
+                ResultSet rs = null;
+                try {
+                    rs = metaData.getPrimaryKeys(null, schema, tableName);
+                    while (rs.next()) {
+                        String pkColumnName = rs.getString("COLUMN_NAME");
+                        if (pkColumnName.equalsIgnoreCase(columnName)) {
+                            isPrimayColumn = true;
+                            break;
+                        }
                     }
+                } finally {
+                    closeResultSet(rs);
                 }
-                rs.close();
 
                 // 获取该列的索引名
                 String indexName = "";
-                rs = metaData.getIndexInfo(null, schema, tableName, false, false);
-                while (rs.next()) {
-                    String indexColumnName = rs.getString("COLUMN_NAME");
-                    if (indexColumnName.equalsIgnoreCase(columnName)) {
-                        indexName = rs.getString("INDEX_NAME").trim().toUpperCase();
-                        break;
+                try {
+                    rs = metaData.getIndexInfo(null, schema, tableName, false, false);
+                    while (rs.next()) {
+                        String indexColumnName = rs.getString("COLUMN_NAME");
+                        if (indexColumnName.equalsIgnoreCase(columnName)) {
+                            indexName = rs.getString("INDEX_NAME").trim().toUpperCase();
+                            break;
+                        }
                     }
+                } finally {
+                    closeResultSet(rs);
                 }
-                rs.close();
 
                 // 约束名
                 String constraintName = "";
-                rs = metaData.getImportedKeys(null, schema, tableName);
-                while (rs.next()) {
-                    String fkColumnName = rs.getString("FKCOLUMN_NAME");
-                    if (fkColumnName.equalsIgnoreCase(columnName)) {
-                        constraintName = rs.getString("FK_NAME").trim().toUpperCase();
-                        break;
+                try {
+                    rs = metaData.getImportedKeys(null, schema, tableName);
+                    while (rs.next()) {
+                        String fkColumnName = rs.getString("FKCOLUMN_NAME");
+                        if (fkColumnName.equalsIgnoreCase(columnName)) {
+                            constraintName = rs.getString("FK_NAME").trim().toUpperCase();
+                            break;
+                        }
                     }
+                } finally {
+                    closeResultSet(rs);
                 }
 
                 columnInfo.setOwnerName(schema.trim().toUpperCase());
