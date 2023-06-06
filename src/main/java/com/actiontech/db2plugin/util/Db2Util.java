@@ -385,7 +385,7 @@ public class Db2Util {
                     rs = metaData.getIndexInfo(null, schema, tableName, false, false);
                     while (rs.next()) {
                         String indexColumnName = rs.getString("COLUMN_NAME");
-                        if (indexColumnName.equalsIgnoreCase(columnName)) {
+                        if (columnName.equalsIgnoreCase(indexColumnName)) {
                             indexName = rs.getString("INDEX_NAME").trim().toUpperCase();
                             break;
                         }
@@ -445,7 +445,7 @@ public class Db2Util {
         try {
             // 获取DatabaseMetaData元数据对象
             DatabaseMetaData metaData = connection.getMetaData();
-            resultSet = metaData.getIndexInfo(null, schema, null, false, false);
+            resultSet = metaData.getIndexInfo(null, schema, "%", false, false);
             IndexInfo indexInfo;
             while (resultSet.next()) {
                 String tableName = resultSet.getString("TABLE_NAME").trim().toUpperCase();

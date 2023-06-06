@@ -6,6 +6,7 @@ import com.actiontech.db2plugin.bean.RuleCache;
 import com.actiontech.db2plugin.bean.SqlParserResult;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.context.Context;
+import com.actiontech.db2plugin.context.ContextResponse;
 import com.actiontech.db2plugin.enums.JdbcSqlTypeEnum;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
@@ -313,8 +314,11 @@ public class Db2PluginGrpcServer {
                 ruleList.addAll(addRequestRules(request));
                 ruleCache.setRules(ruleList);
                 ruleCache.setExplainMap(new ConcurrentHashMap<>(20));
+                long start = System.currentTimeMillis();
                 // 初始化context数据
                 ruleCache.setContext(new AtomicReference<>(Context.init(conn)));
+                long end = System.currentTimeMillis();
+                log.info("Context.init(conn)耗时："+ (end-start)/1000 + "秒");
                 if (sessionMap.containsKey(sessionId)) {
                     throw new RuntimeException("sessionId already exists");
                 }
@@ -563,6 +567,14 @@ public class Db2PluginGrpcServer {
             // 遍历匹配所有规则
             AuditResult auditResult;
             try {
+                // 增加上下文校验
+                ContextResponse contextResponse = SqlParserUtil.sqlContextValidate(rule.sessionId, sql);
+                if (contextResponse.getCode() == 0) {
+                    auditResult = builder.setLevel(RuleConstant.WARN)
+                            .setMessage(contextResponse.getMessage()).setRuleName(rule.getName()).build();
+                    auditResults.addResults(auditResult);
+                }
+                // 规则校验
                 Response response = rule.handle(sql, sqls);
                 if (StringUtils.isNotEmpty(response.getLevel())) {
                     auditResult = builder.setLevel(response.getLevel())

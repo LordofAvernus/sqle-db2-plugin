@@ -3,8 +3,11 @@ package com.actiontech.db2plugin.util;
 import com.actiontech.db2plugin.antlr4.DB2Parser;
 import com.actiontech.db2plugin.antlr4.DB2ParserBaseListener;
 import com.actiontech.db2plugin.antlr4.DB2ParserBaseVisitor;
+import com.actiontech.db2plugin.bean.RuleCache;
 import com.actiontech.db2plugin.bean.SqlParserResult;
 import com.actiontech.db2plugin.constants.RuleConstant;
+import com.actiontech.db2plugin.context.Context;
+import com.actiontech.db2plugin.context.ContextResponse;
 import com.actiontech.db2plugin.enums.JdbcSqlTypeEnum;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
@@ -28,6 +31,7 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang.exception.ExceptionUtils;
 
+import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -173,6 +177,44 @@ public class SqlParserUtil {
             return true;
         } catch (Throwable e) {
             return false;
+        } finally {
+            if (parser != null) {
+                Db2PluginGrpcServer.pool.releaseParser(parser);
+            }
+        }
+    }
+
+    /**
+     * sql上下文校验（库，表，索引)
+     *
+     * @param sessionId 会话id
+     * @param sql sql语句
+     * @return true:db2;false:非db2
+     */
+    public static ContextResponse sqlContextValidate(String sessionId, String sql) {
+        ContextResponse contextResponse = new ContextResponse(1,"sql上下文校验库表索引成功");
+        DB2Parser parser = null;
+        Connection connection = null;
+        Context context = null;
+        try {
+            RuleCache ruleCache = Db2PluginGrpcServer.sessionMap.get(sessionId);
+            if (ruleCache != null && ruleCache.getConn() != null) {
+                connection = ruleCache.getConn();
+            }
+            if (ruleCache != null && ruleCache.getContext() != null) {
+                context = ruleCache.getContext().get();
+            }
+
+            parser = Db2PluginGrpcServer.pool.borrowParser(sql.trim(), 5, TimeUnit.SECONDS);
+            ParseTreeWalker walker = new ParseTreeWalker();
+            SqlContextListener listener = new SqlContextListener(context);
+            walker.walk(listener, parser.sqlStatement());
+            return listener.contextResponse;
+        } catch (Throwable e) {
+            log.warn("sql上下文校验库表索引异常:{}",ExceptionUtils.getFullStackTrace(e));
+            contextResponse.setCode(0);
+            contextResponse.setMessage("sql上下文校验库表索引异常");
+            return contextResponse;
         } finally {
             if (parser != null) {
                 Db2PluginGrpcServer.pool.releaseParser(parser);
@@ -714,4 +756,94 @@ public class SqlParserUtil {
         }
     }
 
+    /**
+     * sql上下文Listener
+     */
+    public static class SqlContextListener extends DB2ParserBaseListener {
+        private String schemaName;
+        private String tableName;
+        private String indexName;
+        private Context context;
+        private ContextResponse contextResponse = new ContextResponse();
+
+        public SqlContextListener(Context context) {
+            this.context = context;
+        }
+        @Override
+        public void enterSchemaName(DB2Parser.SchemaNameContext ctx) {
+            schemaName = ctx.getText();
+        }
+
+        @Override
+        public void enterTableName(DB2Parser.TableNameContext ctx) {
+            tableName = ctx.getText();
+        }
+
+        @Override
+        public void enterIndexName(DB2Parser.IndexNameContext ctx) {
+            indexName = ctx.getText();
+        }
+
+        @Override
+        public void enterSetSchemaStatement(DB2Parser.SetSchemaStatementContext ctx) {
+            schemaName = ctx.SCHEMA().getText();
+        }
+
+        @Override
+        public void enterCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
+            List<DB2Parser.TableNameContext> tableNameContexts = ctx.tableName();
+            DB2Parser.SchemaNameContext schemaNameContext = tableNameContexts.get(0).schemaName();
+            String tableName = tableNameContexts.get(0).getText();
+            if (schemaNameContext == null) {
+                schemaName = this.context.getCurrentSchema().get();
+            }
+            Boolean existTable = this.context.isExistTable(schemaName, tableName);
+            if (existTable) {
+                contextResponse.setCode(0);
+                contextResponse.setMessage("表名"+tableName+"已存在");
+            }
+        }
+
+        @Override
+        public void enterCreateTableColumnDefinition(DB2Parser.CreateTableColumnDefinitionContext ctx) {
+
+        }
+
+        @Override public void enterCreateTableColumnConstraint(DB2Parser.CreateTableColumnConstraintContext ctx) {
+
+        }
+
+        @Override public void enterAlterTableStatement(DB2Parser.AlterTableStatementContext ctx) {
+
+        }
+
+        @Override public void enterAlterTableOptionList(DB2Parser.AlterTableOptionListContext ctx) {
+
+        }
+
+        @Override public void enterAlterTableColumnDefinition(DB2Parser.AlterTableColumnDefinitionContext ctx) {
+
+        }
+
+        @Override public void enterDropTableClause(DB2Parser.DropTableClauseContext ctx) {
+
+        }
+
+        @Override public void enterCreateIndexStatement(DB2Parser.CreateIndexStatementContext ctx) {
+
+        }
+
+        @Override public void enterAlterIndexStatement(DB2Parser.AlterIndexStatementContext ctx) {
+
+        }
+
+        @Override public void enterAlterIndexOptions(DB2Parser.AlterIndexOptionsContext ctx) {
+
+        }
+
+        @Override public void enterDropIndexClause(DB2Parser.DropIndexClauseContext ctx) {
+
+        }
+
+    }
 }
