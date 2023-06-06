@@ -314,11 +314,8 @@ public class Db2PluginGrpcServer {
                 ruleList.addAll(addRequestRules(request));
                 ruleCache.setRules(ruleList);
                 ruleCache.setExplainMap(new ConcurrentHashMap<>(20));
-                long start = System.currentTimeMillis();
                 // 初始化context数据
                 ruleCache.setContext(new AtomicReference<>(Context.init(conn)));
-                long end = System.currentTimeMillis();
-                log.info("Context.init(conn)耗时："+ (end-start)/1000 + "秒");
                 if (sessionMap.containsKey(sessionId)) {
                     throw new RuntimeException("sessionId already exists");
                 }

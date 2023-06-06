@@ -319,21 +319,11 @@ public class Context {
             List<String> tables = Db2Util.getTableNames(connection, schema);
             List<TableInfo> tableInfoList = new CopyOnWriteArrayList<>();
             TableInfo tableInfo;
-            List<ColumnInfo> columnList;
-            List<ColumnInfo> updatedColumnList;
             for (String tableName : tables) {
                 tableInfo = new TableInfo();
                 tableInfo.setTableName(tableName);
                 tableInfo.setOwnerName(schema);
                 tableInfo.setIsLoadFromDb(Boolean.TRUE);
-                columnList = Db2Util.getColumnsByTableName(connection, schema, tableName);
-                updatedColumnList = columnList.stream()
-                        .map(column -> {
-                            column.setIsLoadFromDb(true);
-                            return column;
-                        })
-                        .collect(Collectors.toList());
-                tableInfo.getColumnInfoList().addAll(updatedColumnList);
                 tableInfoList.add(tableInfo);
             }
 
