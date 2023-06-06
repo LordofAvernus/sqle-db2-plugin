@@ -79,7 +79,6 @@ public class DB2PlanOperator extends DB2PlanNode {
         PreparedStatement ps = null;
         ResultSet rs = null;
         try {
-
             ps = conn.prepareStatement(String.format(SEL_BASE_SELECT, planTableSchema, "EXPLAIN_ARGUMENT", "ARGUMENT_TYPE"));
             setQueryParameters(ps);
             rs = ps.executeQuery();
@@ -87,7 +86,6 @@ public class DB2PlanOperator extends DB2PlanNode {
                 listArguments.add(new DB2PlanOperatorArgument(rs));
             }
             ps = conn.prepareStatement(String.format(SEL_BASE_SELECT, planTableSchema, "EXPLAIN_PREDICATE", "PREDICATE_ID"));
-            ;
             setQueryParameters(ps);
             rs = ps.executeQuery();
             while (rs.next()) {
@@ -138,7 +136,6 @@ public class DB2PlanOperator extends DB2PlanNode {
         DecimalFormat decimalFormat = new DecimalFormat(RuleConstant.PLAN_COST_FORMAT);
         return decimalFormat.format(estimatedCardinality);
     }
-
 
     public String getTotalCost() {
         DecimalFormat decimalFormat = new DecimalFormat(RuleConstant.PLAN_COST_FORMAT);

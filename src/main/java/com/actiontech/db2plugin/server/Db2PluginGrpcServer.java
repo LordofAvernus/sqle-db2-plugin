@@ -15,15 +15,11 @@ import com.actiontech.db2plugin.util.Db2ParserPool;
 import com.actiontech.db2plugin.util.Db2Util;
 import com.actiontech.db2plugin.util.OsTypeUtil;
 import com.actiontech.db2plugin.util.SqlParserUtil;
-import com.alibaba.druid.DbType;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLName;
 import com.alibaba.druid.sql.ast.SQLStatement;
-import com.alibaba.druid.sql.dialect.db2.visitor.DB2OutputVisitor;
 import com.alibaba.druid.sql.dialect.db2.visitor.DB2SchemaStatVisitor;
 import com.alibaba.druid.sql.parser.ParserException;
-import com.alibaba.druid.sql.parser.SQLParserFeature;
-import com.alibaba.druid.sql.visitor.ParameterizedOutputVisitorUtils;
 import com.google.protobuf.ByteString;
 import io.grpc.Server;
 import io.grpc.Status;
@@ -943,7 +939,7 @@ public class Db2PluginGrpcServer {
                 SqlExplain.Builder sqlExplain = SqlExplain.newBuilder();
                 sqlExplain.setSql(sqlStr);
                 // 执行计划
-                TabularData explain = Db2Util.getSqlExplain(connection, sqlStr);
+                TabularData explain = Db2Util.getAnalyse(session.getId(), sqlStr);
                 sqlExplain.setClassicResulte(explain);
                 //性能统计,影响行数分析
                 SQLPerformance.Builder sqlPerformance = SQLPerformance.newBuilder();

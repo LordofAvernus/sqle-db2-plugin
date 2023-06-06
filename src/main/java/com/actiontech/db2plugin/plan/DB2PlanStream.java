@@ -26,10 +26,6 @@ public class DB2PlanStream {
 
     private Double streamCount;
 
-    // ------------
-    // Constructors
-    // ------------
-
     public DB2PlanStream(ResultSet dbResult, DB2PlanStatement db2Statement) {
         this.db2Statement = db2Statement;
 
@@ -62,11 +58,7 @@ public class DB2PlanStream {
             return DB2PlanObject.buildName(objectSchema, objectName);
         }
     }
-
-    // ----------------
-    // Standard Getters
-    // ----------------
-
+    
     public Integer getStreamId() {
         return streamId;
     }

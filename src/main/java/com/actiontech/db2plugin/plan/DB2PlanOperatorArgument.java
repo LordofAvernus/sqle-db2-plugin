@@ -10,14 +10,9 @@ import java.util.Map;
  */
 public class DB2PlanOperatorArgument {
 
-    private static final Map<String, String> ARGUMENT_TYPES = new HashMap<>(256); // See init below
-
+    private static final Map<String, String> ARGUMENT_TYPES = new HashMap<>(256);
     private String argumentType;
     private String argumentValue;
-
-    // ------------
-    // Constructors
-    // ------------
 
     public DB2PlanOperatorArgument(ResultSet dbResult) {
 
@@ -28,9 +23,6 @@ public class DB2PlanOperatorArgument {
         }
     }
 
-    // -----------------
-    // Business contract
-    // -----------------
     public String getName() {
         String desc = ARGUMENT_TYPES.get(argumentType);
         if (desc == null) {
@@ -48,10 +40,6 @@ public class DB2PlanOperatorArgument {
     public String toString() {
         return argumentValue;
     }
-
-    // ----------------
-    // Standard Getters
-    // ----------------
 
     public String getArgumentValue() {
         return argumentValue;

@@ -19,16 +19,12 @@ public abstract class DB2PlanNode {
         this.listNestedNodes.addAll(node.listNestedNodes);
     }
 
-    // --------------------
-    // DB2PlanNode Contract
-    // --------------------
-
     public abstract String getNodeName();
 
     public abstract String getEstimatedCardinality();
 
     public void setEstimatedCardinality(Double estimatedCardinality) {
-        // Not supported by every kind of DB2PlanNode
+
     }
 
     public String getDetails() {
@@ -39,14 +35,9 @@ public abstract class DB2PlanNode {
         this.parent = parent;
     }
 
-    // ----------------------
-    // Methods from Interface
-    // ---------------------
-
     public DB2PlanNode getParent() {
         return parent;
     }
-
 
     public Collection<DB2PlanNode> getNested() {
         return listNestedNodes;

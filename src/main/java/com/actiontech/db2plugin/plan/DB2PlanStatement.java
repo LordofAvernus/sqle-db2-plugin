@@ -36,12 +36,8 @@ public class DB2PlanStatement {
     private Map<String, DB2PlanOperator> mapOperators;
     private Map<String, DB2PlanObject> mapDataObjects;
     private List<DB2PlanStream> listStreams;
-
     private DB2PlanNode rootNode;
-
-    //private DB2PlanInstance planInstance;
     private String planTableSchema;
-
     private String statementType;
     private String explainRequester;
     private Timestamp explainTime;
@@ -110,8 +106,6 @@ public class DB2PlanStatement {
             while (rs.next()) {
                 listStreams.add(new DB2PlanStream(rs, this));
             }
-
-
         } catch (SQLException e) {
             throw new RuntimeException(e);
         } finally {
@@ -125,21 +119,10 @@ public class DB2PlanStatement {
     }
 
     public List<DB2PlanNode> buildNodes() {
-        // Based on streams, establish relationships between nodes
-        // DF: Very Important!: The Stream MUST be order by STREAM_ID DESC for the viewer to display things right (from the list
-        // order)
 
         DB2PlanNode sourceNode;
         DB2PlanNode targetNode;
         for (DB2PlanStream planStream : listStreams) {
-
-            // LOG.debug(planStream.getStreamId() + " src=" + planStream.getSourceName() + " tgt=" + planStream.getTargetName());
-
-            // DF: "Data Objects" may be "target" of "Explain" Streams and have multiple parents..
-            // DBeaver Explain Plan Viewer shows nodes in parent-child hierarchy so a node can not have multiple "parents"
-            // It seems reasonable to reverse the stream after cloning the Object because the same Data Object has multiple
-            // parents
-
             // Get Source Node
             if (planStream.getSourceType().equals(DB2PlanNodeType.D)) {
                 sourceNode = mapDataObjects.get(planStream.getSourceName());
@@ -147,7 +130,6 @@ public class DB2PlanStatement {
             } else {
                 sourceNode = mapOperators.get(planStream.getSourceName());
             }
-
             // Get Target Node
             if (planStream.getTargetType().equals(DB2PlanNodeType.D)) {
                 targetNode = mapDataObjects.get(planStream.getTargetName());
@@ -165,8 +147,6 @@ public class DB2PlanStatement {
             }
 
         }
-
-        // return rootNode == null ? Collections.<DB2PlanNode> emptyList() : Collections.singletonList(rootNode);
         return Collections.singletonList(rootNode);
     }
 

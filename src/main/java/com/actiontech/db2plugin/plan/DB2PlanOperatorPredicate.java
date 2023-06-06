@@ -39,52 +39,37 @@ public class DB2PlanOperatorPredicate {
         sb.append(howApplied);
         displayName = sb.toString();
     }
-    // -----------------
-    // Business contract
-    // -----------------
 
-    public String getName()
-    {
+    public String getName() {
         return displayName;
     }
 
-    public Object getObjectValue()
-    {
+    public Object getObjectValue() {
         return predicateText;
     }
 
     @Override
-    public String toString()
-    {
+    public String toString() {
         return predicateText;
     }
 
-    // ----------------
-    // Standard Getters
-    // ----------------
-
-    public Integer getPredicateId()
-    {
+    public Integer getPredicateId() {
         return predicateId;
     }
 
-    public String getHowApplied()
-    {
+    public String getHowApplied() {
         return howApplied;
     }
 
-    public String getWhenEvaluated()
-    {
+    public String getWhenEvaluated() {
         return whenEvaluated;
     }
 
-    public String getPredicateText()
-    {
+    public String getPredicateText() {
         return predicateText;
     }
 
-    public DB2PlanOperator getDb2Operator()
-    {
+    public DB2PlanOperator getDb2Operator() {
         return db2Operator;
     }
 

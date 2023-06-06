@@ -543,9 +543,10 @@ public class Db2Util {
 
     /**
      * 是否全表扫描(通过执行计划)
-     * @param conn 数据库连接
+     *
+     * @param conn        数据库连接
      * @param tableSchema schema
-     * @param query sql
+     * @param query       sql
      * @return true：是；false:否
      */
     public static boolean isFullTableScanByExplain(Connection conn, String tableSchema, String query) {
@@ -818,7 +819,7 @@ public class Db2Util {
         return tabularData.build();
     }
 
-    public static TabularData getSqlExplain(Connection conn, String sql) throws SQLException {
+    public static TabularData getAnalyse(String sessionId, String sql) throws SQLException {
         TabularData.Builder tabularData = TabularData.newBuilder();
 
         String operator = "operator";
@@ -834,29 +835,14 @@ public class Db2Util {
         tabularData.addColumns(TabularDataHead.newBuilder().setName(est_cardinality).setDesc("Est. Cardinality"));
         tabularData.addColumns(TabularDataHead.newBuilder().setName(total_cost).setDesc("Total Cost"));
 
-        DB2PlanAnalyser analyser = new DB2PlanAnalyser(sql, conn.getSchema());
-        analyser.explain(conn);
-        DB2PlanStatement db2PlanStatement = analyser.getDb2PlanStatement();
-        DB2PlanNode rootNode = db2PlanStatement.getRootNode();
-        List<DB2PlanNode> list = new ArrayList<>();
-        List<DB2PlanNode> planNodes = getPlanNodes(rootNode, list);
-        planNodes.stream().forEach(x -> {
+        List<ExplainRecord> explainRecords = getExplainRecords(sessionId, sql);
+        explainRecords.stream().forEach(x -> {
             TabularDataRows.Builder rows = TabularDataRows.newBuilder();
-            if (x instanceof DB2PlanOperator) {
-                DB2PlanOperator planOperator = (DB2PlanOperator) x;
-                rows.addItems(planOperator.getOperatorType() != null ? planOperator.getOperatorType().toString() : "");
-                rows.addItems("");
-                rows.addItems(planOperator.getOperatorId() != null ? String.valueOf(planOperator.getOperatorId()) : "");
-                rows.addItems(planOperator.getEstimatedCardinality() != null ? planOperator.getEstimatedCardinality() : "");
-                rows.addItems(planOperator.getTotalCost() != null ? String.valueOf(planOperator.getTotalCost()) : "");
-            } else if (x instanceof DB2PlanObject) {
-                DB2PlanObject planObject = (DB2PlanObject) x;
-                rows.addItems("-");
-                rows.addItems(planObject.getDisplayName() != null ? planObject.getDisplayName() : "");
-                rows.addItems("-");
-                rows.addItems(planObject.getEstimatedCardinality() != null ? planObject.getEstimatedCardinality() : "");
-                rows.addItems("-");
-            }
+            rows.addItems(x.operator);
+            rows.addItems(x.name);
+            rows.addItems(x.id);
+            rows.addItems(x.estCardinality);
+            rows.addItems(x.totalCost);
             tabularData.addRows(rows);
         });
         return tabularData.build();
