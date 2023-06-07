@@ -113,7 +113,7 @@ public class Rule42 extends AbstractRuleHandler {
             if (tableNameContext.schemaName() != null) {
                 schemaName = tableNameContext.schemaName().getText();
             }
-            boolean result = isFullTableScan(connection, schemaName, query);
+            boolean result = isFullTableScan(connection, query);
             computerTableSpaceSize(schemaName, tableName, result);
         }
 
@@ -126,7 +126,7 @@ public class Rule42 extends AbstractRuleHandler {
             if (tableNameContext.schemaName() != null) {
                 schemaName = tableNameContext.schemaName().getText();
             }
-            boolean result = isFullTableScan(connection, schemaName, query);
+            boolean result = isFullTableScan(connection, query);
             computerTableSpaceSize(schemaName, tableName, result);
         }
 
@@ -138,7 +138,7 @@ public class Rule42 extends AbstractRuleHandler {
             if (tableNameContext.schemaName() != null) {
                 schemaName = tableNameContext.schemaName().getText();
             }
-            boolean result = isFullTableScan(connection, schemaName, query);
+            boolean result = isFullTableScan(connection, query);
             computerTableSpaceSize(schemaName, tableName, result);
         }
 
@@ -150,26 +150,27 @@ public class Rule42 extends AbstractRuleHandler {
             if (tableNameContext.schemaName() != null) {
                 schemaName = tableNameContext.schemaName().getText();
             }
-            boolean result = isFullTableScan(connection, schemaName, query);
+            boolean result = isFullTableScan(connection, query);
             computerTableSpaceSize(schemaName, tableName, result);
         }
 
         /**
          * 是否全表扫描
+         *
          * @param connection 数据库连接
-         * @param schemaName schema
-         * @param query sql
+         * @param query      sql
          * @return true：是全表；false：不是全表
          */
-        private boolean isFullTableScan(Connection connection, String schemaName, String query) {
-            return Db2Util.isFullTableScanByExplain(connection, schemaName, query);
+        private boolean isFullTableScan(Connection connection, String query) {
+            return Db2Util.isFullTableScanByExplain(connection, query);
         }
 
         /**
-         *  计算表空间大小
+         * 计算表空间大小
+         *
          * @param schemaName schema
-         * @param tableName 表名
-         * @param result 是否执行计划
+         * @param tableName  表名
+         * @param result     是否执行计划
          */
         private void computerTableSpaceSize(String schemaName, String tableName, boolean result) {
             if (result) {
