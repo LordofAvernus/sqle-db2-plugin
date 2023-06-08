@@ -1,6 +1,6 @@
 package com.actiontech.db2plugin.ruletest;
 
-import com.actiontech.db2plugin.bean.RuleCache;
+import com.actiontech.db2plugin.bean.PluginCache;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.grpc.*;
 import com.actiontech.db2plugin.ruletest.bean.Case;
@@ -174,7 +174,7 @@ public class RuleUnitTest {
             Session session = initResponse.getSession();
             assertNotNull("init中session不能为空", session);
             // 将mock connection写入当前sessionId的缓存中
-            RuleCache pluginCache = Db2PluginGrpcServer.sessionMap.get(session.getId());
+            PluginCache pluginCache = Db2PluginGrpcServer.sessionMap.get(session.getId());
             pluginCache.setConn(mockConnection);
             Db2PluginGrpcServer.sessionMap.putIfAbsent(session.getId(), pluginCache);
             // parse方法
