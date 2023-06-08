@@ -87,13 +87,13 @@ public class Rule30 extends AbstractRuleHandler {
         @Override
         public String visitCreateSchemaStatement(DB2Parser.CreateSchemaStatementContext ctx) {
             hasTableSpace = null;
-            return null;
+            return super.visitCreateSchemaStatement(ctx);
         }
 
         @Override
         public String visitDropSchemaClause(DB2Parser.DropSchemaClauseContext ctx) {
             hasTableSpace = null;
-            return null;
+            return super.visitDropSchemaClause(ctx);
         }
     }
 }
