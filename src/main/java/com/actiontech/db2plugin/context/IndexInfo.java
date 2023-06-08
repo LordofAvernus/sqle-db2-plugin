@@ -2,6 +2,9 @@ package com.actiontech.db2plugin.context;
 
 import lombok.Data;
 
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
 /**
  * 索性信息类
  *
@@ -26,9 +29,9 @@ public class IndexInfo {
     private String tableName;
 
     /**
-     * 列名
+     * 列名列表
      */
-    private String columnName;
+    private List<String> columnList = new CopyOnWriteArrayList<>();
 
     /**
      * 索引类型

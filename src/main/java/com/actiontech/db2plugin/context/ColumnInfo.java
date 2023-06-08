@@ -48,9 +48,13 @@ public class ColumnInfo {
      */
     private String defaultValue;
     /**
-     * 是否主键列
+     * 是否主键列，默认：false
      */
     private Boolean isPrimayColumn = Boolean.FALSE;
+    /**
+     * 是否唯一约束，默认：false
+     */
+    private Boolean isUnique = Boolean.FALSE;
     /**
      * 列拥有的索引名
      */

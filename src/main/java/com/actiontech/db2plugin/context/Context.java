@@ -2,7 +2,9 @@ package com.actiontech.db2plugin.context;
 
 import com.actiontech.db2plugin.util.Db2Util;
 import lombok.Data;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang.exception.ExceptionUtils;
 
 import java.sql.Connection;
 import java.util.List;
@@ -19,6 +21,7 @@ import java.util.stream.Collectors;
  * @Date 2023-06-01
  */
 @Data
+@Slf4j
 public class Context {
     /**
      * 数据库连接
@@ -53,11 +56,15 @@ public class Context {
      * @param connection 数据库连接
      * @return 上下文
      */
-    public static synchronized Context init(Connection connection) throws Throwable {
+    public static synchronized Context init(Connection connection) {
         Context context = new Context();
-        context.getConnection().set(connection);
-        context.getCurrentSchema().set(connection.getSchema());
-        fillContextData(context);
+        try {
+            context.getConnection().set(connection);
+            context.getCurrentSchema().set(connection.getSchema());
+            fillContextData(context);
+        } catch (Throwable e) {
+            log.warn("context init failed:{}", ExceptionUtils.getFullStackTrace(e));
+        }
         return context;
     }
 
@@ -97,16 +104,49 @@ public class Context {
     public Boolean isExistTable(String owner, String tableName) {
         Boolean flag = Boolean.FALSE;
         try {
+            owner = owner.trim().toUpperCase();
+            String finalTableName = tableName.trim().toUpperCase();
             if (!isExistSchema(owner)) {
                 return Boolean.FALSE;
             }
 
             List<TableInfo> tableInfoList = schemas.get(owner.trim().toUpperCase()).getTableInfoList();
             if (CollectionUtils.isEmpty(tableInfoList)) {
+                List<String> tableNames = Db2Util.getTableNames(connection.get(), owner);
+                TableInfo tableInfo;
+                for (String tableNameTemp : tableNames) {
+                    tableInfo = new TableInfo();
+                    tableInfo.setTableName(tableNameTemp);
+                    tableInfo.setOwnerName(owner);
+                    tableInfo.setIsLoadFromDb(true);
+                    tableInfoList.add(tableInfo);
+                }
+                schemas.get(owner).getTableInfoList().addAll(tableInfoList);
+            }
+
+            if (CollectionUtils.isEmpty(tableInfoList)) {
                 return Boolean.FALSE;
             }
 
-            boolean isTrue = tableInfoList.stream().anyMatch(q -> q.getTableName().equalsIgnoreCase(tableName));
+            List<TableInfo> currentTableList = tableInfoList.stream()
+                    .filter(q -> q.getTableName().equalsIgnoreCase(finalTableName)).collect(Collectors.toList());
+            if (CollectionUtils.isEmpty(currentTableList)) {
+                return Boolean.FALSE;
+            }
+            for (TableInfo tableInfo : currentTableList) {
+                if (CollectionUtils.isEmpty(tableInfo.getColumnInfoList())) {
+                    tableInfo.setColumnInfoList(
+                            Db2Util.getColumnsByTableName(connection.get(), owner, tableInfo.getTableName()));
+                    tableInfoList.stream()
+                            .filter(q -> q.getTableName().equalsIgnoreCase(finalTableName))
+                            .findFirst()
+                            .ifPresent(q -> tableInfoList.remove(q));
+                    tableInfoList.add(tableInfo);
+                }
+            }
+            schemas.get(owner).setTableInfoList(tableInfoList);
+
+            boolean isTrue = tableInfoList.stream().anyMatch(q -> q.getTableName().equalsIgnoreCase(finalTableName));
             if (isTrue) {
                 flag = Boolean.TRUE;
             }
@@ -127,19 +167,21 @@ public class Context {
     public Boolean isExistColumn(String owner, String tableName, String columnName) {
         Boolean flag = Boolean.FALSE;
         try {
-            if (!isExistTable(owner, tableName)) {
+            owner = owner.trim().toUpperCase();
+            String finalTableName = tableName.trim().toUpperCase();
+            String finalColumnName = columnName.trim().toUpperCase();
+            if (!isExistTable(owner, finalTableName)) {
                 return Boolean.FALSE;
             }
 
-            List<TableInfo> tableInfoList = schemas.get(owner.trim().toUpperCase()).getTableInfoList();
+            List<TableInfo> tableInfoList = schemas.get(owner).getTableInfoList();
             if (CollectionUtils.isEmpty(tableInfoList)) {
                 return Boolean.FALSE;
             }
 
-            String realColumnName = columnName.trim().toUpperCase();
-            boolean isTrue = tableInfoList.stream().anyMatch(q -> q.getTableName().equalsIgnoreCase(tableName)
+            boolean isTrue = tableInfoList.stream().anyMatch(q -> q.getTableName().equalsIgnoreCase(finalTableName)
                     && CollectionUtils.isNotEmpty(q.getColumnInfoList())
-                    && q.getColumnInfoList().stream().anyMatch(qq -> qq.getColumnName().equals(realColumnName)));
+                    && q.getColumnInfoList().stream().anyMatch(qq -> qq.getColumnName().equals(finalColumnName)));
             if (isTrue) {
                 flag = Boolean.TRUE;
             }
@@ -156,14 +198,19 @@ public class Context {
      * @param indexName 索引名
      * @return true:存在;false:不存在
      */
-    public Boolean isExistIndex(String owner, String indexName) {
+    public Boolean isExistIndex(String owner, String tableName, String indexName) {
         Boolean flag = Boolean.FALSE;
         try {
-            if (!isExistSchema(owner)) {
+            if (!isExistTable(owner, tableName.trim().toUpperCase())) {
                 return Boolean.FALSE;
             }
 
             List<IndexInfo> indexInfoList = schemas.get(owner.trim().toUpperCase()).getIndexInfoList();
+            if (CollectionUtils.isEmpty(indexInfoList)) {
+                // 查询数据库并将结果写入context
+                indexInfoList = Db2Util.getIndexes(connection.get(), owner, tableName);
+            }
+
             if (CollectionUtils.isEmpty(indexInfoList)) {
                 return Boolean.FALSE;
             }
@@ -257,7 +304,7 @@ public class Context {
     }
 
     /**
-     * 添加所有
+     * 添加索引
      *
      * @param schema    schema名
      * @param indexInfo 索引对象
@@ -265,7 +312,7 @@ public class Context {
      */
     public ContextResponse addIndex(String schema, IndexInfo indexInfo) {
         ContextResponse contextResponse = new ContextResponse(1, "The index add successfully");
-        if (isExistIndex(schema, indexInfo.getIndexName())) {
+        if (isExistIndex(schema, indexInfo.getTableName(), indexInfo.getIndexName())) {
             contextResponse.setCode(0);
             contextResponse.setMessage("The index already exists");
             return contextResponse;
@@ -282,9 +329,9 @@ public class Context {
      * @param indexName 索引名
      * @return true:删除成功;false:删除失败
      */
-    public ContextResponse deleteIndex(String schema, String indexName) {
+    public ContextResponse deleteIndex(String schema, String tableName, String indexName) {
         ContextResponse contextResponse = new ContextResponse(1, "The index delete successfully");
-        if (!isExistIndex(schema, indexName)) {
+        if (!isExistIndex(schema, tableName, indexName)) {
             contextResponse.setCode(0);
             contextResponse.setMessage("The index does not exist");
             return contextResponse;
@@ -304,44 +351,29 @@ public class Context {
      * @throws Throwable 异常
      */
     private static void fillContextData(Context context) throws Throwable {
+        // 当前数据库连接
         Connection connection = context.getConnection().get();
-        List<String> schemaList = Db2Util.getSchemas(connection);
-        if (CollectionUtils.isEmpty(schemaList)) {
-            throw new RuntimeException("schema is empty");
-        }
+
+        // 只执行当前的schema，填充来自数据库的数据
+        String schema = context.getCurrentSchema().get();
         SchemaInfo schemaInfo;
-        for (String schema : schemaList) {
-            schemaInfo = new SchemaInfo();
-            schemaInfo.setSchemaName(schema);
-            schemaInfo.setIsLoadFromDb(true);
+        schemaInfo = new SchemaInfo();
+        schemaInfo.setSchemaName(schema);
+        schemaInfo.setIsLoadFromDb(true);
 
-            // 设置表信息
-            List<String> tables = Db2Util.getTableNames(connection, schema);
-            List<TableInfo> tableInfoList = new CopyOnWriteArrayList<>();
-            TableInfo tableInfo;
-            for (String tableName : tables) {
-                tableInfo = new TableInfo();
-                tableInfo.setTableName(tableName);
-                tableInfo.setOwnerName(schema);
-                tableInfo.setIsLoadFromDb(Boolean.TRUE);
-                tableInfoList.add(tableInfo);
-            }
-
-            // 设置索引
-            List<IndexInfo> indexList = Db2Util.getIndexes(connection, schema);
-            List<IndexInfo> updatedIndexList = indexList.stream()
-                    .map(index -> {
-                        index.setIsLoadFromDb(true);
-                        return index;
-                    })
-                    .collect(Collectors.toList());
-
-            schemaInfo.getTableInfoList().addAll(tableInfoList);
-            schemaInfo.getIndexInfoList().addAll(updatedIndexList);
-
-            context.schemas.put(schema, schemaInfo);
-            context.schemaHasLoad.set(Boolean.TRUE);
+        // 设置表信息
+        List<String> tables = Db2Util.getTableNames(connection, schema);
+        List<TableInfo> tableInfoList = new CopyOnWriteArrayList<>();
+        TableInfo tableInfo;
+        for (String tableName : tables) {
+            tableInfo = new TableInfo();
+            tableInfo.setTableName(tableName);
+            tableInfo.setOwnerName(schema);
+            tableInfo.setIsLoadFromDb(Boolean.TRUE);
+            tableInfoList.add(tableInfo);
         }
+        schemaInfo.getTableInfoList().addAll(tableInfoList);
+        context.schemas.put(schema, schemaInfo);
+        context.schemaHasLoad.set(Boolean.TRUE);
     }
-
 }

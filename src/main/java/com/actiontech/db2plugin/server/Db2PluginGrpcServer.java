@@ -453,14 +453,6 @@ public class Db2PluginGrpcServer {
                         continue;
                     }
 
-                    // 上下文校验
-                    ContextResponse contextResponse = SqlParserUtil.sqlContextValidate(sessionId, sql);
-                    if (contextResponse.getCode() == 0) {
-                        AuditResult auditResult = AuditResult.newBuilder().setLevel(RuleConstant.WARN)
-                                .setMessage(contextResponse.getMessage()).build();
-                        auditResults.addResults(auditResult);
-                    }
-
                     // 遍历匹配所有规则
                     for (AbstractRuleHandler rule : rules) {
                         log.info(String.format("Audit规则：[%s][%s]开始;", rule.getName(), rule.getDesc()));
@@ -485,6 +477,10 @@ public class Db2PluginGrpcServer {
                         // 处理规则
                         handleRule(sqls, auditResults, builder, sql, rule);
                     }
+
+                    // 处理上下文
+                    SqlParserUtil.handleSqlContext(sessionId, sql);
+
                     auditResponse.addAuditResults(auditResults);
                 }
             } catch (Throwable e) {

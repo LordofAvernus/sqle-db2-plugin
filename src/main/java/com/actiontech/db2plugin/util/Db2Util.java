@@ -436,21 +436,29 @@ public class Db2Util {
      *
      * @param connection 数据库连接
      * @param schema     schema名也即数据库名
+     * @param tableName  表名
      * @return 所有索引列表
      * @throws Throwable 异常
      */
-    public static List<IndexInfo> getIndexes(Connection connection, String schema) throws Throwable {
+    public static List<IndexInfo> getIndexes(Connection connection, String schema, String tableName) throws Throwable {
         ResultSet resultSet = null;
         List<IndexInfo> indexList = Collections.synchronizedList(new ArrayList<>(100));
         try {
             // 获取DatabaseMetaData元数据对象
             DatabaseMetaData metaData = connection.getMetaData();
-            resultSet = metaData.getIndexInfo(null, schema, "%", false, false);
+            resultSet = metaData.getIndexInfo(null, schema, tableName, false, false);
             IndexInfo indexInfo;
             while (resultSet.next()) {
-                String tableName = resultSet.getString("TABLE_NAME").trim().toUpperCase();
-                String columnName = resultSet.getString("COLUMN_NAME").trim().toUpperCase();
-                String indexName = resultSet.getString("INDEX_NAME").trim().toUpperCase();
+                String indexName = resultSet.getString("INDEX_NAME");
+                if (StringUtils.isEmpty(indexName)) {
+                    continue;
+                }
+                indexName = indexName.trim().toUpperCase();
+                String columnName = resultSet.getString("COLUMN_NAME");
+                if (StringUtils.isNotEmpty(columnName)) {
+                    columnName = columnName.trim().toUpperCase();
+                }
+
                 int type = resultSet.getShort("TYPE");
                 String typeName = "";
                 switch (type) {
@@ -468,7 +476,8 @@ public class Db2Util {
                         typeName = "其他类型的索引";
                         break;
                 }
-                if (indexList.stream().anyMatch(q -> q.getIndexName().equals(indexName)
+                String finalIndexName = indexName;
+                if (indexList.stream().anyMatch(q -> q.getIndexName().equals(finalIndexName)
                         && q.getOwnerName().equalsIgnoreCase(schema))) {
                     continue;
                 }
@@ -476,7 +485,7 @@ public class Db2Util {
                 indexInfo.setIndexName(indexName);
                 indexInfo.setOwnerName(schema.trim().toUpperCase());
                 indexInfo.setTableName(tableName);
-                indexInfo.setColumnName(columnName);
+                indexInfo.getColumnList().add(columnName);
                 indexInfo.setIndexType(typeName);
                 indexList.add(indexInfo);
             }
