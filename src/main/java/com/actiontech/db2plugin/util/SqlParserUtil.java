@@ -684,13 +684,6 @@ public class SqlParserUtil {
         }
 
         @Override
-        public void enterCreateDatabaseStatement(DB2Parser.CreateDatabaseStatementContext ctx) {
-            DB2Parser.DatabaseNameContext databaseNameContext = ctx.databaseName();
-            String name = databaseNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            list.add(name);
-        }
-
-        @Override
         public void enterCreateProcedureSQLPLStatement(DB2Parser.CreateProcedureSQLPLStatementContext ctx) {
             DB2Parser.ProcedureNameContext procedureNameContext = ctx.procedureName();
             String name = procedureNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();

@@ -40,7 +40,6 @@ public class Rule49 extends AbstractRuleHandler {
     String category = RuleConstant.RULE_TYPE_NAMING_CONVENTION;
     String level = RuleConstant.ERROR;
 
-
     @Override
     public void maintenanceParams() {
     }
