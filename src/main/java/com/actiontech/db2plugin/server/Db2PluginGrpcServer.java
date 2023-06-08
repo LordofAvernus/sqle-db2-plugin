@@ -489,6 +489,27 @@ public class Db2PluginGrpcServer {
             responseObserver.onCompleted();
         }
 
+        @Override
+        public void genRollbackSQL(GenRollbackSQLRequest request, StreamObserver<GenRollbackSQLResponse> responseObserver) {
+            String sessionId = request.getSession().getId();
+            GenRollbackSQLResponse.Builder resp = GenRollbackSQLResponse.newBuilder();
+            RollbackSQL.Builder rollbackSql = RollbackSQL.newBuilder();
+            try {
+                Connection conn = getConnection(sessionId);
+                if (null == conn) {
+                    log.error("genRollbackSQL method exception: connection is null");
+                    responseObserver.onNext(resp.build());
+                    responseObserver.onCompleted();
+                    return;
+                }
+            } catch (Exception e) {
+                log.error("genRollbackSQL method exception:{}", ExceptionUtils.getFullStackTrace(e));
+                resp.setSql(rollbackSql);
+                responseObserver.onNext(resp.build());
+                responseObserver.onCompleted();
+            }
+        }
+
         /***
          * 获取当前sql解析结果
          * @param auditResponse 校验响应
