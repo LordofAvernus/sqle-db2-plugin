@@ -56,7 +56,7 @@ public class Rule46 extends AbstractRuleHandler {
             ParseTreeWalker walker = new ParseTreeWalker();
             Rule46Listener listener = new Rule46Listener();
             walker.walk(listener, parser.sqlStatement());
-            if (listener.result){
+            if (listener.result) {
                 response.setLevel(level);
                 response.setMessage(desc);
                 return response;
@@ -73,40 +73,32 @@ public class Rule46 extends AbstractRuleHandler {
 
     @Data
     static class Rule46Listener extends DB2ParserBaseListener {
-        boolean result ;
+        boolean result;
+
         @Override
         public void enterCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
             List<DB2Parser.UniqueConstraintContext> uniqueConstraintContexts = ctx.uniqueConstraint();
             List<DB2Parser.CreateTableColumnDefinitionContext> tableColumnDefinition = ctx.createTableColumnDefinition();
             if (CollectionUtils.isNotEmpty(uniqueConstraintContexts)) {
                 result = false;
-            }else if (CollectionUtils.isNotEmpty(tableColumnDefinition)) {
-                ArrayList<Boolean> list = new ArrayList<>();
-                tableColumnDefinition.forEach(s ->{
-                    DB2Parser.CreateTableColumnConstraintContext tableColumnConstraint = s.createTableColumnConstraint();
-                    if (s.PRIMARY() != null) {
+                return;
+            }
+            ArrayList<Boolean> list = new ArrayList<>();
+            tableColumnDefinition.forEach(s -> {
+                DB2Parser.CreateTableColumnConstraintContext tableColumnConstraint = s.createTableColumnConstraint();
+                if (s.PRIMARY() != null) {
+                    list.add(true);
+                }
+                if (tableColumnConstraint != null) {
+                    if (tableColumnConstraint.UNIQUE() != null) {
                         list.add(true);
                     }
-                    if (tableColumnConstraint != null) {
-                        if (tableColumnConstraint.UNIQUE() != null) {
-                            list.add(true);
-                        }
-                    }
-                });
-                if (list.size() > 0) {
-                    result = false;
-                }else {
-                    result = true;
                 }
-            }
-            List<DB2Parser.ReferentialConstraintContext> referentialConstraintContexts = ctx.referentialConstraint();
-            if (CollectionUtils.isNotEmpty(referentialConstraintContexts)) {
-                referentialConstraintContexts.forEach(s ->{
-                    List<DB2Parser.ColumnNameContext> columnNameContexts = s.columnName();
-                    if (CollectionUtils.isNotEmpty(columnNameContexts)) {
-                        result = false;
-                    }
-                });
+            });
+            if (list.size() > 0) {
+                result = false;
+            } else {
+                result = true;
             }
         }
     }
