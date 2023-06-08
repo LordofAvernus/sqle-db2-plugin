@@ -232,7 +232,7 @@ public class Db2PluginGrpcServer {
                 additionalParam.setType(RuleConstant.DATABASE_TYPE);
                 // 定义插件已实现的可行功能，显式的告知SQLE
                 resp.addAllEnabledOptionalModule(Arrays.asList(
-                        //OptionalModule.GenRollbackSQL,
+                        OptionalModule.GenRollbackSQL,
                         OptionalModule.Query
                         //OptionalModule.Explain,
                         //OptionalModule.GetTableMeta,
