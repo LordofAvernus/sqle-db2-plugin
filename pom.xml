@@ -139,12 +139,11 @@
 					</execution>
 				</executions>
 				<configuration>
-					<proguardVersion>6.1.0</proguardVersion>
+					<proguardVersion>6.2.2</proguardVersion>
 					<!--是否混淆-->
 					<obfuscate>true</obfuscate>
 					<!-- 加载配置文件 -->
 					<proguardInclude>proguard.cfg</proguardInclude>
-					<!-- 对什么东西进行加载-->
 					<injar>${project.build.finalName}.jar</injar>
 					<!--class 混淆后输出的jar包 或 文件夹-->
 					<outjar>${project.build.finalName}.jar</outjar>
