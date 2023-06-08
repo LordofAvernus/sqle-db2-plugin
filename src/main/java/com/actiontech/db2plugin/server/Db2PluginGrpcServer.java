@@ -458,7 +458,6 @@ public class Db2PluginGrpcServer {
                         log.info(String.format("Audit规则：[%s][%s]开始;", rule.getName(), rule.getDesc()));
                         rule.setConnection(connection);
                         rule.setSessionId(sessionId);
-                        builder = AuditResult.newBuilder();
                         if (rule.isNeedConnectDb && connection == null) {
                             continue;
                         }
@@ -475,7 +474,7 @@ public class Db2PluginGrpcServer {
                         }
 
                         // 处理规则
-                        handleRule(sqls, auditResults, builder, sql, rule);
+                        handleRule(sqls, auditResults, sql, rule);
                     }
                     auditResponse.addAuditResults(auditResults);
                     // 处理上下文
@@ -562,14 +561,21 @@ public class Db2PluginGrpcServer {
          * @return true:已经写到响应中;false:未写到响应中
          */
         private static void handleRule(List<String> sqls, AuditResults.Builder auditResults,
-                                       AuditResult.Builder builder, String sql, AbstractRuleHandler rule) {
+                                       String sql, AbstractRuleHandler rule) {
             // 遍历匹配所有规则
             AuditResult auditResult;
             try {
+                // 校验基础对象
+                ContextResponse contextResponse = SqlParserUtil.validateBasicObject(rule.sessionId, sql);
+                if (contextResponse.getCode() == 0) {
+                    auditResult = AuditResult.newBuilder().setLevel(RuleConstant.WARN)
+                            .setMessage(contextResponse.getMessage()).build();
+                    auditResults.addResults(auditResult);
+                }
                 // 规则校验
                 Response response = rule.handle(sql, sqls);
                 if (StringUtils.isNotEmpty(response.getLevel())) {
-                    auditResult = builder.setLevel(response.getLevel())
+                    auditResult = AuditResult.newBuilder().setLevel(response.getLevel())
                             .setMessage(response.getMessage()).setRuleName(rule.getName()).build();
                     auditResults.addResults(auditResult);
                 }
