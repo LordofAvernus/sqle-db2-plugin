@@ -7,9 +7,6 @@ import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
-import com.alibaba.druid.sql.SQLUtils;
-import com.alibaba.druid.sql.ast.SQLStatement;
-import com.alibaba.druid.sql.ast.statement.SQLCreateTableStatement;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
@@ -58,7 +55,7 @@ public class Rule30 extends AbstractRuleHandler {
             ParseTree tree = parser.sqlStatement();
             TableSpaceSqlVisitor visitor = new TableSpaceSqlVisitor();
             visitor.visit(tree);
-            if (!visitor.hasTableSpace) {
+            if (visitor.hasTableSpace != null && !visitor.hasTableSpace) {
                 return new Response(level, desc);
             }
         } catch (Throwable e) {
@@ -85,6 +82,18 @@ public class Rule30 extends AbstractRuleHandler {
                 }
             }
             return super.visitCreateTableStatement(ctx);
+        }
+
+        @Override
+        public String visitCreateSchemaStatement(DB2Parser.CreateSchemaStatementContext ctx) {
+            hasTableSpace = null;
+            return null;
+        }
+
+        @Override
+        public String visitDropSchemaClause(DB2Parser.DropSchemaClauseContext ctx) {
+            hasTableSpace = null;
+            return null;
         }
     }
 }

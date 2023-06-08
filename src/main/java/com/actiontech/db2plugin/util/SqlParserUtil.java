@@ -620,6 +620,16 @@ public class SqlParserUtil {
                 sqlTypeEnum = SqlTypeEnum.DDL;
             }
         }
+
+        @Override
+        public void enterCreateSchemaStatement(DB2Parser.CreateSchemaStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
+
+        @Override
+        public void enterDropSchemaClause(DB2Parser.DropSchemaClauseContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
     }
 
     @Data
@@ -734,10 +744,29 @@ public class SqlParserUtil {
      */
     public static class SqlContextListener extends DB2ParserBaseListener {
         private Context context;
-        private ContextResponse contextResponse = new ContextResponse();
-
         public SqlContextListener(Context context) {
             this.context = context;
+        }
+
+        @Override
+        public void enterCreateSchemaStatement(DB2Parser.CreateSchemaStatementContext ctx) {
+            String schema = ctx.getText().trim().toUpperCase();
+            Boolean existSchema = context.isExistSchema(schema);
+            if (!existSchema) {
+                SchemaInfo schemaInfo = new SchemaInfo();
+                schemaInfo.setSchemaName(schema);
+                schemaInfo.setIsLoadFromDb(false);
+                context.getSchemas().put(schema, schemaInfo);
+            }
+        }
+
+        @Override
+        public void enterDropSchemaClause(DB2Parser.DropSchemaClauseContext ctx) {
+            String schema = ctx.getText().trim().toUpperCase();
+            Boolean existSchema = context.isExistSchema(schema);
+            if (existSchema) {
+                context.getSchemas().remove(schema);
+            }
         }
 
         @Override

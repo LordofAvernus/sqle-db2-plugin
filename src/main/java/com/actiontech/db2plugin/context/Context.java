@@ -4,6 +4,7 @@ import com.actiontech.db2plugin.util.Db2Util;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang.exception.ExceptionUtils;
 
 import java.sql.Connection;
@@ -61,7 +62,7 @@ public class Context {
         try {
             context.getConnection().set(connection);
             context.getCurrentSchema().set(connection.getSchema());
-            fillContextData(context);
+            fillContextData(context,null);
         } catch (Throwable e) {
             log.warn("context init failed:{}", ExceptionUtils.getFullStackTrace(e));
         }
@@ -78,7 +79,7 @@ public class Context {
         Boolean flag = Boolean.FALSE;
         try {
             if (schemas.isEmpty()) {
-                fillContextData(this);
+                fillContextData(this, schema);
             }
 
             if (schemas.isEmpty()) {
@@ -350,12 +351,14 @@ public class Context {
      *
      * @throws Throwable 异常
      */
-    private static void fillContextData(Context context) throws Throwable {
+    private static void fillContextData(Context context, String schema) throws Throwable {
         // 当前数据库连接
         Connection connection = context.getConnection().get();
 
-        // 只执行当前的schema，填充来自数据库的数据
-        String schema = context.getCurrentSchema().get();
+        // schema为空，就使用当前的schema，获取数据库的数据
+        if (StringUtils.isEmpty(schema)) {
+            schema = context.getCurrentSchema().get();
+        }
         SchemaInfo schemaInfo;
         schemaInfo = new SchemaInfo();
         schemaInfo.setSchemaName(schema);

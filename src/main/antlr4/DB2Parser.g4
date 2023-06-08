@@ -83,6 +83,7 @@ sqlStatement
 	| createAliasStatement
 	| createAuxiliaryTableStatement
 	| createDatabaseStatement
+	| createSchemaStatement
 	| createFunctionStatement
 	| createGlobalTemporaryTableStatement
 	| createIndexStatement
@@ -473,6 +474,12 @@ createAuxiliaryTableStatement
 	STORES tableName appendClause? COLUMN columnName PART INTEGERLITERAL
 	)
 	;
+
+createSchemaStatement
+    : (
+    CREATE SCHEMA schemaName (authorization authId=identifier)?
+    )
+    ;
 
 createDatabaseStatement
 	: (
@@ -916,6 +923,7 @@ dropStatement
 	DROP
 		(aliasDesignation
 		| dropDatabaseClause
+		| dropSchemaClause
 		| dropFunctionClause
 		| dropIndexClause
 		| dropMaskClause
@@ -1909,6 +1917,10 @@ aliasDesignation
 
 dropDatabaseClause
 	: (DATABASE databaseName)
+	;
+
+dropSchemaClause
+	: (SCHEMA schemaName (dropOption=(RESTRICT | CASCADE))?)
 	;
 
 dropFunctionClause
