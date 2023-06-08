@@ -1,0 +1,17 @@
+<rule>
+    <ruleName>Db2_001</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">select * from TABKE1;</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">select id from TABKE1;</sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">select ta.*,tb.* from ta,tb;</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">select ta.name,tb.name from ta,tb;</sql>
+        </case>
+    </cases>
+</rule>
