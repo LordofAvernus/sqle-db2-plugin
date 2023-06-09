@@ -123,6 +123,42 @@
 			</extension>
 		</extensions>
 		<plugins>
+			<!-- 代码混淆 -->
+			<plugin>
+				<groupId>com.github.wvengen</groupId>
+				<artifactId>proguard-maven-plugin</artifactId>
+				<version>2.0.14</version>
+				<executions>
+					<execution>
+						<!--混淆时刻，这里是打包的时候混淆-->
+						<phase>package</phase>
+						<!--使用插件的混淆功能-->
+						<goals>
+							<goal>proguard</goal>
+						</goals>
+					</execution>
+				</executions>
+				<configuration>
+					<proguardVersion>6.2.2</proguardVersion>
+					<!--是否混淆-->
+					<obfuscate>true</obfuscate>
+					<!-- 加载配置文件 -->
+					<proguardInclude>proguard.cfg</proguardInclude>
+					<injar>${project.build.finalName}.jar</injar>
+					<!--class 混淆后输出的jar包 或 文件夹-->
+					<outjar>${project.build.finalName}.jar</outjar>
+					<!-- 输出目录-->
+					<outputDirectory>${project.build.directory}</outputDirectory>
+				</configuration>
+				<dependencies>
+					<dependency>
+						<groupId>net.sf.proguard</groupId>
+						<artifactId>proguard-base</artifactId>
+						<version>6.2.2</version>
+					</dependency>
+				</dependencies>
+			</plugin>
+
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
