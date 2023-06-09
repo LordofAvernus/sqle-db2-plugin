@@ -498,16 +498,17 @@ public class Db2PluginGrpcServer {
                 Connection conn = getConnection(sessionId);
                 if (null == conn) {
                     log.error("genRollbackSQL method exception: connection is null");
-                    responseObserver.onNext(resp.build());
-                    responseObserver.onCompleted();
+                    responseObserver.onError(Status.INTERNAL.withDescription("connection is null").asException());
                     return;
                 }
+                // TODO
             } catch (Exception e) {
                 log.error("genRollbackSQL method exception:{}", ExceptionUtils.getFullStackTrace(e));
-                resp.setSql(rollbackSql);
-                responseObserver.onNext(resp.build());
-                responseObserver.onCompleted();
+                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
+                return;
             }
+            responseObserver.onNext(resp.build());
+            responseObserver.onCompleted();
         }
 
         /***
