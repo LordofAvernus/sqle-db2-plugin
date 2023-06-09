@@ -9,6 +9,7 @@ import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.ast.statement.*;
 import com.alibaba.druid.sql.dialect.db2.ast.stmt.DB2SelectQueryBlock;
+import com.alibaba.druid.sql.dialect.db2.visitor.DB2ASTVisitorAdapter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
@@ -615,7 +616,7 @@ public class Db2Util {
         return flag;
     }
 
-    public static String getSqlddl(Connection conn, String tableName) throws SQLException {
+    public static String getSqlddl(Connection conn, String tableSchema, String tableName) throws SQLException {
         Statement statement = null;
         ResultSet resultSet = null;
         CallableStatement callableStatement = null;
@@ -627,7 +628,7 @@ public class Db2Util {
             callableStatement.execute();
             String opToken = callableStatement.getString(1);
             if (StringUtils.isNotEmpty(opToken)) {
-                String querySql = String.format("SELECT OP_TOKEN,OBJ_SCHEMA,OBJ_NAME,OBJ_TYPE,SQL_OPERATION,sql_stmt FROM SYSTOOLS.DB2LOOK_INFO WHERE OBJ_NAME='%s' AND OP_TOKEN= %s order by OP_SEQUENCE ASC;", tableName.toUpperCase(), opToken);
+                String querySql = String.format("SELECT OP_TOKEN,OBJ_SCHEMA,OBJ_NAME,OBJ_TYPE,SQL_OPERATION,sql_stmt FROM SYSTOOLS.DB2LOOK_INFO WHERE OBJ_SCHEMA = '%s' and OBJ_NAME='%s' AND OP_TOKEN= %s order by OP_SEQUENCE ASC;", tableSchema.toUpperCase(), tableName.toUpperCase(), opToken);
                 statement = conn.createStatement();
                 resultSet = statement.executeQuery(querySql);
                 while (resultSet.next()) {
@@ -650,7 +651,7 @@ public class Db2Util {
         return ddl;
     }
 
-    public static TabularData getTableIndex(Connection conn, String tableSchema, String tableName) throws SQLException {
+    public static IndexesInfo getIndexesInfo(Connection conn, String tableSchema, String tableName) throws SQLException {
         TabularData.Builder tabularData = TabularData.newBuilder();
         Statement statement = null;
         ResultSet rs = null;
@@ -707,10 +708,10 @@ public class Db2Util {
                 statement.close();
             }
         }
-        return tabularData.build();
+        return IndexesInfo.newBuilder().setData(tabularData).build();
     }
 
-    public static TabularData getTableColumn(Connection conn, String tableSchema, String tableName) throws SQLException {
+    public static ColumnsInfo getColumnInfo(Connection conn, String tableSchema, String tableName) throws SQLException {
         Statement statement = null;
         ResultSet rs = null;
 
@@ -772,36 +773,67 @@ public class Db2Util {
                 statement.close();
             }
         }
-        return tabularData.build();
+        return ColumnsInfo.newBuilder().setData(tabularData).build();
     }
 
-    public static TabularData getAnalyse(String sessionId, String sql) throws SQLException {
-        TabularData.Builder tabularData = TabularData.newBuilder();
+    public static List<Table> extractTableFromSQL(String sql, String currentSchema) {
+        List<Table> tables = new ArrayList<>();
 
-        String operator = "operator";
-        String name = "name";
-        String id = "id";
-        String est_cardinality = "est_cardinality";
-        String total_cost = "total_cost";
+        SQLStatement stmt = SQLUtils.parseSingleStatement(sql, RuleConstant.DB_TYPE);
+        TableVisitor visitor = new TableVisitor();
+        stmt.accept(visitor);
+        List<SQLExprTableSource> tablesSources = visitor.getTables();
 
-        // build head
-        tabularData.addColumns(TabularDataHead.newBuilder().setName(operator).setDesc("Operator"));
-        tabularData.addColumns(TabularDataHead.newBuilder().setName(name).setDesc("Name"));
-        tabularData.addColumns(TabularDataHead.newBuilder().setName(id).setDesc("Id"));
-        tabularData.addColumns(TabularDataHead.newBuilder().setName(est_cardinality).setDesc("Est. Cardinality"));
-        tabularData.addColumns(TabularDataHead.newBuilder().setName(total_cost).setDesc("Total Cost"));
+        for (SQLExprTableSource tableSource : tablesSources) {
+            //  获取表名
+            String tableName = normalizeName(tableSource.getTableName());
+            //  获取库名
+            String schemaName = normalizeName((tableSource.getSchema()));
 
-        List<ExplainRecord> explainRecords = getExplainRecords(sessionId, sql);
-        explainRecords.stream().forEach(x -> {
-            TabularDataRows.Builder rows = TabularDataRows.newBuilder();
-            rows.addItems(x.operator);
-            rows.addItems(x.name);
-            rows.addItems(x.id);
-            rows.addItems(x.estCardinality);
-            rows.addItems(x.totalCost);
-            tabularData.addRows(rows);
-        });
-        return tabularData.build();
+            Table table = Table.newBuilder().setName(tableName).setSchema(
+                    StringUtils.isNotEmpty(schemaName) ? schemaName : currentSchema).build();
+
+            if (!tables.stream().anyMatch(t -> t.equals(table))) {
+                tables.add(table);
+            }
+        }
+        return tables;
+    }
+
+    public static String normalizeName(String name) {
+        if (name == null) {
+            return null;
+        } else {
+            if (name.length() > 2) {
+                char c0 = name.charAt(0);
+                char x0 = name.charAt(name.length() - 1);
+                if (c0 == '"' && x0 == '"') {
+                    return name.substring(1, name.length() - 1);
+                }
+            }
+            return name.toUpperCase();
+        }
+    }
+
+    private static class TableVisitor extends DB2ASTVisitorAdapter {
+
+        private final List<SQLExprTableSource> tables = new ArrayList<>();
+
+        @Override
+        public boolean visit(DB2SelectQueryBlock x) {
+            tables.add(x.getInto());
+            return super.visit(x);
+        }
+
+        @Override
+        public boolean visit(SQLExprTableSource x) {
+            tables.add(x);
+            return super.visit(x);
+        }
+
+        public List<SQLExprTableSource> getTables() {
+            return tables;
+        }
     }
 
     private static List getPlanNodes(DB2PlanNode rootNode, List<DB2PlanNode> list) {

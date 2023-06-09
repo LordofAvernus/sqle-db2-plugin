@@ -174,4 +174,8 @@ public class RuleConstant {
 
     public static final String PLAN_COST_FORMAT = "###,###,###,##0.000";
 
+    public static final String GRPC_ERR_SQL_EMPTY = "sql is empty";
+
+    public static final String GRPC_ERR_DSN_EMPTY = "dsn is empty";
+
 }
