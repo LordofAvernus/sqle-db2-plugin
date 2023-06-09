@@ -173,12 +173,6 @@
 					<outjar>${project.build.finalName}.jar</outjar>
 					<!-- 输出目录-->
 					<outputDirectory>${project.build.directory}</outputDirectory>
-					<libs>
-						<!-- Include main JAVA library required.-->
-						<lib>${java.home}/lib/rt.jar</lib>
-						<!-- Include crypto JAVA library if necessary.-->
-						<lib>${java.home}/lib/jce.jar</lib>
-					</libs>
 				</configuration>
 				<dependencies>
 					<dependency>
