@@ -2,16 +2,10 @@
     <ruleName>Db2_005</ruleName>
     <cases>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">select * from TABLE1;</sql>
+            <sql desc="规则匹配" isMatchRule="true">CREATE VIEW TABLE5_1 AS SELECT ID  FROM TABLE5 t  WHERE  NAME = 'Brazil';</sql>
         </case>
         <case>
-            <sql desc="标准SQL">select id from TABLE1;</sql>
-        </case>
-        <case>
-            <sql desc="规则匹配" isMatchRule="true">select t.*,t2.* from TABLE1 t ,TABLE1_1 t2  where t.id = t2.id;</sql>
-        </case>
-        <case>
-            <sql desc="标准SQL">select ta.id,tb.name from table1 ta,table1_1 tb where ta.id = tb.id;</sql>
+            <sql desc="规则匹配" isMatchRule="true">CREATE VIEW TABLE5_2 AS select NAME from TABLE5 WHERE ID =1;</sql>
         </case>
     </cases>
 </rule>

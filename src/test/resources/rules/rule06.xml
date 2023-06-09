@@ -2,16 +2,14 @@
     <ruleName>Db2_006</ruleName>
     <cases>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">select * from TABLE1;</sql>
+            <sql desc="规则匹配" isMatchRule="true">CREATE TRIGGER table6_trigger NO CASCADE BEFORE INSERT on table6
+                REFERENCING NEW as obj FOR EACH ROW MODE DB2SQL BEGIN ATOMIC (select * from table7 SEMICOLON); END
+            </sql>
         </case>
         <case>
-            <sql desc="标准SQL">select id from TABLE1;</sql>
-        </case>
-        <case>
-            <sql desc="规则匹配" isMatchRule="true">select t.*,t2.* from TABLE1 t ,TABLE1_1 t2  where t.id = t2.id;</sql>
-        </case>
-        <case>
-            <sql desc="标准SQL">select ta.id,tb.name from table1 ta,table1_1 tb where ta.id = tb.id;</sql>
+            <sql desc="规则匹配" isMatchRule="true">CREATE TRIGGER table6_1_trigger AFTER INSERT ON table6 FOR EACH
+                ROW MODE DB2SQL UPDATE table6 SET NAME = NAME+1;
+            </sql>
         </case>
     </cases>
 </rule>
