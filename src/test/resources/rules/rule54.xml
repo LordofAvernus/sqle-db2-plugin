@@ -21,8 +21,12 @@
         </case>
         <case>
             <sql desc="规则匹配" isMatchRule="true">
-                CREATE TABLE table54 (id integer NOT null,name varchar(18) NOT null,
-                age varchar(18) NOT null,value varchar(18)NOT null ,unique(id,name,age,value) );
+                CREATE TABLE table54(
+                id integer NOT null,
+                name varchar(18) NOT null,
+                age varchar(18) NOT null,
+                value varchar(18)NOT null,
+                unique(id,name,age,value));
             </sql>
             <params>
                 <param>

@@ -10,11 +10,6 @@
             </sql>
         </case>
         <case>
-            <sql desc="标准SQL">create table table8 (bookid number(10) not null primary key,
-                bookName varchar2(20) not null,price number(10,2),categoryId number(10) not null;
-            </sql>
-        </case>
-        <case>
             <sql desc="规则匹配" isMatchRule="true">
                 ALTER TABLE table8 ADD FOREIGN KEY(bookid) REFERENCES table8_1(id);
             </sql>

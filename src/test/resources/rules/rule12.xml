@@ -7,9 +7,10 @@
             </sql>
         </case>
         <case>
-            <sql desc="标准SQL">CREATE TABLE TABLE12 (ID INT  primary key NOT NULL,NAME VARCHAR(10));
-                COMMENT ON COLUMN TABLE12 .ID IS '编号';
-                COMMENT ON COLUMN TABLE12 .NAME2 IS '姓名';
+            <sql desc="标准SQL">
+                CREATE TABLE TABLE12(ID INT primary key NOT NULL, NAME VARCHAR(10));
+                COMMENT ON COLUMN TABLE12.ID IS '编号';
+                COMMENT ON COLUMN TABLE12.NAME IS '姓名';
             </sql>
         </case>
         <case>

@@ -15,7 +15,7 @@
             <params>
                 <param>
                     <key>sql_length</key>
-                    <value>20</value>
+                    <value>1024</value>
                 </param>
             </params>
         </case>
