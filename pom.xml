@@ -26,6 +26,7 @@
 		<netty-version>4.1.86.Final</netty-version>
 		<antlr-version>4.12.0</antlr-version>
 		<db2-version>11.5.8.0</db2-version>
+		<proguard-version>6.2.2</proguard-version>
 	</properties>
 
 	<dependencyManagement>
@@ -112,6 +113,22 @@
 			<artifactId>jcc</artifactId>
 			<version>${db2-version}</version>
 		</dependency>
+
+		<!--proguard打包依赖-->
+		<dependency>
+			<groupId>jdk</groupId>
+			<artifactId>rt</artifactId>
+			<version>${java.version}</version>
+			<scope>system</scope>
+			<systemPath>${java.home}/lib/rt.jar</systemPath>
+		</dependency>
+		<dependency>
+			<groupId>jdk.crypto</groupId>
+			<artifactId>crypto</artifactId>
+			<version>${java.version}</version>
+			<scope>system</scope>
+			<systemPath>${java.home}/lib/jce.jar</systemPath>
+		</dependency>
 	</dependencies>
 
 	<build>
@@ -139,7 +156,7 @@
 					</execution>
 				</executions>
 				<configuration>
-					<proguardVersion>6.2.2</proguardVersion>
+					<proguardVersion>${proguard-version}</proguardVersion>
 					<!--是否混淆-->
 					<obfuscate>true</obfuscate>
 					<!-- 加载配置文件 -->
@@ -149,18 +166,12 @@
 					<outjar>${project.build.finalName}.jar</outjar>
 					<!-- 输出目录-->
 					<outputDirectory>${project.build.directory}</outputDirectory>
-					<libs>
-						<!-- Include main JAVA library required.-->
-						<lib>${java.home}/lib/rt.jar</lib>
-						<!-- Include crypto JAVA library if necessary.-->
-						<lib>${java.home}/lib/jce.jar</lib>
-					</libs>
 				</configuration>
 				<dependencies>
 					<dependency>
 						<groupId>net.sf.proguard</groupId>
 						<artifactId>proguard-base</artifactId>
-						<version>6.2.2</version>
+						<version>${proguard-version}</version>
 					</dependency>
 				</dependencies>
 			</plugin>
