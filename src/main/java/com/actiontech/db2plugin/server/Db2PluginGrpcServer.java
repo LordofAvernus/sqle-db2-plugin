@@ -1094,7 +1094,7 @@ public class Db2PluginGrpcServer {
             String port;
             String user;
             String password;
-            // DatabaseName is the default database to connect.
+            // db2这是schema
             String databaseName;
         }
     }
@@ -1128,7 +1128,8 @@ public class Db2PluginGrpcServer {
 
     public static class GrpcStdioImpl extends GRPCStdioGrpc.GRPCStdioImplBase {
         @Override
-        public void streamStdio(com.google.protobuf.Empty request, StreamObserver<plugin.GrpcStdio.StdioData> responseObserver) {
+        public void streamStdio(com.google.protobuf.Empty request,
+                                StreamObserver<plugin.GrpcStdio.StdioData> responseObserver) {
             GrpcStdio.StdioData.Builder stdioData = GrpcStdio.StdioData.newBuilder();
             stdioData.setChannel(GrpcStdio.StdioData.Channel.STDOUT);
             stdioData.setData(ByteString.copyFrom("streamStdio return successfully".getBytes(StandardCharsets.UTF_8)));
