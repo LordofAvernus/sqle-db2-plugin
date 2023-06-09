@@ -2,16 +2,41 @@
     <ruleName>Db2_046</ruleName>
     <cases>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">select * from TABLE1;</sql>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE TABLE table46 (
+                id integer  NOT NULL,
+                name VARCHAR(250)  ,
+                age integer
+                );
+            </sql>
         </case>
         <case>
-            <sql desc="标准SQL">select id from TABLE1;</sql>
+            <sql desc="标准SQL">
+                CREATE TABLE table46 (
+                id integer NOT NULL unique,
+                name VARCHAR(250) NOT NULL unique,
+                age integer NOT NULL unique,
+                email VARCHAR(250)
+                );
+            </sql>
         </case>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">select t.*,t2.* from TABLE1 t ,TABLE1_1 t2  where t.id = t2.id;</sql>
+            <sql desc="规则匹配" isMatchRule="true">CREATE TABLE table46_1 (
+                id integer  NOT NULL,
+                name VARCHAR(250) NOT NULL ,
+                age integer NOT NULL ,
+                email VARCHAR(250)  NOT NULL
+                );
+            </sql>
         </case>
         <case>
-            <sql desc="标准SQL">select ta.id,tb.name from table1 ta,table1_1 tb where ta.id = tb.id;</sql>
+            <sql desc="标准SQL">CREATE TABLE table46_1 (
+                id integer primary key NOT NULL unique,
+                name VARCHAR(250) NOT NULL ,
+                age integer NOT NULL ,
+                email VARCHAR(250)  NOT NULL
+                );
+            </sql>
         </case>
     </cases>
 </rule>

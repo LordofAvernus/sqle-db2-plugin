@@ -2,16 +2,60 @@
     <ruleName>Db2_043</ruleName>
     <cases>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">select * from TABLE1;</sql>
+            <sql desc="规则匹配" isMatchRule="true">
+                SELECT * FROM table43
+                LEFT JOIN table43_1 ON table43.id = table43_1.table43_id
+                LEFT  JOIN table43_2 ON table43_1.id = table43_2.table43_1_id
+                LEFT JOIN table43_3 ON table43_2.id = table43_3.table43_2_id
+                LEFT JOIN table43_4 ON table43_3.id = table43_4.table43_3_id
+                LEFT JOIN table43_5 ON table43_4.id = table43_5.table43_4_id;
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>3</value>
+                </param>
+            </params>
         </case>
         <case>
-            <sql desc="标准SQL">select id from TABLE1;</sql>
+            <sql desc="标准SQL">SELECT * FROM table43
+                LEFT JOIN table43_1 ON table43.id = table43_1.table43_id
+                LEFT  JOIN table43_2 ON table43_1.id = table43_2.table43_1_id
+                LEFT JOIN table43_3 ON table43_2.id = table43_3.table43_2_id;
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>3</value>
+                </param>
+            </params>
         </case>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">select t.*,t2.* from TABLE1 t ,TABLE1_1 t2  where t.id = t2.id;</sql>
+            <sql desc="规则匹配" isMatchRule="true">SELECT * FROM table43
+                INNER JOIN table43_1 ON table43.id = table43_1.table43_id
+                INNER JOIN table43_2 ON table43_1.id = table43_2.table43_1_id
+                INNER JOIN table43_3 ON table43_2.id = table43_3.table43_2_id
+                INNER JOIN table43_4 ON table43_3.id = table43_4.table43_3_id
+                INNER JOIN table43_5 ON table43_4.id = table43_5.table43_4_id;
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>3</value>
+                </param>
+            </params>
         </case>
         <case>
-            <sql desc="标准SQL">select ta.id,tb.name from table1 ta,table1_1 tb where ta.id = tb.id;</sql>
+            <sql desc="标准SQL">SELECT * FROM table43
+                INNER JOIN table43_1 ON table43.id = table43_1.table43_id
+                INNER JOIN table43_2 ON table43_1.id = table43_2.table43_1_id;
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>3</value>
+                </param>
+            </params>
         </case>
     </cases>
 </rule>

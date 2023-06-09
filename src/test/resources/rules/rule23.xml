@@ -2,16 +2,57 @@
     <ruleName>Db2_023</ruleName>
     <cases>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">select * from TABLE1;</sql>
+            <sql desc="规则匹配" isMatchRule="true">
+                <![CDATA[
+                select * from table23 where age < (select min(age) from table23_1
+                where age < (select min(age) from table23_2
+                where age < (select min(age) from table23_3 where age < (select min(age) from table23_4 ))));
+                ]]>
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>3</value>
+                </param>
+            </params>
         </case>
         <case>
-            <sql desc="标准SQL">select id from TABLE1;</sql>
+            <sql desc="标准SQL">
+                <![CDATA[
+                select * from table23 where age < (select min(age) from table23_1
+                where age < (select min(age) from table23_2));
+                ]]>
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>3</value>
+                </param>
+            </params>
         </case>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">select t.*,t2.* from TABLE1 t ,TABLE1_1 t2  where t.id = t2.id;</sql>
+            <sql desc="规则匹配" isMatchRule="true">
+                <![CDATA[
+                UPDATE table23 SET col1 = select id from table23_1
+                where age < (select min(age) from table23_1 where age < (select min(age) from table23_2
+                where age < (select min(age) from table23_3 where age < (select min(age) from table23_4 ))));
+                ]]>
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>3</value>
+                </param>
+            </params>
         </case>
         <case>
-            <sql desc="标准SQL">select ta.id,tb.name from table1 ta,table1_1 tb where ta.id = tb.id;</sql>
+            <sql desc="标准SQL">UPDATE table23 SET col1 = 10;</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>3</value>
+                </param>
+            </params>
         </case>
     </cases>
 </rule>

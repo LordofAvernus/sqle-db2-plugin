@@ -2,16 +2,40 @@
     <ruleName>Db2_010</ruleName>
     <cases>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">select * from TABLE1;</sql>
+            <sql desc="规则匹配" isMatchRule="true">select id,name,hobby from table10;</sql>
+            <params>
+                <param>
+                    <key>sql_length</key>
+                    <value>25</value>
+                </param>
+            </params>
         </case>
         <case>
-            <sql desc="标准SQL">select id from TABLE1;</sql>
+            <sql desc="标准SQL">select id from table10;</sql>
+            <params>
+                <param>
+                    <key>sql_length</key>
+                    <value>20</value>
+                </param>
+            </params>
         </case>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">select t.*,t2.* from TABLE1 t ,TABLE1_1 t2  where t.id = t2.id;</sql>
+            <sql desc="规则匹配" isMatchRule="true">select id,name,hobby from table10;</sql>
+            <params>
+                <param>
+                    <key>sql_length</key>
+                    <value>25</value>
+                </param>
+            </params>
         </case>
         <case>
-            <sql desc="标准SQL">select ta.id,tb.name from table1 ta,table1_1 tb where ta.id = tb.id;</sql>
+            <sql desc="标准SQL">select id from table10;</sql>
+            <params>
+                <param>
+                    <key>sql_length</key>
+                    <value>1024</value>
+                </param>
+            </params>
         </case>
     </cases>
 </rule>

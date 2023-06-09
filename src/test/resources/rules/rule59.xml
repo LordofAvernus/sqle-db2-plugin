@@ -2,16 +2,26 @@
     <ruleName>Db2_059</ruleName>
     <cases>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">select * from TABLE1;</sql>
+            <sql desc="规则匹配" isMatchRule="true">create function table59_function()
+                returns  VARCHAR(10)
+                LANGUAGE SQL
+                begin atomic
+                return select name from table56;
+                END
+            </sql>
         </case>
         <case>
-            <sql desc="标准SQL">select id from TABLE1;</sql>
-        </case>
-        <case>
-            <sql desc="规则匹配" isMatchRule="true">select t.*,t2.* from TABLE1 t ,TABLE1_1 t2  where t.id = t2.id;</sql>
-        </case>
-        <case>
-            <sql desc="标准SQL">select ta.id,tb.name from table1 ta,table1_1 tb where ta.id = tb.id;</sql>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE FUNCTION table59_function("A_ID" BIGINT)
+                RETURNS VARCHAR(9000)
+                LANGUAGE SQL
+                BEGIN
+                ATOMIC
+                DECLARE A_CURR_ID BIGINT DEFAULT 0;
+                --返回值
+                RETURN A_CURR_ID;
+                END
+            </sql>
         </case>
     </cases>
 </rule>

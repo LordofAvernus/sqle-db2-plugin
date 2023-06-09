@@ -2,16 +2,42 @@
     <ruleName>Db2_036</ruleName>
     <cases>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">select * from TABLE1;</sql>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE TABLE table36_11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111(id INTEGER, name VARCHAR(50));
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>128</value>
+                </param>
+            </params>
         </case>
         <case>
-            <sql desc="标准SQL">select id from TABLE1;</sql>
+            <sql desc="标准SQL">CREATE TABLE table36 (id INTEGER, name VARCHAR(50));</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>128</value>
+                </param>
+            </params>
         </case>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">select t.*,t2.* from TABLE1 t ,TABLE1_1 t2  where t.id = t2.id;</sql>
+            <sql desc="规则匹配" isMatchRule="true">CREATE INDEX table36_11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111_index_name ON table36 (id);</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>128</value>
+                </param>
+            </params>
         </case>
         <case>
-            <sql desc="标准SQL">select ta.id,tb.name from table1 ta,table1_1 tb where ta.id = tb.id;</sql>
+            <sql desc="标准SQL">CREATE INDEX table36_index_name ON table36 (id);</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>128</value>
+                </param>
+            </params>
         </case>
     </cases>
 </rule>

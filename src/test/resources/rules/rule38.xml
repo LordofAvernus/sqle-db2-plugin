@@ -2,16 +2,40 @@
     <ruleName>Db2_038</ruleName>
     <cases>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">select * from TABLE1;</sql>
+            <sql desc="规则匹配" isMatchRule="true">CREATE INDEX table38Index ON table38 (id,name);</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>idx_</value>
+                </param>
+            </params>
         </case>
         <case>
-            <sql desc="标准SQL">select id from TABLE1;</sql>
+            <sql desc="标准SQL">CREATE INDEX idx_table38Index ON table38 (id,name);</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>idx_</value>
+                </param>
+            </params>
         </case>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">select t.*,t2.* from TABLE1 t ,TABLE1_1 t2  where t.id = t2.id;</sql>
+            <sql desc="规则匹配" isMatchRule="true">CREATE INDEX name ON table38 (name) CLUSTER;</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>idx_</value>
+                </param>
+            </params>
         </case>
         <case>
-            <sql desc="标准SQL">select ta.id,tb.name from table1 ta,table1_1 tb where ta.id = tb.id;</sql>
+            <sql desc="标准SQL">CREATE INDEX idx_name ON table38(name) CLUSTER;</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>idx_</value>
+                </param>
+            </params>
         </case>
     </cases>
 </rule>

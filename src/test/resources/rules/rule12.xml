@@ -2,16 +2,31 @@
     <ruleName>Db2_012</ruleName>
     <cases>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">select * from TABLE1;</sql>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE TABLE TABLE12 (ID INT primary key NOT NULL,NAME VARCHAR(10));
+            </sql>
         </case>
         <case>
-            <sql desc="标准SQL">select id from TABLE1;</sql>
+            <sql desc="标准SQL">CREATE TABLE TABLE12 (ID INT  primary key NOT NULL,NAME VARCHAR(10));
+                COMMENT ON COLUMN TABLE12 .ID IS '编号';
+                COMMENT ON COLUMN TABLE12 .NAME2 IS '姓名';
+            </sql>
         </case>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">select t.*,t2.* from TABLE1 t ,TABLE1_1 t2  where t.id = t2.id;</sql>
+            <sql desc="规则匹配" isMatchRule="true">ALTER TABLE TABLE12 ADD COLUMN NAME2 VARCHAR(50);</sql>
         </case>
         <case>
-            <sql desc="标准SQL">select ta.id,tb.name from table1 ta,table1_1 tb where ta.id = tb.id;</sql>
+            <sql desc="标准SQL">ALTER TABLE TABLE12 ADD COLUMN NAME2 VARCHAR(50);
+                COMMENT ON COLUMN table12.NAME2 IS '姓名';
+            </sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">ALTER TABLE TABLE12 RENAME COLUMN NAME TO FIRST_NAME;</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">ALTER TABLE TABLE12 RENAME COLUMN NAME TO FIRST_NAME;
+                COMMENT ON COLUMN TABLE12.FIRST_NAME IS '第一个名字';
+            </sql>
         </case>
     </cases>
 </rule>

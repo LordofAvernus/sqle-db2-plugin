@@ -2,16 +2,48 @@
     <ruleName>Db2_020</ruleName>
     <cases>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">select * from TABLE1;</sql>
+            <sql desc="规则匹配" isMatchRule="true">
+                <![CDATA[
+                select id from table20 where id > 10 or age > 20 or age < 10 or name = '测试20';
+                ]]>
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>2</value>
+                </param>
+            </params>
         </case>
         <case>
-            <sql desc="标准SQL">select id from TABLE1;</sql>
+            <sql desc="标准SQL">select id from table20 where id > 10 or name = '测试20';</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>2</value>
+                </param>
+            </params>
         </case>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">select t.*,t2.* from TABLE1 t ,TABLE1_1 t2  where t.id = t2.id;</sql>
+            <sql desc="规则匹配" isMatchRule="true">
+                <![CDATA[
+                delete from table20 where id > 10 or age > 20 or age < 10 or name = '测试20';
+                ]]>
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>2</value>
+                </param>
+            </params>
         </case>
         <case>
-            <sql desc="标准SQL">select ta.id,tb.name from table1 ta,table1_1 tb where ta.id = tb.id;</sql>
+            <sql desc="标准SQL">delete from table20 where id = 10;</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>2</value>
+                </param>
+            </params>
         </case>
     </cases>
 </rule>

@@ -2,16 +2,16 @@
     <ruleName>Db2_049</ruleName>
     <cases>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">select * from TABLE1;</sql>
+            <sql desc="规则匹配" isMatchRule="true">CREATE view _table49View as select * from table49;</sql>
         </case>
         <case>
-            <sql desc="标准SQL">select id from TABLE1;</sql>
+            <sql desc="标准SQL">CREATE view table49view as select * from table49;</sql>
         </case>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">select t.*,t2.* from TABLE1 t ,TABLE1_1 t2  where t.id = t2.id;</sql>
+            <sql desc="规则匹配" isMatchRule="true">CREATE TABLE TABLE$50( id bigint,name varchar(25));</sql>
         </case>
         <case>
-            <sql desc="标准SQL">select ta.id,tb.name from table1 ta,table1_1 tb where ta.id = tb.id;</sql>
+            <sql desc="标准SQL">CREATE TABLE TABLE50( id bigint,name varchar(25));</sql>
         </case>
     </cases>
 </rule>

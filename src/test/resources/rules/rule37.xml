@@ -2,16 +2,16 @@
     <ruleName>Db2_037</ruleName>
     <cases>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">select * from TABLE1;</sql>
+            <sql desc="规则匹配" isMatchRule="true">CREATE TABLE sysac.table37 (id INTEGER, name VARCHAR(50));</sql>
         </case>
         <case>
-            <sql desc="标准SQL">select id from TABLE1;</sql>
+            <sql desc="标准SQL">CREATE TABLE table37 (id INTEGER, name VARCHAR(50));</sql>
         </case>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">select t.*,t2.* from TABLE1 t ,TABLE1_1 t2  where t.id = t2.id;</sql>
+            <sql desc="规则匹配" isMatchRule="true">CREATE INDEX sysac.table36_index_name ON table37 (id);</sql>
         </case>
         <case>
-            <sql desc="标准SQL">select ta.id,tb.name from table1 ta,table1_1 tb where ta.id = tb.id;</sql>
+            <sql desc="标准SQL">CREATE INDEX table36_index_name ON table37 (id);</sql>
         </case>
     </cases>
 </rule>
