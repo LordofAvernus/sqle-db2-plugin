@@ -125,7 +125,8 @@ public class Db2PluginGrpcServer {
         } else if (OsTypeUtil.isLinux() || OsTypeUtil.isMacOs()) {
             // 禁用 Netty 日志输出，防止SQLE接收日志后无法初始化该插件
             InternalLoggerFactory.setDefaultFactory(Slf4JLoggerFactory.INSTANCE);
-            ch.qos.logback.classic.Logger rootLog = (ch.qos.logback.classic.Logger) LoggerFactory.getLogger(ch.qos.logback.classic.Logger.ROOT_LOGGER_NAME);
+            ch.qos.logback.classic.Logger rootLog = (ch.qos.logback.classic.Logger) LoggerFactory
+                    .getLogger(ch.qos.logback.classic.Logger.ROOT_LOGGER_NAME);
             rootLog.setLevel(Level.OFF);
 
             socketPath = "/tmp/sqle-db2-plugin.socket";
@@ -265,7 +266,8 @@ public class Db2PluginGrpcServer {
                 }
                 resp.addAllRules(ruleList);
             } catch (Exception e) {
-                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
+                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
+                        .asException());
                 return;
             }
             responseObserver.onNext(resp.build());
@@ -287,24 +289,28 @@ public class Db2PluginGrpcServer {
                     conn = Db2Util.newConn(dsn);
                     // 切换数据库
                     if (StringUtils.isNotBlank(dsn.getDatabase().trim())) {
-                        preparedStatement = conn.prepareStatement("SET CURRENT SCHEMA = " + dsn.getDatabase().trim());
+                        preparedStatement =
+                                conn.prepareStatement("SET CURRENT SCHEMA = " + dsn.getDatabase().trim());
                         preparedStatement.executeUpdate();
                     }
                 } catch (Throwable e) {
-                    responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
+                    responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
+                            .asException());
                 } finally {
                     if (preparedStatement != null) {
                         try {
                             preparedStatement.close();
                         } catch (SQLException ex) {
-                            responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(ex)).asException());
+                            responseObserver.onError(Status.INTERNAL
+                                    .withDescription(ExceptionUtils.getFullStackTrace(ex)).asException());
                         }
                     }
                 }
             }
             try {
                 // 使用uuid作为sessionId
-                String sessionId = UUID.randomUUID().toString().replaceAll(RuleConstant.STRIKE_THROUGH, RuleConstant.BLANK);
+                String sessionId = UUID.randomUUID().toString()
+                        .replaceAll(RuleConstant.STRIKE_THROUGH, RuleConstant.BLANK);
                 resp.setSession(Session.newBuilder().setId(sessionId).build());
                 RuleCache ruleCache = new RuleCache();
                 ruleCache.setDsn(dsn);
@@ -325,11 +331,13 @@ public class Db2PluginGrpcServer {
                     try {
                         conn.close();
                     } catch (SQLException ex) {
-                        responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(ex)).asException());
+                        responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(ex))
+                                .asException());
                         return;
                     }
                 }
-                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
+                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
+                        .asException());
                 return;
             }
             responseObserver.onNext(resp.build());
@@ -379,7 +387,8 @@ public class Db2PluginGrpcServer {
                 sessionMap.remove(sessionId);
             } catch (Throwable e) {
                 log.error("invoke close exception:" + ExceptionUtils.getFullStackTrace(e));
-                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
+                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
+                        .asException());
                 return;
             }
             responseObserver.onNext(Empty.newBuilder().build());
@@ -404,7 +413,8 @@ public class Db2PluginGrpcServer {
                 resp.addAllNodes(nodes);
             } catch (Throwable e) {
                 log.error("parse method exception:{}", ExceptionUtils.getFullStackTrace(e));
-                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
+                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
+                        .asException());
                 return;
             }
             responseObserver.onNext(resp.build());
@@ -463,8 +473,10 @@ public class Db2PluginGrpcServer {
                         }
 
                         // 如果当前sql类型当前规则中不支持，跳过
-                        if (rule.getSqlTypeEnumList().stream().noneMatch(q -> q.compareTo(sqlParserResult.getSqlTypeEnum()) == 0)) {
-                            log.info(String.format("Audit规则：[%s][%s]不支持当前SQL类型的解析;", rule.getName(), rule.getDesc()));
+                        if (rule.getSqlTypeEnumList().stream()
+                                .noneMatch(q -> q.compareTo(sqlParserResult.getSqlTypeEnum()) == 0)) {
+                            log.info(String.format("Audit规则：[%s][%s]不支持当前SQL类型的解析;",
+                                    rule.getName(), rule.getDesc()));
                             continue;
                         }
 
@@ -482,7 +494,8 @@ public class Db2PluginGrpcServer {
                 }
             } catch (Throwable e) {
                 log.error("audit method exception:{}", ExceptionUtils.getFullStackTrace(e));
-                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
+                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
+                        .asException());
                 return;
             }
             responseObserver.onNext(auditResponse.build());
@@ -490,7 +503,8 @@ public class Db2PluginGrpcServer {
         }
 
         @Override
-        public void genRollbackSQL(GenRollbackSQLRequest request, StreamObserver<GenRollbackSQLResponse> responseObserver) {
+        public void genRollbackSQL(GenRollbackSQLRequest request,
+                                   StreamObserver<GenRollbackSQLResponse> responseObserver) {
             String sessionId = request.getSession().getId();
             GenRollbackSQLResponse.Builder resp = GenRollbackSQLResponse.newBuilder();
             RollbackSQL.Builder rollbackSql = RollbackSQL.newBuilder();
@@ -504,7 +518,8 @@ public class Db2PluginGrpcServer {
                 // TODO
             } catch (Exception e) {
                 log.error("genRollbackSQL method exception:{}", ExceptionUtils.getFullStackTrace(e));
-                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
+                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
+                        .asException());
                 return;
             }
             responseObserver.onNext(resp.build());
@@ -635,7 +650,8 @@ public class Db2PluginGrpcServer {
                 }
             } catch (Throwable e) {
                 log.error("ping method exception:{}", ExceptionUtils.getFullStackTrace(e));
-                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
+                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
+                        .asException());
                 return;
             }
             responseObserver.onNext(Empty.newBuilder().build());
@@ -665,7 +681,8 @@ public class Db2PluginGrpcServer {
                 resp.setResult(execResult);
             } catch (Throwable e) {
                 log.error("exec method exception:{}", ExceptionUtils.getFullStackTrace(e));
-                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
+                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
+                        .asException());
                 return;
             } finally {
                 closeResultSet(resultSet);
@@ -716,10 +733,12 @@ public class Db2PluginGrpcServer {
                         connection.rollback();
                     }
                 } catch (SQLException ex) {
-                    responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(ex)).asException());
+                    responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(ex))
+                            .asException());
                     return;
                 }
-                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
+                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
+                        .asException());
                 return;
             }
             responseObserver.onNext(txResp.build());
@@ -781,15 +800,18 @@ public class Db2PluginGrpcServer {
                                 list.add(QueryResultValue.newBuilder().setValue(clobValue).build());
                                 break;
                             case "BLOB":
-                                list.add(QueryResultValue.newBuilder().setValue(getBlobValue(resultSet, i)).build());
+                                list.add(QueryResultValue.newBuilder()
+                                        .setValue(getBlobValue(resultSet, i)).build());
                                 break;
                             case "BOOLEAN":
                                 row[i] = resultSet.getBoolean(i + 1);
-                                list.add(QueryResultValue.newBuilder().setValue(row[i] != null ? row[i].toString():"false").build());
+                                list.add(QueryResultValue.newBuilder()
+                                        .setValue(row[i] != null ? row[i].toString():"false").build());
                                 break;
                             default:
                                 row[i] = resultSet.getObject(i + 1);
-                                list.add(QueryResultValue.newBuilder().setValue(row[i] != null ? row[i].toString():"").build());
+                                list.add(QueryResultValue.newBuilder()
+                                        .setValue(row[i] != null ? row[i].toString():"").build());
                                 break;
                         }
                     }
@@ -801,7 +823,8 @@ public class Db2PluginGrpcServer {
                 responseObserver.onCompleted();
             } catch (Throwable e) {
                 log.error("query method exception:{}", ExceptionUtils.getFullStackTrace(e));
-                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
+                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
+                        .asException());
                 return;
             } finally {
                 closeResultSet(resultSet);
@@ -946,7 +969,8 @@ public class Db2PluginGrpcServer {
                 }
             } catch (Throwable e) {
                 log.error("getDatabases method exception:{}", ExceptionUtils.getFullStackTrace(e));
-                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
+                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
+                        .asException());
                 return;
             } finally {
                 closeResultSet(resultSet);
@@ -997,7 +1021,8 @@ public class Db2PluginGrpcServer {
 
     public static class GrpcStdioImpl extends GRPCStdioGrpc.GRPCStdioImplBase {
         @Override
-        public void streamStdio(com.google.protobuf.Empty request, StreamObserver<plugin.GrpcStdio.StdioData> responseObserver) {
+        public void streamStdio(com.google.protobuf.Empty request,
+                                StreamObserver<plugin.GrpcStdio.StdioData> responseObserver) {
             GrpcStdio.StdioData.Builder stdioData = GrpcStdio.StdioData.newBuilder();
             stdioData.setChannel(GrpcStdio.StdioData.Channel.STDOUT);
             stdioData.setData(ByteString.copyFrom("streamStdio return successfully".getBytes(StandardCharsets.UTF_8)));
