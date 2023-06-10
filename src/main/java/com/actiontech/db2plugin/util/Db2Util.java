@@ -891,4 +891,10 @@ public class Db2Util {
         }
         return flag;
     }
+
+    public static class SQLNotSupportException extends RuntimeException {
+        public SQLNotSupportException(String s) {
+            super(s);
+        }
+    }
 }

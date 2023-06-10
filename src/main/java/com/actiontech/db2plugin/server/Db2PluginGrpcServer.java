@@ -13,17 +13,8 @@ import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.grpc.*;
 import com.actiontech.db2plugin.interceptor.EnterpriseCheckGrpcInterceptor;
 import com.actiontech.db2plugin.rulehandler.AbstractRuleHandler;
-import com.actiontech.db2plugin.util.Db2ParserPool;
-import com.actiontech.db2plugin.util.Db2Util;
-import com.actiontech.db2plugin.util.OsTypeUtil;
-import com.actiontech.db2plugin.util.SqlParserUtil;
-import com.alibaba.druid.DbType;
-import com.alibaba.druid.sql.SQLUtils;
-import com.alibaba.druid.sql.ast.SQLStatement;
-import com.alibaba.druid.sql.dialect.db2.visitor.DB2OutputVisitor;
+import com.actiontech.db2plugin.util.*;
 import com.alibaba.druid.sql.parser.ParserException;
-import com.alibaba.druid.sql.parser.SQLParserFeature;
-import com.alibaba.druid.sql.visitor.ParameterizedOutputVisitorUtils;
 import com.google.protobuf.ByteString;
 import io.grpc.Server;
 import io.grpc.Status;
@@ -86,10 +77,6 @@ public class Db2PluginGrpcServer {
      * db2 parser pool,从池中获取antlr的parser
      */
     public static Db2ParserPool pool = Db2ParserPool.getInstance(20);
-    /**
-     * 未实现的规则id列表
-     */
-    public static List<Integer> notImplementRuleIdList = Collections.synchronizedList(new ArrayList<>());
 
     public static void main(String[] args) {
         try {
@@ -149,9 +136,6 @@ public class Db2PluginGrpcServer {
         }
         List<AbstractRuleHandler> ruleList = new ArrayList<>();
         for (int i = 1; i <= RuleConstant.RULE_LENGTH; i++) {
-            if (notImplementRuleIdList.contains(i)) {
-                continue;
-            }
             Class<?> aClass = Class.forName(RuleConstant.PRE_RULE + i);
             AbstractRuleHandler ruleHandler = (AbstractRuleHandler) aClass.newInstance();
             // 执行方法maintenanceParams，设置参数
@@ -507,23 +491,23 @@ public class Db2PluginGrpcServer {
                                    StreamObserver<GenRollbackSQLResponse> responseObserver) {
             String sessionId = request.getSession().getId();
             GenRollbackSQLResponse.Builder resp = GenRollbackSQLResponse.newBuilder();
-            RollbackSQL.Builder rollbackSql = RollbackSQL.newBuilder();
+            RollbackSQL.Builder rollbackSqlBuilder = RollbackSQL.newBuilder();
             try {
-                Connection conn = getConnection(sessionId);
-                if (null == conn) {
-                    log.error("genRollbackSQL method exception: connection is null");
-                    responseObserver.onError(Status.INTERNAL.withDescription("connection is null").asException());
-                    return;
-                }
-                // TODO
-            } catch (Exception e) {
-                log.error("genRollbackSQL method exception:{}", ExceptionUtils.getFullStackTrace(e));
+                String sql = StringUtils.trim(request.getSql().getQuery());
+                resp.setSql(RollbackSQL.newBuilder().setQuery(new GenRollbackSql(sessionId).getRollbackSql(sql)));
+                responseObserver.onNext(resp.build());
+                responseObserver.onCompleted();
+            } catch (Db2Util.SQLNotSupportException e) {
+                rollbackSqlBuilder.setMessage(e.getMessage());
+                resp.setSql(rollbackSqlBuilder);
+                responseObserver.onNext(resp.build());
+                responseObserver.onCompleted();
+            } catch (Throwable e) {
+                log.error("genRollbackSql method exception:{}", ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
                         .asException());
                 return;
             }
-            responseObserver.onNext(resp.build());
-            responseObserver.onCompleted();
         }
 
         /***
