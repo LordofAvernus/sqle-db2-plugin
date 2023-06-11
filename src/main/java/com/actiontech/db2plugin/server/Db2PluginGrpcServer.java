@@ -10,6 +10,7 @@ import com.actiontech.db2plugin.context.ContextResponse;
 import com.actiontech.db2plugin.enums.JdbcSqlTypeEnum;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
+import com.actiontech.db2plugin.exception.SqlNotSupportException;
 import com.actiontech.db2plugin.grpc.*;
 import com.actiontech.db2plugin.interceptor.EnterpriseCheckGrpcInterceptor;
 import com.actiontech.db2plugin.rulehandler.AbstractRuleHandler;
@@ -497,7 +498,7 @@ public class Db2PluginGrpcServer {
                 resp.setSql(RollbackSQL.newBuilder().setQuery(new GenRollbackSql(sessionId).getRollbackSql(sql)));
                 responseObserver.onNext(resp.build());
                 responseObserver.onCompleted();
-            } catch (Db2Util.SQLNotSupportException e) {
+            } catch (SqlNotSupportException e) {
                 rollbackSqlBuilder.setMessage(e.getMessage());
                 resp.setSql(rollbackSqlBuilder);
                 responseObserver.onNext(resp.build());
