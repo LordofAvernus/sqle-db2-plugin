@@ -14,9 +14,7 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang.exception.ExceptionUtils;
 
-import java.sql.Connection;
-import java.sql.ResultSet;
-import java.sql.Statement;
+import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -209,24 +207,44 @@ public class GenRollbackSql {
             for (DB2Parser.ColumnNameContext colNameCtx : ctx.searchedUpdate().assignmentClause().columnName()) {
                 updateCols.add(colNameCtx.getText());
             }
-            StringBuilder updateConditions = new StringBuilder(100);
-            for (int i = 0; i < ctx.searchedUpdate().searchCondition().getChildCount(); i++) {
-                updateConditions.append(ctx.searchedUpdate().searchCondition().getChild(i).getText());
-                updateConditions.append(RuleConstant.COMMA);
-            }
-            if (updateConditions.charAt(updateConditions.length() - 1) == RuleConstant.SINGLE_COMMA) {
-                updateConditions.deleteCharAt(updateConditions.length() - 1);
-            }
-            // 根据源表和列名生成回滚SQL的SET子句
+
+            // 生成回滚SQL的SET子句
             rollbackSql.append("UPDATE ").append(tableName).append(" SET ");
             String sep = "";
             for (String colName : updateCols) {
-                // TODO
                 rollbackSql.append(sep).append(colName).append(" = OLD.").append(colName);
                 sep = ",";
             }
-            // 使用更新条件生成回滚SQL的WHERE子句
-            rollbackSql.append(" WHERE ").append(updateConditions);
+
+            // 生成回滚SQL的WHERE子句
+            DB2Parser.SearchConditionContext scCtx = ctx.searchedUpdate().searchCondition();
+            if (scCtx != null) {
+                rollbackSql.append(" WHERE ");
+                if (scCtx.getChildCount() == 1 && scCtx.getChild(0) instanceof DB2Parser.PredicateContext) {
+                    // 如果where条件只有一个表达式，直接添加
+                    rollbackSql.append(scCtx.getChild(0).getText());
+                } else {
+                    // 处理where条件中包含in表达式或等号表达式的情况
+                    for (int i = 0; i < scCtx.getChildCount(); i++) {
+                        ParseTree node = scCtx.getChild(i);
+                        if (node instanceof DB2Parser.PredicateContext) {
+                            if (node.getChildCount() == 3 && node.getChild(1).getText().equals("IN")) {
+                                // 处理in表达式
+                                rollbackSql.append(node.getChild(0).getText()).append(" IN (")
+                                        .append(node.getChild(2).getText()).append(")");
+                            } else if (node.getChildCount() == 3 && node.getChild(1).getText().equals("=")) {
+                                // 处理等号表达式
+                                rollbackSql.append(node.getChild(0).getText()).append(" = ")
+                                        .append(node.getChild(2).getText());
+                            } else {
+                                rollbackSql.append(node.getText());
+                            }
+                        } else {
+                            rollbackSql.append(node.getText());
+                        }
+                    }
+                }
+            }
             return rollbackSql.toString();
         }
 
