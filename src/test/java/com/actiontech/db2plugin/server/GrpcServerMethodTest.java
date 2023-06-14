@@ -47,7 +47,7 @@ public class GrpcServerMethodTest {
     public void start() {
         try {
             // 初始参数值
-            Vo.dsn = DSN.newBuilder()
+            /*Vo.dsn = DSN.newBuilder()
                     .setHost("10.186.64.107")
                     .setPort("50000")
                     .setUser("db2inst1")
@@ -59,7 +59,7 @@ public class GrpcServerMethodTest {
                             .setDesc(RuleConstant.DATABASE_DESC)
                             .setType(RuleConstant.DATABASE_TYPE)
                             .build())
-                    .build();
+                    .build();*/
             db2PluginGrpcServer = new Db2PluginGrpcServer();
             db2PluginGrpcServer.start();
         } catch (Throwable e) {
@@ -234,7 +234,7 @@ public class GrpcServerMethodTest {
      * 参数类
      */
     static class Vo {
-        static DSN dsn;
+        static DSN dsn = DSN.newBuilder().build();
         static List<com.actiontech.db2plugin.grpc.Rule> ruleList = new ArrayList<>();
         static String parseSql = "";
         static List<String> auditSqls = new ArrayList<>();
