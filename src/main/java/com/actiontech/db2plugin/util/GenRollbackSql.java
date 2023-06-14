@@ -141,100 +141,9 @@ public class GenRollbackSql {
                 schema = ctx.dropSchemaClause().schemaName().getText();
                 rollbackSql.append("CREATE SCHEMA " + schema);
             } else if (ctx.dropTableClause() != null) {
-                String table = ctx.dropTableClause().tableName().getText();
-                String[] tableNameSplit = table.split("\\.");
-                if (tableNameSplit.length > 1) {
-                    schema = tableNameSplit[0];
-                    tableName = tableNameSplit[1];
-                } else {
-                    schema = this.context.getCurrentSchema().get();
-                    tableName = table;
-                }
-                // 查询系统表获取表结构
-                String sql = String.format("SELECT NAME,COLTYPE,LENGTH,NULLS,DEFAULT FROM SYSIBM.SYSCOLUMNS " +
-                        "WHERE AND TBCREATOR = '%s' AND TBNAME = '%s'", schema, tableName);
-                try (Statement stmt = this.context.getConnection().get().createStatement();
-                     ResultSet rs = stmt.executeQuery(sql)) {
-                    StringBuilder sb = new StringBuilder();
-                    sb.append("CREATE TABLE " + table + " (");
-                    while (rs.next()) {
-                        String columnName = rs.getString("NAME");
-                        String columnType = rs.getString("COLTYPE");
-                        String length = rs.getString("LENGTH");
-                        String nulls = rs.getString("NULLS");
-                        sb.append(columnName + " ");
-                        if ("VARCHAR".equals(columnType)) {
-                            sb.append(columnType + "(" + length + ") ");
-                        } else {
-                            sb.append(columnType + " ");
-                        }
-                        if ("N".equals(nulls)) {
-                            sb.append(" NOT NULL ");
-                        } else {
-                            sb.append(" NULL ");
-                        }
-                        // 将列定义追加到建表语句中
-                        sb.append(RuleConstant.COMMA);
-                    }
-                    // 删除最后一个逗号
-                    sb.deleteCharAt(sb.length() - 1);
-                    sb.append(");");
-                    rollbackSql.append(sb);
-                } catch (Throwable e) {
-                    log.error(ExceptionUtils.getFullStackTrace(e));
-                }
+                dropTableRollbackSql(ctx);
             } else if (ctx.dropIndexClause() != null) {
-                String indexName = "";
-                String index = ctx.dropIndexClause().indexName().getText();
-                String[] indexNameSplit = index.split("\\.");
-                if (indexNameSplit.length > 1) {
-                    schema = indexNameSplit[0];
-                    indexName = indexNameSplit[1];
-                } else {
-                    indexName = index;
-                }
-                if (StringUtils.isEmpty(schema)) {
-                    schema = this.context.getCurrentSchema().get();
-                }
-                // 查询系统表获取索引定义
-                String sql = String.format("SELECT NAME,TBNAME,COLNAMES,UNIQUERULE FROM SYSIBM.SYSINDEXES " +
-                                "WHERE TBCREATOR = '%s' AND NAME = '%s'",
-                        schema.trim().toUpperCase(), indexName.trim().toUpperCase());
-                try (Statement stmt = this.context.getConnection().get().createStatement();
-                     ResultSet rs = stmt.executeQuery(sql)) {
-                    if (rs.next()) {
-                        String tbname = rs.getString("TBNAME");
-                        String colnames = rs.getString("COLNAMES");
-                        String uniquerule = rs.getString("UNIQUERULE");
-                        colnames = StringUtils.removeStart(colnames, "+");
-                        String[] colnamesSplit = colnames.split("\\+");
-                        StringBuilder stringBuilder = new StringBuilder(100);
-                        stringBuilder.append("(");
-                        if (colnamesSplit.length > 1) {
-                            for (String colname : colnamesSplit) {
-                                stringBuilder.append(colname).append(",");
-                            }
-                        } else if (colnamesSplit.length == 1) {
-                            stringBuilder.append(colnamesSplit[0]).append(",");
-                        }
-                        if (stringBuilder.charAt(stringBuilder.length()-1) == ',') {
-                            stringBuilder.deleteCharAt(stringBuilder.length()-1);
-                        }
-                        stringBuilder.append(")");
-                        // 将索引定义追加到建表语句中
-                        String createIndex = " INDEX";
-                        if ("U".equals(uniquerule)) {
-                            createIndex = "UNIQUE INDEX";
-                        }
-                        rollbackSql.append(String.format("CREATE %s %s.%s ON %s%s;", createIndex,
-                                schema.trim().toUpperCase(), indexName.trim().toUpperCase(), tbname, stringBuilder));
-
-                    } else {
-                        throw new RuntimeException("index " + index + " not exist");
-                    }
-                } catch (Throwable e) {
-                    log.error(ExceptionUtils.getFullStackTrace(e));
-                }
+                dropIndexRollbackSql(ctx, schema);
             }
             return rollbackSql.toString();
         }
@@ -305,7 +214,7 @@ public class GenRollbackSql {
                 updateConditions.append(ctx.searchedUpdate().searchCondition().getChild(i).getText());
                 updateConditions.append(RuleConstant.COMMA);
             }
-            if (updateConditions.charAt(updateConditions.length() - 1) == ',') {
+            if (updateConditions.charAt(updateConditions.length() - 1) == RuleConstant.SINGLE_COMMA) {
                 updateConditions.deleteCharAt(updateConditions.length() - 1);
             }
             // 根据源表和列名生成回滚SQL的SET子句
@@ -339,7 +248,7 @@ public class GenRollbackSql {
                     deleteConditions.append(RuleConstant.COMMA);
                 }
             }
-            if (deleteConditions.charAt(deleteConditions.length() - 1) == ',') {
+            if (deleteConditions.charAt(deleteConditions.length() - 1) == RuleConstant.SINGLE_COMMA) {
                 deleteConditions.deleteCharAt(deleteConditions.length() - 1);
             }
             // Generate rollback SQL
@@ -351,6 +260,107 @@ public class GenRollbackSql {
             rollbackSql.append(deleteConditions);
             rollbackSql.append("));");
             return rollbackSql.toString();
+        }
+
+        private void dropIndexRollbackSql(DB2Parser.DropStatementContext ctx, String schema) {
+            String indexName = "";
+            String index = ctx.dropIndexClause().indexName().getText();
+            String[] indexNameSplit = index.split("\\.");
+            if (indexNameSplit.length > 1) {
+                schema = indexNameSplit[0];
+                indexName = indexNameSplit[1];
+            } else {
+                indexName = index;
+            }
+            if (StringUtils.isEmpty(schema)) {
+                schema = this.context.getCurrentSchema().get();
+            }
+            // 查询系统表获取索引定义
+            String sql = String.format("SELECT NAME,TBNAME,COLNAMES,UNIQUERULE FROM SYSIBM.SYSINDEXES " +
+                            "WHERE TBCREATOR = '%s' AND NAME = '%s'",
+                    schema.trim().toUpperCase(), indexName.trim().toUpperCase());
+            try (Statement stmt = this.context.getConnection().get().createStatement();
+                 ResultSet rs = stmt.executeQuery(sql)) {
+                if (rs.next()) {
+                    String tbname = rs.getString("TBNAME");
+                    String colnames = rs.getString("COLNAMES");
+                    String uniquerule = rs.getString("UNIQUERULE");
+                    colnames = StringUtils.removeStart(colnames, "+");
+                    String[] colnamesSplit = colnames.split("\\+");
+                    StringBuilder stringBuilder = new StringBuilder(100);
+                    stringBuilder.append("(");
+                    if (colnamesSplit.length > 1) {
+                        for (String colname : colnamesSplit) {
+                            stringBuilder.append(colname).append(RuleConstant.COMMA);
+                        }
+                    } else if (colnamesSplit.length == 1) {
+                        stringBuilder.append(colnamesSplit[0]).append(RuleConstant.COMMA);
+                    }
+                    if (stringBuilder.charAt(stringBuilder.length()-1) == RuleConstant.SINGLE_COMMA) {
+                        stringBuilder.deleteCharAt(stringBuilder.length()-1);
+                    }
+                    stringBuilder.append(")");
+                    // 将索引定义追加到建表语句中
+                    String createIndex = " INDEX";
+                    if ("U".equals(uniquerule)) {
+                        createIndex = "UNIQUE INDEX";
+                    }
+                    rollbackSql.append(String.format("CREATE %s %s.%s ON %s%s;", createIndex,
+                            schema.trim().toUpperCase(), indexName.trim().toUpperCase(), tbname, stringBuilder));
+
+                } else {
+                    throw new RuntimeException("index " + index + " not exist");
+                }
+            } catch (Throwable e) {
+                log.error(ExceptionUtils.getFullStackTrace(e));
+            }
+        }
+
+        private void dropTableRollbackSql(DB2Parser.DropStatementContext ctx) {
+            String schema;
+            String tableName;
+            String table = ctx.dropTableClause().tableName().getText();
+            String[] tableNameSplit = table.split("\\.");
+            if (tableNameSplit.length > 1) {
+                schema = tableNameSplit[0];
+                tableName = tableNameSplit[1];
+            } else {
+                schema = this.context.getCurrentSchema().get();
+                tableName = table;
+            }
+            // 查询系统表获取表结构
+            String sql = String.format("SELECT NAME,COLTYPE,LENGTH,NULLS,DEFAULT FROM SYSIBM.SYSCOLUMNS " +
+                    "WHERE AND TBCREATOR = '%s' AND TBNAME = '%s'", schema, tableName);
+            try (Statement stmt = this.context.getConnection().get().createStatement();
+                 ResultSet rs = stmt.executeQuery(sql)) {
+                StringBuilder sb = new StringBuilder();
+                sb.append("CREATE TABLE " + table + " (");
+                while (rs.next()) {
+                    String columnName = rs.getString("NAME");
+                    String columnType = rs.getString("COLTYPE");
+                    String length = rs.getString("LENGTH");
+                    String nulls = rs.getString("NULLS");
+                    sb.append(columnName + " ");
+                    if ("VARCHAR".equals(columnType)) {
+                        sb.append(columnType + "(" + length + ") ");
+                    } else {
+                        sb.append(columnType + " ");
+                    }
+                    if ("N".equals(nulls)) {
+                        sb.append(" NOT NULL ");
+                    } else {
+                        sb.append(" NULL ");
+                    }
+                    // 将列定义追加到建表语句中
+                    sb.append(RuleConstant.COMMA);
+                }
+                // 删除最后一个逗号
+                sb.deleteCharAt(sb.length() - 1);
+                sb.append(");");
+                rollbackSql.append(sb);
+            } catch (Throwable e) {
+                log.error(ExceptionUtils.getFullStackTrace(e));
+            }
         }
     }
 }
