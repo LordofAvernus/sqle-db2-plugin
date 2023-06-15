@@ -1,4 +1,4 @@
-package com.actiontech.db2plugin.plan;
+package com.actiontech.db2plugin.explain;
 
 import lombok.Data;
 
@@ -14,25 +14,27 @@ import java.util.concurrent.atomic.AtomicInteger;
  * @Date 2023/5/16 15:31
  */
 @Data
-public class DB2PlanAnalyser {
+public class ExplainAnalyser {
 
     private static String PT_DELETE;
 
     private static final String PT_EXPLAIN = "EXPLAIN PLAN SET QUERYNO = %d FOR %s";
 
-    private static final String SEL_STMT = "SELECT * FROM %s.EXPLAIN_STATEMENT WHERE QUERYNO = ? AND EXPLAIN_LEVEL = 'P' WITH UR";
+    private static final String SEL_STMT = "SELECT * FROM %s.EXPLAIN_STATEMENT WHERE QUERYNO = ? " +
+            "AND EXPLAIN_LEVEL = 'P' WITH UR";
 
-    private static AtomicInteger STMT_NO_GEN = new AtomicInteger(Long.valueOf(System.currentTimeMillis() / 10000000L).intValue());
+    private static AtomicInteger STMT_NO_GEN = new AtomicInteger(Long.valueOf(System.currentTimeMillis() / 10000000L)
+            .intValue());
 
     private String query;
 
     private String planTableSchema;
 
-    private List<DB2PlanNode> listNodes;
+    private List<ExplainNode> listNodes;
 
-    private DB2PlanStatement db2PlanStatement;
+    private ExplainStatement explainStatement;
 
-    public DB2PlanAnalyser(String query, String planTableSchema) {
+    public ExplainAnalyser(String query, String planTableSchema) {
         this.query = query;
         this.planTableSchema = planTableSchema;
     }
@@ -54,8 +56,8 @@ public class DB2PlanAnalyser {
             preparedStatement.setInt(1, stmtNo);
             rs = preparedStatement.executeQuery();
             rs.next();
-            db2PlanStatement = new DB2PlanStatement(conn, rs, planTableSchema);
-            listNodes = db2PlanStatement.buildNodes();
+            explainStatement = new ExplainStatement(conn, rs, planTableSchema);
+            listNodes = explainStatement.buildNodes();
             cleanExplainTables(conn, stmtNo, planTableSchema);
         } catch (SQLException e) {
             throw new RuntimeException(e);

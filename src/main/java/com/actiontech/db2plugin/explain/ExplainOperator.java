@@ -1,8 +1,9 @@
-package com.actiontech.db2plugin.plan;
+package com.actiontech.db2plugin.explain;
 
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.enums.DB2PlanOperatorType;
 import com.actiontech.db2plugin.util.CommonUtils;
+import com.actiontech.db2plugin.util.Db2Util;
 import lombok.Data;
 
 import java.sql.Connection;
@@ -18,32 +19,32 @@ import java.util.List;
  * @Date 2023/5/16 17:02
  */
 @Data
-public class DB2PlanOperator extends DB2PlanNode {
+public class ExplainOperator extends ExplainNode {
     private static final String SEL_BASE_SELECT;
 
     static {
-        StringBuilder sb = new StringBuilder(1024);
-        sb.append("SELECT *");
-        sb.append(" FROM %s.%s");
-        sb.append(" WHERE EXPLAIN_REQUESTER = ?"); // 1
-        sb.append("   AND EXPLAIN_TIME = ?"); // 2
-        sb.append("   AND SOURCE_NAME = ?");// 3
-        sb.append("   AND SOURCE_SCHEMA = ?");// 4
-        sb.append("   AND SOURCE_VERSION = ?");// 5
-        sb.append("   AND EXPLAIN_LEVEL = ?");// 6
-        sb.append("   AND STMTNO = ?");// 7
-        sb.append("   AND SECTNO = ?");// 8
-        sb.append("   AND OPERATOR_ID = ?");// 9
-        sb.append(" ORDER BY %s");// 9
-        sb.append(" WITH UR");
-        SEL_BASE_SELECT = sb.toString();
+        StringBuilder builder = new StringBuilder(1024);
+        builder.append("SELECT *");
+        builder.append(" FROM %s.%s");
+        builder.append(" WHERE EXPLAIN_REQUESTER = ?");
+        builder.append("   AND EXPLAIN_TIME = ?");
+        builder.append("   AND SOURCE_NAME = ?");
+        builder.append("   AND SOURCE_SCHEMA = ?");
+        builder.append("   AND SOURCE_VERSION = ?");
+        builder.append("   AND EXPLAIN_LEVEL = ?");
+        builder.append("   AND STMTNO = ?");
+        builder.append("   AND SECTNO = ?");
+        builder.append("   AND OPERATOR_ID = ?");
+        builder.append(" ORDER BY %s");
+        builder.append(" WITH UR");
+        SEL_BASE_SELECT = builder.toString();
     }
 
-    private DB2PlanStatement db2Statement;
+    private ExplainStatement db2Statement;
     private String planTableSchema;
 
-    private List<DB2PlanOperatorArgument> listArguments;
-    private List<DB2PlanOperatorPredicate> listPredicates;
+    private List<ExplainOperatorArgument> listArguments;
+    private List<ExplainOperatorPredicate> listPredicates;
 
     private String displayName;
     private String nodename;
@@ -54,18 +55,16 @@ public class DB2PlanOperator extends DB2PlanNode {
 
     private Double estimatedCardinality = -1d;
 
-    public DB2PlanOperator(Connection conn, ResultSet dbResult, DB2PlanStatement db2Statement, String planTableSchema) throws SQLException {
-
+    public ExplainOperator(Connection conn, ResultSet dbResult, ExplainStatement db2Statement, String planTableSchema)
+            throws SQLException {
         this.db2Statement = db2Statement;
         this.planTableSchema = planTableSchema;
-
-        this.operatorId = JDBCUtils.safeGetInteger(dbResult, "OPERATOR_ID");
-        this.operatorType = CommonUtils.valueOf(DB2PlanOperatorType.class, JDBCUtils.safeGetString(dbResult, "OPERATOR_TYPE"));
-        this.totalCost = JDBCUtils.safeGetDouble(dbResult, "TOTAL_COST");
-
+        this.operatorId = Db2Util.safeGetInteger(dbResult, "OPERATOR_ID");
+        this.operatorType = CommonUtils.valueOf(DB2PlanOperatorType.class,
+                Db2Util.safeGetString(dbResult, "OPERATOR_TYPE"));
+        this.totalCost = Db2Util.safeGetDouble(dbResult, "TOTAL_COST");
         this.nodename = buildName(operatorId);
         this.displayName = nodename + " - " + operatorType;
-
         loadChildren(conn);
     }
 
@@ -79,17 +78,19 @@ public class DB2PlanOperator extends DB2PlanNode {
         PreparedStatement ps = null;
         ResultSet rs = null;
         try {
-            ps = conn.prepareStatement(String.format(SEL_BASE_SELECT, planTableSchema, "EXPLAIN_ARGUMENT", "ARGUMENT_TYPE"));
+            ps = conn.prepareStatement(String.format(SEL_BASE_SELECT, planTableSchema, "EXPLAIN_ARGUMENT",
+                    "ARGUMENT_TYPE"));
             setQueryParameters(ps);
             rs = ps.executeQuery();
             while (rs.next()) {
-                listArguments.add(new DB2PlanOperatorArgument(rs));
+                listArguments.add(new ExplainOperatorArgument(rs));
             }
-            ps = conn.prepareStatement(String.format(SEL_BASE_SELECT, planTableSchema, "EXPLAIN_PREDICATE", "PREDICATE_ID"));
+            ps = conn.prepareStatement(String.format(SEL_BASE_SELECT, planTableSchema, "EXPLAIN_PREDICATE",
+                    "PREDICATE_ID"));
             setQueryParameters(ps);
             rs = ps.executeQuery();
             while (rs.next()) {
-                listPredicates.add(new DB2PlanOperatorPredicate(rs, this));
+                listPredicates.add(new ExplainOperatorPredicate(rs, this));
             }
         } catch (SQLException e) {
             throw new RuntimeException(e);

@@ -1,4 +1,6 @@
-package com.actiontech.db2plugin.plan;
+package com.actiontech.db2plugin.explain;
+
+import com.actiontech.db2plugin.util.Db2Util;
 
 import java.sql.ResultSet;
 import java.util.HashMap;
@@ -8,18 +10,16 @@ import java.util.Map;
  * @Author sunlaichao
  * @Date 2023/5/16 17:33
  */
-public class DB2PlanOperatorArgument {
-
+public class ExplainOperatorArgument {
     private static final Map<String, String> ARGUMENT_TYPES = new HashMap<>(256);
     private String argumentType;
     private String argumentValue;
 
-    public DB2PlanOperatorArgument(ResultSet dbResult) {
-
-        this.argumentType = JDBCUtils.safeGetStringTrimmed(dbResult, "ARGUMENT_TYPE");
-        this.argumentValue = JDBCUtils.safeGetStringTrimmed(dbResult, "ARGUMENT_VALUE");
+    public ExplainOperatorArgument(ResultSet dbResult) {
+        this.argumentType = Db2Util.safeGetStringTrimmed(dbResult, "ARGUMENT_TYPE");
+        this.argumentValue = Db2Util.safeGetStringTrimmed(dbResult, "ARGUMENT_VALUE");
         if (argumentValue == null) {
-            this.argumentValue = JDBCUtils.safeGetString(dbResult, "LONG_ARGUMENT_VALUE");
+            this.argumentValue = Db2Util.safeGetString(dbResult, "LONG_ARGUMENT_VALUE");
         }
     }
 
@@ -53,7 +53,6 @@ public class DB2PlanOperatorArgument {
         ARGUMENT_TYPES.put("BLDLEVEL", "Build Level");
         ARGUMENT_TYPES.put("HEAPUSE", "Heap Use");
         ARGUMENT_TYPES.put("PREPTIME", "Preparation Time");
-
         ARGUMENT_TYPES.put("AGGMODE", "Aggregate Mode");
         ARGUMENT_TYPES.put("APREUSE", "Reuse Bind Option?");
         ARGUMENT_TYPES.put("BACKJOIN", "Back join?");

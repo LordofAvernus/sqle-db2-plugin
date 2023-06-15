@@ -1,4 +1,4 @@
-package com.actiontech.db2plugin.plan;
+package com.actiontech.db2plugin.explain;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -7,14 +7,14 @@ import java.util.Collection;
  * @Author sunlaichao
  * @Date 2023/5/16 15:49
  */
-public abstract class DB2PlanNode {
-    private DB2PlanNode parent;
-    private Collection<DB2PlanNode> listNestedNodes = new ArrayList<>(64);
+public abstract class ExplainNode {
+    private ExplainNode parent;
+    private Collection<ExplainNode> listNestedNodes = new ArrayList<>(64);
 
-    protected DB2PlanNode() {
+    protected ExplainNode() {
     }
 
-    protected DB2PlanNode(DB2PlanNode node) {
+    protected ExplainNode(ExplainNode node) {
         this.parent = node.parent;
         this.listNestedNodes.addAll(node.listNestedNodes);
     }
@@ -31,15 +31,15 @@ public abstract class DB2PlanNode {
         return "";
     }
 
-    public void setParent(DB2PlanNode parent) {
+    public void setParent(ExplainNode parent) {
         this.parent = parent;
     }
 
-    public DB2PlanNode getParent() {
+    public ExplainNode getParent() {
         return parent;
     }
 
-    public Collection<DB2PlanNode> getNested() {
+    public Collection<ExplainNode> getNested() {
         return listNestedNodes;
     }
 }

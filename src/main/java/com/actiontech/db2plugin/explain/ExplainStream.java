@@ -1,7 +1,8 @@
-package com.actiontech.db2plugin.plan;
+package com.actiontech.db2plugin.explain;
 
 import com.actiontech.db2plugin.enums.DB2PlanNodeType;
 import com.actiontech.db2plugin.util.CommonUtils;
+import com.actiontech.db2plugin.util.Db2Util;
 
 import java.sql.ResultSet;
 
@@ -9,9 +10,9 @@ import java.sql.ResultSet;
  * @Author sunlaichao
  * @Date 2023/5/16 17:02
  */
-public class DB2PlanStream {
+public class ExplainStream {
 
-    private DB2PlanStatement db2Statement;
+    private ExplainStatement db2Statement;
 
     private Integer streamId;
 
@@ -26,36 +27,38 @@ public class DB2PlanStream {
 
     private Double streamCount;
 
-    public DB2PlanStream(ResultSet dbResult, DB2PlanStatement db2Statement) {
+    public ExplainStream(ResultSet dbResult, ExplainStatement db2Statement) {
         this.db2Statement = db2Statement;
 
-        this.streamId = JDBCUtils.safeGetInteger(dbResult, "STREAM_ID");
-        this.sourceType = CommonUtils.valueOf(DB2PlanNodeType.class, JDBCUtils.safeGetString(dbResult, "SOURCE_TYPE"));
-        this.sourceId = JDBCUtils.safeGetInteger(dbResult, "SOURCE_ID");
-        this.targetType = CommonUtils.valueOf(DB2PlanNodeType.class, JDBCUtils.safeGetString(dbResult, "TARGET_TYPE"));
-        this.targetId = JDBCUtils.safeGetInteger(dbResult, "TARGET_ID");
-        this.objectSchema = JDBCUtils.safeGetStringTrimmed(dbResult, "OBJECT_SCHEMA");
-        this.objectName = JDBCUtils.safeGetString(dbResult, "OBJECT_NAME");
-        this.streamCount = JDBCUtils.safeGetDouble(dbResult, "STREAM_COUNT");
+        this.streamId = Db2Util.safeGetInteger(dbResult, "STREAM_ID");
+        this.sourceType = CommonUtils.valueOf(DB2PlanNodeType.class,
+                Db2Util.safeGetString(dbResult, "SOURCE_TYPE"));
+        this.sourceId = Db2Util.safeGetInteger(dbResult, "SOURCE_ID");
+        this.targetType = CommonUtils.valueOf(DB2PlanNodeType.class,
+                Db2Util.safeGetString(dbResult, "TARGET_TYPE"));
+        this.targetId = Db2Util.safeGetInteger(dbResult, "TARGET_ID");
+        this.objectSchema = Db2Util.safeGetStringTrimmed(dbResult, "OBJECT_SCHEMA");
+        this.objectName = Db2Util.safeGetString(dbResult, "OBJECT_NAME");
+        this.streamCount = Db2Util.safeGetDouble(dbResult, "STREAM_COUNT");
     }
 
     public String getSourceName() {
         if (sourceType.equals(DB2PlanNodeType.O)) {
             // Operator
-            return DB2PlanOperator.buildName(sourceId);
+            return ExplainOperator.buildName(sourceId);
         } else {
             // Data Object
-            return DB2PlanObject.buildName(objectSchema, objectName);
+            return ExplainObject.buildName(objectSchema, objectName);
         }
     }
 
     public String getTargetName() {
         if (targetType.equals(DB2PlanNodeType.O)) {
             // Operator
-            return DB2PlanOperator.buildName(targetId);
+            return ExplainOperator.buildName(targetId);
         } else {
             // D: Data Object
-            return DB2PlanObject.buildName(objectSchema, objectName);
+            return ExplainObject.buildName(objectSchema, objectName);
         }
     }
     
@@ -87,7 +90,7 @@ public class DB2PlanStream {
         return objectName;
     }
 
-    public DB2PlanStatement getDb2Statement() {
+    public ExplainStatement getDb2Statement() {
         return db2Statement;
     }
 

@@ -3,7 +3,7 @@ package com.actiontech.db2plugin.util;
 import com.actiontech.db2plugin.bean.ExplainRecord;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.grpc.*;
-import com.actiontech.db2plugin.plan.*;
+import com.actiontech.db2plugin.explain.*;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
@@ -30,23 +30,23 @@ public class Db2Util {
 
     public static List<ExplainRecord> explainPlan(String rawSql, Connection conn) throws SQLException {
         List<ExplainRecord> resultList = new ArrayList<>();
-        DB2PlanAnalyser analyser = new DB2PlanAnalyser(rawSql, conn.getSchema());
+        ExplainAnalyser analyser = new ExplainAnalyser(rawSql, conn.getSchema());
         analyser.explain(conn);
-        DB2PlanStatement db2PlanStatement = analyser.getDb2PlanStatement();
-        DB2PlanNode rootNode = db2PlanStatement.getRootNode();
-        List<DB2PlanNode> list = new ArrayList<>();
-        List<DB2PlanNode> planNodes = getPlanNodes(rootNode, list);
+        ExplainStatement explainStatement = analyser.getExplainStatement();
+        ExplainNode rootNode = explainStatement.getRootNode();
+        List<ExplainNode> list = new ArrayList<>();
+        List<ExplainNode> planNodes = getPlanNodes(rootNode, list);
         planNodes.stream().forEach(x -> {
             ExplainRecord explainRecord = new ExplainRecord();
-            if (x instanceof DB2PlanOperator) {
-                DB2PlanOperator planOperator = (DB2PlanOperator) x;
+            if (x instanceof ExplainOperator) {
+                ExplainOperator planOperator = (ExplainOperator) x;
                 explainRecord.operator = planOperator.getOperatorType() != null ? planOperator.getOperatorType().toString() : "";
                 explainRecord.name = "";
                 explainRecord.id = planOperator.getOperatorId() != null ? String.valueOf(planOperator.getOperatorId()) : "";
                 explainRecord.estCardinality = planOperator.getEstimatedCardinality() != null ? planOperator.getEstimatedCardinality() : "";
                 explainRecord.totalCost = planOperator.getTotalCost() != null ? String.valueOf(planOperator.getTotalCost()) : "";
-            } else if (x instanceof DB2PlanObject) {
-                DB2PlanObject planObject = (DB2PlanObject) x;
+            } else if (x instanceof ExplainObject) {
+                ExplainObject planObject = (ExplainObject) x;
                 explainRecord.operator = "-";
                 explainRecord.name = planObject.getDisplayName() != null ? planObject.getDisplayName() : "";
                 explainRecord.id = "-";
@@ -836,13 +836,13 @@ public class Db2Util {
         }
     }
 
-    private static List getPlanNodes(DB2PlanNode rootNode, List<DB2PlanNode> list) {
-        if (rootNode instanceof DB2PlanOperator) {
+    private static List getPlanNodes(ExplainNode rootNode, List<ExplainNode> list) {
+        if (rootNode instanceof ExplainOperator) {
             list.add(rootNode);
-            Collection<DB2PlanNode> nested = rootNode.getNested();
+            Collection<ExplainNode> nested = rootNode.getNested();
             if (nested.size() != 0) {
-                for (DB2PlanNode node : nested) {
-                    if (node instanceof DB2PlanObject) {
+                for (ExplainNode node : nested) {
+                    if (node instanceof ExplainObject) {
                         list.add(node);
                     } else {
                         getPlanNodes(node, list);
@@ -851,6 +851,64 @@ public class Db2Util {
             }
         }
         return list;
+    }
+
+    public static String safeGetStringTrimmed(ResultSet dbResult, String columnName) {
+        try {
+            final String value = dbResult.getString(columnName);
+            if (value != null && !value.isEmpty()) {
+                return value.trim();
+            } else {
+                return value;
+            }
+        } catch (SQLException e) {
+            return null;
+        }
+    }
+
+    public static Timestamp safeGetTimestamp(ResultSet dbResult, String columnName) {
+        try {
+            return dbResult.getTimestamp(columnName);
+        } catch (SQLException e) {
+            return null;
+        }
+    }
+
+    public static Integer safeGetInteger(ResultSet dbResult, String columnName) {
+        try {
+            final int result = dbResult.getInt(columnName);
+            if (dbResult.wasNull()) {
+                return null;
+            } else {
+                return result;
+            }
+        } catch (SQLException e) {
+            return null;
+        }
+    }
+
+    public static double safeGetDouble(ResultSet dbResult, String columnName) {
+        try {
+            return dbResult.getDouble(columnName);
+        } catch (SQLException e) {
+            return 0.0;
+        }
+    }
+
+    public static String safeGetString(ResultSet dbResult, String columnName) {
+        try {
+            return dbResult.getString(columnName);
+        } catch (SQLException e) {
+            return null;
+        }
+    }
+
+    public static long safeGetLong(ResultSet dbResult, String columnName) {
+        try {
+            return dbResult.getLong(columnName);
+        } catch (SQLException e) {
+            return 0;
+        }
     }
 
 }

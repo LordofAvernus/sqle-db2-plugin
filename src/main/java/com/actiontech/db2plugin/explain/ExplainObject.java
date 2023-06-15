@@ -1,6 +1,7 @@
-package com.actiontech.db2plugin.plan;
+package com.actiontech.db2plugin.explain;
 
 import com.actiontech.db2plugin.constants.RuleConstant;
+import com.actiontech.db2plugin.util.Db2Util;
 import lombok.Data;
 
 import java.sql.ResultSet;
@@ -12,14 +13,12 @@ import java.text.DecimalFormat;
  * @Date 2023/5/16 17:02
  */
 @Data
-public class DB2PlanObject extends DB2PlanNode {
+public class ExplainObject extends ExplainNode {
     private String displayName;
     private String nodeName;
-
     private String objectSchema;
     private String objectName;
     private String objectType;
-
     private Timestamp createTime;
     private Timestamp statsTime;
     private Integer columnsCount;
@@ -57,56 +56,51 @@ public class DB2PlanObject extends DB2PlanNode {
     private Integer numDataParts;
     private String nullKeys;
 
-    public DB2PlanObject(ResultSet dbResult) {
-
-        this.objectSchema = JDBCUtils.safeGetStringTrimmed(dbResult, "OBJECT_SCHEMA");
-        this.objectName = JDBCUtils.safeGetString(dbResult, "OBJECT_NAME");
-        this.objectType = JDBCUtils.safeGetString(dbResult, "OBJECT_TYPE");
-
-        this.createTime = JDBCUtils.safeGetTimestamp(dbResult, "CREATE_TIME");
-        this.statsTime = JDBCUtils.safeGetTimestamp(dbResult, "STATISTICS_TIME");
-        this.columnsCount = JDBCUtils.safeGetInteger(dbResult, "COLUMN_COUNT");
-        this.rowCount = JDBCUtils.safeGetInteger(dbResult, "ROW_COUNT");
-        this.width = JDBCUtils.safeGetInteger(dbResult, "WIDTH");
-        this.pages = JDBCUtils.safeGetLong(dbResult, "PAGES");
-        this.distinct = JDBCUtils.safeGetString(dbResult, "DISTINCT");
-        this.tablespaceName = JDBCUtils.safeGetString(dbResult, "TABLESPACE_NAME");
-        this.overHead = JDBCUtils.safeGetDouble(dbResult, "OVERHEAD");
-        this.transferRate = JDBCUtils.safeGetDouble(dbResult, "TRANSFER_RATE");
-        this.prefetchSize = JDBCUtils.safeGetInteger(dbResult, "PREFETCHSIZE");
-        this.extentSize = JDBCUtils.safeGetInteger(dbResult, "EXTENTSIZE");
-        this.cluster = JDBCUtils.safeGetDouble(dbResult, "CLUSTER");
-        this.nLeaf = JDBCUtils.safeGetLong(dbResult, "NLEAF");
-        this.nLevels = JDBCUtils.safeGetInteger(dbResult, "NLEVELS");
-        this.fullKeyCard = JDBCUtils.safeGetLong(dbResult, "FULLKEYCARD");
-        this.overFlow = JDBCUtils.safeGetLong(dbResult, "OVERFLOW");
-        this.firstKeyCard = JDBCUtils.safeGetLong(dbResult, "FIRSTKEYCARD");
-        this.first2KeyCard = JDBCUtils.safeGetLong(dbResult, "FIRST2KEYCARD");
-        this.first3KeyCard = JDBCUtils.safeGetLong(dbResult, "FIRST3KEYCARD");
-        this.first4KeyCard = JDBCUtils.safeGetLong(dbResult, "FIRST4KEYCARD");
-        this.sequentialPages = JDBCUtils.safeGetLong(dbResult, "SEQUENTIAL_PAGES");
-        this.density = JDBCUtils.safeGetInteger(dbResult, "DENSITY");
-        this.statsSrc = JDBCUtils.safeGetString(dbResult, "STATS_SRC");
-        this.avgSequenceGap = JDBCUtils.safeGetDouble(dbResult, "AVERAGE_SEQUENCE_GAP");
-        this.avgSequenceFetchGap = JDBCUtils.safeGetDouble(dbResult, "AVERAGE_SEQUENCE_FETCH_GAP");
-        this.avgSequencePages = JDBCUtils.safeGetDouble(dbResult, "AVERAGE_SEQUENCE_PAGES");
-        this.avgSequenceFetchPages = JDBCUtils.safeGetDouble(dbResult, "AVERAGE_SEQUENCE_FETCH_PAGES");
-        this.avgRandomFetchPages = JDBCUtils.safeGetDouble(dbResult, "AVERAGE_RANDOM_FETCH_PAGES");
-        this.numRIDs = JDBCUtils.safeGetLong(dbResult, "NUMRIDS");
-        this.numRIDsDeleted = JDBCUtils.safeGetLong(dbResult, "NUMRIDS_DELETED");
-        this.numEmptyLeafs = JDBCUtils.safeGetLong(dbResult, "NUM_EMPTY_LEAFS");
-        this.activeBlocks = JDBCUtils.safeGetLong(dbResult, "ACTIVE_BLOCKS");
-        this.numDataParts = JDBCUtils.safeGetInteger(dbResult, "NUM_DATA_PARTS");
-        this.nullKeys = JDBCUtils.safeGetString(dbResult, "NULLKEYS");
-
+    public ExplainObject(ResultSet dbResult) {
+        this.objectSchema = Db2Util.safeGetStringTrimmed(dbResult, "OBJECT_SCHEMA");
+        this.objectName = Db2Util.safeGetString(dbResult, "OBJECT_NAME");
+        this.objectType = Db2Util.safeGetString(dbResult, "OBJECT_TYPE");
+        this.createTime = Db2Util.safeGetTimestamp(dbResult, "CREATE_TIME");
+        this.statsTime = Db2Util.safeGetTimestamp(dbResult, "STATISTICS_TIME");
+        this.columnsCount = Db2Util.safeGetInteger(dbResult, "COLUMN_COUNT");
+        this.rowCount = Db2Util.safeGetInteger(dbResult, "ROW_COUNT");
+        this.width = Db2Util.safeGetInteger(dbResult, "WIDTH");
+        this.pages = Db2Util.safeGetLong(dbResult, "PAGES");
+        this.distinct = Db2Util.safeGetString(dbResult, "DISTINCT");
+        this.tablespaceName = Db2Util.safeGetString(dbResult, "TABLESPACE_NAME");
+        this.overHead = Db2Util.safeGetDouble(dbResult, "OVERHEAD");
+        this.transferRate = Db2Util.safeGetDouble(dbResult, "TRANSFER_RATE");
+        this.prefetchSize = Db2Util.safeGetInteger(dbResult, "PREFETCHSIZE");
+        this.extentSize = Db2Util.safeGetInteger(dbResult, "EXTENTSIZE");
+        this.cluster = Db2Util.safeGetDouble(dbResult, "CLUSTER");
+        this.nLeaf = Db2Util.safeGetLong(dbResult, "NLEAF");
+        this.nLevels = Db2Util.safeGetInteger(dbResult, "NLEVELS");
+        this.fullKeyCard = Db2Util.safeGetLong(dbResult, "FULLKEYCARD");
+        this.overFlow = Db2Util.safeGetLong(dbResult, "OVERFLOW");
+        this.firstKeyCard = Db2Util.safeGetLong(dbResult, "FIRSTKEYCARD");
+        this.first2KeyCard = Db2Util.safeGetLong(dbResult, "FIRST2KEYCARD");
+        this.first3KeyCard = Db2Util.safeGetLong(dbResult, "FIRST3KEYCARD");
+        this.first4KeyCard = Db2Util.safeGetLong(dbResult, "FIRST4KEYCARD");
+        this.sequentialPages = Db2Util.safeGetLong(dbResult, "SEQUENTIAL_PAGES");
+        this.density = Db2Util.safeGetInteger(dbResult, "DENSITY");
+        this.statsSrc = Db2Util.safeGetString(dbResult, "STATS_SRC");
+        this.avgSequenceGap = Db2Util.safeGetDouble(dbResult, "AVERAGE_SEQUENCE_GAP");
+        this.avgSequenceFetchGap = Db2Util.safeGetDouble(dbResult, "AVERAGE_SEQUENCE_FETCH_GAP");
+        this.avgSequencePages = Db2Util.safeGetDouble(dbResult, "AVERAGE_SEQUENCE_PAGES");
+        this.avgSequenceFetchPages = Db2Util.safeGetDouble(dbResult, "AVERAGE_SEQUENCE_FETCH_PAGES");
+        this.avgRandomFetchPages = Db2Util.safeGetDouble(dbResult, "AVERAGE_RANDOM_FETCH_PAGES");
+        this.numRIDs = Db2Util.safeGetLong(dbResult, "NUMRIDS");
+        this.numRIDsDeleted = Db2Util.safeGetLong(dbResult, "NUMRIDS_DELETED");
+        this.numEmptyLeafs = Db2Util.safeGetLong(dbResult, "NUM_EMPTY_LEAFS");
+        this.activeBlocks = Db2Util.safeGetLong(dbResult, "ACTIVE_BLOCKS");
+        this.numDataParts = Db2Util.safeGetInteger(dbResult, "NUM_DATA_PARTS");
+        this.nullKeys = Db2Util.safeGetString(dbResult, "NULLKEYS");
         this.nodeName = buildName(objectSchema, objectName);
-
         this.displayName = objectType + ": " + nodeName;
     }
 
-    DB2PlanObject(DB2PlanObject copy) {
+    ExplainObject(ExplainObject copy) {
         // super(copy);
-
         this.displayName = copy.getDisplayName();
         this.nodeName = copy.getNodeName();
         this.objectSchema = copy.getObjectSchema();

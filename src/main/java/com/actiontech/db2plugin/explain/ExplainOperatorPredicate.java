@@ -1,4 +1,6 @@
-package com.actiontech.db2plugin.plan;
+package com.actiontech.db2plugin.explain;
+
+import com.actiontech.db2plugin.util.Db2Util;
 
 import java.sql.ResultSet;
 
@@ -6,9 +8,9 @@ import java.sql.ResultSet;
  * @Author sunlaichao
  * @Date 2023/5/16 17:34
  */
-public class DB2PlanOperatorPredicate {
+public class ExplainOperatorPredicate {
 
-    private DB2PlanOperator db2Operator;
+    private ExplainOperator db2Operator;
 
     private Integer predicateId;
     private String howApplied;
@@ -17,18 +19,12 @@ public class DB2PlanOperatorPredicate {
 
     private String displayName;
 
-    // ------------
-    // Constructors
-    // ------------
-
-    public DB2PlanOperatorPredicate(ResultSet dbResult, DB2PlanOperator db2Operator) {
+    public ExplainOperatorPredicate(ResultSet dbResult, ExplainOperator db2Operator) {
         this.db2Operator = db2Operator;
-
-        this.predicateId = JDBCUtils.safeGetInteger(dbResult, "PREDICATE_ID");
-        this.howApplied = JDBCUtils.safeGetString(dbResult, "HOW_APPLIED");
-        this.whenEvaluated = JDBCUtils.safeGetString(dbResult, "WHEN_EVALUATED");
-        this.predicateText = JDBCUtils.safeGetString(dbResult, "PREDICATE_TEXT");
-
+        this.predicateId = Db2Util.safeGetInteger(dbResult, "PREDICATE_ID");
+        this.howApplied = Db2Util.safeGetString(dbResult, "HOW_APPLIED");
+        this.whenEvaluated = Db2Util.safeGetString(dbResult, "WHEN_EVALUATED");
+        this.predicateText = Db2Util.safeGetString(dbResult, "PREDICATE_TEXT");
         StringBuilder sb = new StringBuilder(32);
         sb.append(predicateId);
         if (whenEvaluated != null) {
@@ -69,7 +65,7 @@ public class DB2PlanOperatorPredicate {
         return predicateText;
     }
 
-    public DB2PlanOperator getDb2Operator() {
+    public ExplainOperator getDb2Operator() {
         return db2Operator;
     }
 
