@@ -1,0 +1,11 @@
+<rule>
+    <ruleName>Db2_005</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">CREATE VIEW TABLE5_1 AS SELECT ID  FROM TABLE5 t  WHERE  NAME = 'Brazil';</sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">CREATE VIEW TABLE5_2 AS select NAME from TABLE5 WHERE ID =1;</sql>
+        </case>
+    </cases>
+</rule>

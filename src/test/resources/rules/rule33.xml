@@ -1,0 +1,11 @@
+<rule>
+    <ruleName>Db2_033</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">SELECT a.id FROM table33 a;</sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">update db2inst1.table33 set value = 1;</sql>
+        </case>
+    </cases>
+</rule>

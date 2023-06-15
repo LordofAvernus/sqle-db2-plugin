@@ -1,0 +1,41 @@
+<rule>
+    <ruleName>Db2_016</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">CREATE INDEX table16Index ON table16 (id,name,age,gender,class);</sql>
+            <params>
+                <param>
+                    <key>index_count</key>
+                    <value>3</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="标准SQL">CREATE INDEX table16Index ON table16 (id,name);</sql>
+            <params>
+                <param>
+                    <key>index_count</key>
+                    <value>3</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">CREATE INDEX table16_1Index ON table16_1 (id,name,age,gender);</sql>
+            <params>
+                <param>
+                    <key>index_count</key>
+                    <value>3</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="标准SQL">CREATE INDEX table16_1Index ON table16_1 (id);</sql>
+            <params>
+                <param>
+                    <key>index_count</key>
+                    <value>3</value>
+                </param>
+            </params>
+        </case>
+    </cases>
+</rule>

@@ -2,7 +2,7 @@ package com.actiontech.db2plugin.server;
 
 import ch.qos.logback.classic.Level;
 import com.actiontech.db2plugin.bean.Response;
-import com.actiontech.db2plugin.bean.RuleCache;
+import com.actiontech.db2plugin.bean.PluginCache;
 import com.actiontech.db2plugin.bean.SqlParserResult;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.context.Context;
@@ -14,7 +14,10 @@ import com.actiontech.db2plugin.exception.SqlNotSupportException;
 import com.actiontech.db2plugin.grpc.*;
 import com.actiontech.db2plugin.interceptor.EnterpriseCheckGrpcInterceptor;
 import com.actiontech.db2plugin.rulehandler.AbstractRuleHandler;
-import com.actiontech.db2plugin.util.*;
+import com.actiontech.db2plugin.util.Db2ParserPool;
+import com.actiontech.db2plugin.util.Db2Util;
+import com.actiontech.db2plugin.util.OsTypeUtil;
+import com.actiontech.db2plugin.util.SqlParserUtil;
 import com.alibaba.druid.sql.parser.ParserException;
 import com.google.protobuf.ByteString;
 import io.grpc.Server;
@@ -65,7 +68,7 @@ public class Db2PluginGrpcServer {
     /***
      * 会话map，存储会话对应的数据库连接
      */
-    public static Map<String, RuleCache> sessionMap = new ConcurrentHashMap<>(100);
+    public static Map<String, PluginCache> sessionMap = new ConcurrentHashMap<>(100);
     /**
      * grpc sever
      */
@@ -176,7 +179,7 @@ public class Db2PluginGrpcServer {
          */
         private static Connection getConnection(String sessionId) {
             Connection connection = null;
-            RuleCache ruleCache = sessionMap.get(sessionId);
+            PluginCache ruleCache = sessionMap.get(sessionId);
             if (ruleCache != null && ruleCache.getConn() != null) {
                 connection = ruleCache.getConn();
             }
@@ -274,8 +277,7 @@ public class Db2PluginGrpcServer {
                     conn = Db2Util.newConn(dsn);
                     // 切换数据库
                     if (StringUtils.isNotBlank(dsn.getDatabase().trim())) {
-                        preparedStatement =
-                                conn.prepareStatement("SET CURRENT SCHEMA = " + dsn.getDatabase().trim());
+                        preparedStatement = conn.prepareStatement("SET CURRENT SCHEMA = " + dsn.getDatabase().trim());
                         preparedStatement.executeUpdate();
                     }
                 } catch (Throwable e) {
@@ -297,7 +299,7 @@ public class Db2PluginGrpcServer {
                 String sessionId = UUID.randomUUID().toString()
                         .replaceAll(RuleConstant.STRIKE_THROUGH, RuleConstant.BLANK);
                 resp.setSession(Session.newBuilder().setId(sessionId).build());
-                RuleCache ruleCache = new RuleCache();
+                PluginCache ruleCache = new PluginCache();
                 ruleCache.setDsn(dsn);
                 ruleCache.setConn(conn);
                 // 规则list增加安全控制
@@ -365,7 +367,7 @@ public class Db2PluginGrpcServer {
         public void close(CloseRequest request, StreamObserver<Empty> responseObserver) {
             String sessionId = request.getSession().getId();
             try {
-                RuleCache ruleCache = sessionMap.get(sessionId);
+                PluginCache ruleCache = sessionMap.get(sessionId);
                 if (ruleCache != null && ruleCache.getConn() != null) {
                     ruleCache.getConn().close();
                 }

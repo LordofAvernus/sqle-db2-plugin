@@ -1,0 +1,17 @@
+<rule>
+    <ruleName>Db2_004</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">DROP TABLE TABLE4;</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">DROP INDEX NAME;</sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">DROP VIEW TABLE4_1;</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">DROP INDEX AGE;</sql>
+        </case>
+    </cases>
+</rule>

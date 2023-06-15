@@ -1,0 +1,33 @@
+<rule>
+    <ruleName>Db2_012</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE TABLE TABLE12 (ID INT primary key NOT NULL,NAME VARCHAR(10));
+            </sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                CREATE TABLE TABLE12(ID INT primary key NOT NULL, NAME VARCHAR(10));
+                COMMENT ON COLUMN TABLE12.ID IS '编号';
+                COMMENT ON COLUMN TABLE12.NAME IS '姓名';
+            </sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">ALTER TABLE TABLE12 ADD COLUMN NAME2 VARCHAR(50);</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">ALTER TABLE TABLE12 ADD COLUMN NAME2 VARCHAR(50);
+                COMMENT ON COLUMN table12.NAME2 IS '姓名';
+            </sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">ALTER TABLE TABLE12 RENAME COLUMN NAME TO FIRST_NAME;</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">ALTER TABLE TABLE12 RENAME COLUMN NAME TO FIRST_NAME;
+                COMMENT ON COLUMN TABLE12.FIRST_NAME IS '第一个名字';
+            </sql>
+        </case>
+    </cases>
+</rule>

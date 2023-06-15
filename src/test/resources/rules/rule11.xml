@@ -1,0 +1,21 @@
+<rule>
+    <ruleName>Db2_011</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">create table table11 (id integer  primary key NOT NULL);</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">create table  table11 (id integer  primary key NOT NULL);
+                comment ON TABLE  table11 is '测试表';
+            </sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">create table table11_1 (id integer,name varchar(10));</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">create table table11_1 (id integer,name varchar(10));
+                comment ON TABLE  table11_1 is '测试表';
+            </sql>
+        </case>
+    </cases>
+</rule>

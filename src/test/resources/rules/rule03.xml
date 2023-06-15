@@ -1,0 +1,25 @@
+<rule>
+    <ruleName>Db2_003</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                <![CDATA[
+                SELECT * FROM TABLE3 t GROUP BY t.ID HAVING COUNT(t.ID) > 1;
+                ]]>
+            </sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">select a.id from table3 a group by a.id;</sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                <![CDATA[
+                SELECT t2.name FROM TABLE3 t,TABLE3_1 t2 GROUP BY t2.name HAVING COUNT(t2.name) > 0;
+                ]]>
+            </sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">select b.name from table3 a,table3_1 b group by b.name;</sql>
+        </case>
+    </cases>
+</rule>

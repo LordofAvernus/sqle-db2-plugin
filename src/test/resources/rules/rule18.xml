@@ -1,0 +1,19 @@
+<rule>
+    <ruleName>Db2_018</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                create table table18 (id char(8) not null primary key, name char(8));
+            </sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">create table DB2INST1.table18 (id char(8) not null primary key, name char(8));</sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">drop table DB2INST1.table18,table18_1;</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">drop table DB2INST1.table18 ;drop table DB2INST1.table18;</sql>
+        </case>
+    </cases>
+</rule>

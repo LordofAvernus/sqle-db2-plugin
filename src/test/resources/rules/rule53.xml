@@ -1,0 +1,41 @@
+<rule>
+    <ruleName>Db2_053</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">CREATE unique INDEX table53Index ON table53 (id,name);</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>uniq_</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="标准SQL">CREATE unique INDEX uniq_table53Index ON table53 (id,name);</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>uniq_</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">alter table table53 add constraint index_name unique (name);</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>uniq_</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="标准SQL">alter table table53 add constraint uniq_index_name unique (name);</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>uniq_</value>
+                </param>
+            </params>
+        </case>
+    </cases>
+</rule>

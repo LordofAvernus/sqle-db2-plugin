@@ -1,0 +1,21 @@
+<rule>
+    <ruleName>Db2_014</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">select * from table14;</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">select name from table14 where id = 3;</sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">select id from table14;</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                <![CDATA[
+                select id from table14 where id > 4;
+                ]]>
+            </sql>
+        </case>
+    </cases>
+</rule>

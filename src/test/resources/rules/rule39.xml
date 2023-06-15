@@ -1,0 +1,56 @@
+<rule>
+    <ruleName>Db2_039</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+               create table table39 (ID  INTEGER primary key NOT NULL,
+                NAME VARCHAR(250), AGE INTEGER,
+                gender VARCHAR(250),teacher VARCHAR(250));
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>3</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="标准SQL">create table table39 (ID  INTEGER primary key NOT NULL,NAME VARCHAR(250));</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>100</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                create table table39_1 (ID INTEGER primary key NOT NULL,
+                NAME VARCHAR(250),
+                AGE INTEGER,
+                gender VARCHAR(250),
+                teacher VARCHAR(250));
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>4</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                create table table39_1 (ID  INTEGER primary key NOT NULL,
+                NAME VARCHAR(250),
+                AGE INTEGER,
+                gender VARCHAR(250));
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>100</value>
+                </param>
+            </params>
+        </case>
+    </cases>
+</rule>

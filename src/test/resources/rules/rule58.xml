@@ -1,0 +1,13 @@
+<rule>
+    <ruleName>Db2_058</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">CREATE INDEX TABLE58_index2 ON TABLE58 (id);</sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                alter table TABLE58 add constraint uniq_table58Index unique (id,name);
+            </sql>
+        </case>
+    </cases>
+</rule>
