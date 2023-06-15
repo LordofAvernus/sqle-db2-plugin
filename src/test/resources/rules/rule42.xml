@@ -1,0 +1,25 @@
+<rule>
+    <ruleName>Db2_042</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">select * from table42 where id in (select id from table42_1);</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>0.01</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                UPDATE table42 SET name = (select name  from table42_1 where id = 1);
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>0.01</value>
+                </param>
+            </params>
+        </case>
+    </cases>
+</rule>

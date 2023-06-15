@@ -1,0 +1,21 @@
+<rule>
+    <ruleName>Db2_024</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">SELECT t.ID,t2.ID FROM TABLE24 t,TABLE24_1 t2;</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">SELECT t.ID,t2.ID FROM TABLE24 t,TABLE24_1 t2 where t.id = t2.id;</sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                delete from table24 where id in (SELECT t.ID FROM TABLE24_1 t,TABLE24_2 t2);
+            </sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                delete from table24 where id in (SELECT t.ID,t2.ID FROM TABLE24_1 t,TABLE24_2 t2 where t.id=t2.id);
+            </sql>
+        </case>
+    </cases>
+</rule>

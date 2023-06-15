@@ -1,0 +1,21 @@
+<rule>
+    <ruleName>Db2_032</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                SELECT * FROM table32 WHERE age = (SELECT MAX(age) FROM table32_1);
+            </sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">SELECT * FROM table32 WHERE age = '24';</sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                delete from table32 where age = (SELECT MAX(age) FROM table32_1);
+            </sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">delete from table32 where age = '24';</sql>
+        </case>
+    </cases>
+</rule>

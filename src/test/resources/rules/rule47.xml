@@ -1,0 +1,48 @@
+<rule>
+    <ruleName>Db2_047</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE TABLE table47 (id integer primary KEY NOT null,
+                name varchar(250) ,
+                age varchar(250) ,proname CLOB );
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>CLOB</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                CREATE TABLE table47 (id integer  primary KEY NOT null,name varchar(250) ,
+                age varchar(250) ,proname varchar(250));
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>空</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">ALTER TABLE table47_1 ALTER COLUMN age SET DATA TYPE CLOB;</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>CLOB</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="标准SQL">ALTER TABLE table47_1 ALTER COLUMN age SET DATA TYPE varchar(250);</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>空</value>
+                </param>
+            </params>
+        </case>
+    </cases>
+</rule>

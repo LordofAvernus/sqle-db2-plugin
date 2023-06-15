@@ -1,0 +1,17 @@
+<rule>
+    <ruleName>Db2_002</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">update TABLE2 set id = 1;</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">update table2  set  id = 2 where age = 10;</sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">DELETE FROM TABLE2;</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">delete from table2 where id = 1;</sql>
+        </case>
+    </cases>
+</rule>

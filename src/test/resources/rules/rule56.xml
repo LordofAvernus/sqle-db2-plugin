@@ -1,0 +1,8 @@
+<rule>
+    <ruleName>Db2_056</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">alter table table56_1 drop foreign KEY table56_1_fk;</sql>
+        </case>
+    </cases>
+</rule>

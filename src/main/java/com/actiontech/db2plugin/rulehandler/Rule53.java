@@ -48,7 +48,7 @@ public class Rule53 extends AbstractRuleHandler {
     public void maintenanceParams() {
         params = new ArrayList<>();
         Param param = new Param();
-        param.setKey(RuleConstant.CONSTANT_UNIQUE);
+        param.setKey(RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME);
         param.setValue("uniq_");
         param.setDesc("可配置索引前缀");
         param.setType(RuleConstant.PARAM_TYPE_STRING);

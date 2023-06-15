@@ -1,0 +1,17 @@
+<rule>
+    <ruleName>Db2_050</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">CREATE TABLE Table50( id bigint,name varchar(25));</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">CREATE TABLE TABLE50( id bigint,name varchar(25));</sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">CREATE view table50View as select * from table60;</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">CREATE view table50_view as select * from table60;</sql>
+        </case>
+    </cases>
+</rule>
