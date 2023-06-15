@@ -1166,14 +1166,14 @@ public class SqlParserUtil {
         @Override
         public void enterCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
             String schemaName = "";
-            String tableName = ctx.getText();
+            String tableName = ctx.tableName(0).getText();
             List<String> schemaAndTableName = getSchemaAndTableName(tableName);
             schemaName = schemaAndTableName.get(0);
             tableName = schemaAndTableName.get(1);
             Boolean existTable = context.isExistTable(schemaName, tableName);
             if (existTable) {
                 contextResponse.setCode(0);
-                contextResponse.setMessage(String.format("表名:%s已存在", ctx.getText()));
+                contextResponse.setMessage(String.format("表名:%s已存在", tableName));
             }
         }
 
@@ -1194,7 +1194,7 @@ public class SqlParserUtil {
                 if (tableInfo.getColumnInfoList().stream()
                         .anyMatch(q -> q.getColumnName().equals(ctx.columnName().getText()))) {
                     contextResponse.setCode(0);
-                    contextResponse.setMessage(String.format("列:%s已存在", ctx.columnName().getText()));
+                    contextResponse.setMessage(String.format("列:%s已存在", tableName));
                 }
             }
         }
@@ -1202,14 +1202,14 @@ public class SqlParserUtil {
         @Override
         public void enterAlterTableStatement(DB2Parser.AlterTableStatementContext ctx) {
             String schemaName = "";
-            String tableName = ctx.getText();
+            String tableName = ctx.alterTableName().getText();
             List<String> schemaAndTableName = getSchemaAndTableName(tableName);
             schemaName = schemaAndTableName.get(0);
             tableName = schemaAndTableName.get(1);
             Boolean existTable = context.isExistTable(schemaName, tableName);
             if (!existTable) {
                 contextResponse.setCode(0);
-                contextResponse.setMessage(String.format("表名:%s不存在", ctx.getText()));
+                contextResponse.setMessage(String.format("表名:%s不存在", ctx.alterTableName().getText()));
             }
         }
 

@@ -26,7 +26,6 @@ import javax.xml.bind.JAXBContext;
 import javax.xml.bind.JAXBException;
 import javax.xml.bind.Unmarshaller;
 import java.io.File;
-import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.ArrayList;
@@ -120,19 +119,19 @@ public class RuleUnitTest {
     @Before
     public void start() {
         try {
-            Vo.dsn = DSN.newBuilder()
-                    .setHost("10.186.64.107")
-                    .setPort("50000")
-                    .setUser("db2inst1")
-                    .setPassword("123456")
-                    .setDatabase("db2inst1")
-                    .addAdditionalParams(Param.newBuilder()
-                            .setKey(RuleConstant.DATABASE_NAME)
-                            .setValue("testdb")
-                            .setDesc(RuleConstant.DATABASE_DESC)
-                            .setType(RuleConstant.DATABASE_TYPE)
-                            .build())
-                    .build();
+//            Vo.dsn = DSN.newBuilder()
+//                    .setHost("10.186.64.107")
+//                    .setPort("50000")
+//                    .setUser("db2inst1")
+//                    .setPassword("123456")
+//                    .setDatabase("db2inst1")
+//                    .addAdditionalParams(Param.newBuilder()
+//                            .setKey(RuleConstant.DATABASE_NAME)
+//                            .setValue("testdb")
+//                            .setDesc(RuleConstant.DATABASE_DESC)
+//                            .setType(RuleConstant.DATABASE_TYPE)
+//                            .build())
+//                    .build();
             db2PluginGrpcServer = new Db2PluginGrpcServer();
             db2PluginGrpcServer.start();
         } catch (Throwable e) {
@@ -170,10 +169,6 @@ public class RuleUnitTest {
             if (StringUtils.isEmpty(this.ruleName) || (this.ruleCase == null || this.ruleCase.getSql() == null)) {
                 throw new RuntimeException("输入参数不能为空");
             }
-            // 创建 Mock Connection 对象
-            Connection mockConnection = null;
-            mockConnection = mock(Connection.class);
-            mockConnection.setSchema("DB2INST1");
             grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
             driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
             // metas方法
@@ -190,7 +185,6 @@ public class RuleUnitTest {
             assertNotNull("init中session不能为空", session);
             // 将mock connection写入当前sessionId的缓存中
             PluginCache pluginCache = Db2PluginGrpcServer.sessionMap.get(session.getId());
-            pluginCache.setConn(mockConnection);
             Db2PluginGrpcServer.sessionMap.putIfAbsent(session.getId(), pluginCache);
             // parse方法
             ParseResponse parseResponse = driverBlockingStub.parse(ParseRequest.newBuilder()

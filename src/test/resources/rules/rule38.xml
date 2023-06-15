@@ -11,7 +11,14 @@
             </params>
         </case>
         <case>
-            <sql desc="标准SQL">CREATE INDEX idx_table38Index ON table38 (id,name);</sql>
+            <sql desc="标准SQL">
+                create table table38
+                (
+                ID   INTEGER primary key NOT NULL,
+                NAME VARCHAR(250)
+                );
+                CREATE INDEX idx_table38Index ON table38 (id,name);
+            </sql>
             <params>
                 <param>
                     <key>first_key</key>
@@ -29,7 +36,14 @@
             </params>
         </case>
         <case>
-            <sql desc="标准SQL">CREATE INDEX idx_name ON table38(name) CLUSTER;</sql>
+            <sql desc="标准SQL">
+                create table table38
+                (
+                ID   INTEGER primary key NOT NULL,
+                NAME VARCHAR(250)
+                );
+                CREATE INDEX idx_name ON table38(name) CLUSTER;
+            </sql>
             <params>
                 <param>
                     <key>first_key</key>
