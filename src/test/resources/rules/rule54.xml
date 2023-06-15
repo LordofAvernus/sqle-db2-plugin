@@ -1,0 +1,53 @@
+<rule>
+    <ruleName>Db2_054</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">CREATE INDEX table54Index ON table54 (id,name,age,value);</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>3</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="标准SQL">CREATE INDEX table54Index ON table54 (id,name,age);</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>3</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE TABLE table54(
+                id integer NOT null,
+                name varchar(18) NOT null,
+                age varchar(18) NOT null,
+                value varchar(18)NOT null,
+                unique(id,name,age,value));
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>3</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="标准SQL">CREATE TABLE table54 (id integer NOT null,
+                name varchar(18) NOT null,
+                age varchar(18) NOT null,
+                value varchar(18)NOT null ,
+                unique(id,name,age) );
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>3</value>
+                </param>
+            </params>
+        </case>
+    </cases>
+</rule>

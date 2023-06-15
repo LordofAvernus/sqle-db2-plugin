@@ -1,0 +1,21 @@
+<rule>
+    <ruleName>Db2_044</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE  PROCEDURE  get_employees  (IN  emp_id  INTEGER,  OUT  emp_name  VARCHAR(50))
+                BEGIN
+                SELECT  name  INTO  emp_name  FROM  table44  WHERE  id  =  emp_id;
+                END
+            </sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE  PROCEDURE employees (IN emp_id INTEGER,  OUT  emp_name  VARCHAR(50))
+                BEGIN
+                SELECT name INTO emp_name  FROM  table44_1  WHERE  id  =  emp_id;
+                END
+            </sql>
+        </case>
+    </cases>
+</rule>

@@ -1,0 +1,17 @@
+<rule>
+    <ruleName>Db2_017</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">insert into table17 values(1);</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">insert into table17 (id) values(1);</sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">insert into table17 values(1,'hello');</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">insert into table17(id,name) values(1,'hello');</sql>
+        </case>
+    </cases>
+</rule>

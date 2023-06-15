@@ -11,13 +11,13 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * 规则缓存类
+ * 插件缓存类
  *
  * @author zhsy
  * @Date 2023-04-23
  */
 @Data
-public class RuleCache {
+public class PluginCache {
     private DSN dsn;
     private Connection conn;
     private List<AbstractRuleHandler> rules;

@@ -1,0 +1,17 @@
+<rule>
+    <ruleName>Db2_015</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">CREATE TABLE table15  (id INTEGER  , select  VARCHAR(50) );</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">CREATE TABLE table15 (id INTEGER, name VARCHAR(250));</sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">CREATE TABLE table15_1(id INTEGER, AFTER VARCHAR(50));</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">CREATE TABLE table15_1 ( id INTEGER, name VARCHAR(250));</sql>
+        </case>
+    </cases>
+</rule>

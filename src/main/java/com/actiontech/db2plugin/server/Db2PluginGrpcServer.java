@@ -2,7 +2,7 @@ package com.actiontech.db2plugin.server;
 
 import ch.qos.logback.classic.Level;
 import com.actiontech.db2plugin.bean.Response;
-import com.actiontech.db2plugin.bean.RuleCache;
+import com.actiontech.db2plugin.bean.PluginCache;
 import com.actiontech.db2plugin.bean.SqlParserResult;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.context.Context;
@@ -65,7 +65,7 @@ public class Db2PluginGrpcServer {
     /***
      * 会话map，存储会话对应的数据库连接
      */
-    public static Map<String, RuleCache> sessionMap = new ConcurrentHashMap<>(100);
+    public static Map<String, PluginCache> sessionMap = new ConcurrentHashMap<>(100);
     /**
      * grpc sever
      */
@@ -176,7 +176,7 @@ public class Db2PluginGrpcServer {
          */
         private static Connection getConnection(String sessionId) {
             Connection connection = null;
-            RuleCache ruleCache = sessionMap.get(sessionId);
+            PluginCache ruleCache = sessionMap.get(sessionId);
             if (ruleCache != null && ruleCache.getConn() != null) {
                 connection = ruleCache.getConn();
             }
@@ -297,7 +297,7 @@ public class Db2PluginGrpcServer {
                 String sessionId = UUID.randomUUID().toString()
                         .replaceAll(RuleConstant.STRIKE_THROUGH, RuleConstant.BLANK);
                 resp.setSession(Session.newBuilder().setId(sessionId).build());
-                RuleCache ruleCache = new RuleCache();
+                PluginCache ruleCache = new PluginCache();
                 ruleCache.setDsn(dsn);
                 ruleCache.setConn(conn);
                 // 规则list增加安全控制
@@ -365,7 +365,7 @@ public class Db2PluginGrpcServer {
         public void close(CloseRequest request, StreamObserver<Empty> responseObserver) {
             String sessionId = request.getSession().getId();
             try {
-                RuleCache ruleCache = sessionMap.get(sessionId);
+                PluginCache ruleCache = sessionMap.get(sessionId);
                 if (ruleCache != null && ruleCache.getConn() != null) {
                     ruleCache.getConn().close();
                 }
@@ -413,7 +413,7 @@ public class Db2PluginGrpcServer {
             List<AbstractRuleHandler> rules = new CopyOnWriteArrayList<>();
             AuditResponse.Builder auditResponse = AuditResponse.newBuilder();
             try {
-                RuleCache ruleCache = sessionMap.get(sessionId);
+                PluginCache ruleCache = sessionMap.get(sessionId);
                 if (ruleCache != null && ruleCache.getConn() != null) {
                     connection = ruleCache.getConn();
                 }
@@ -625,7 +625,7 @@ public class Db2PluginGrpcServer {
                 return;
             }
             try {
-                RuleCache ruleCache = sessionMap.get(sessionId);
+                PluginCache ruleCache = sessionMap.get(sessionId);
                 if (ruleCache == null || ruleCache.getConn() == null) {
                     throw new RuntimeException("failed to ping");
                 }

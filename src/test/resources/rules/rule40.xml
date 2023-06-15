@@ -1,0 +1,25 @@
+<rule>
+    <ruleName>Db2_040</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">select name from table40 where id in (1,10,null);
+                select name from table40 where id not in (1,10,null);
+            </sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">select name from table40 where id in (1,10);
+                select name from table40 where id not in (1,10);
+            </sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">update table40 set id = 1 where id in (1,10,null);
+                update table40 set id = 1 where id not in (1,10,null);
+            </sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">update table40 set id = 1 where id in (1,10);
+                update table40 set id = 1 where id not in (1,10);
+            </sql>
+        </case>
+    </cases>
+</rule>

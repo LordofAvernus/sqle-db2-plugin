@@ -1,0 +1,13 @@
+<rule>
+    <ruleName>Db2_048</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                ALTER TABLE table48  ALTER COLUMN proname SET DATA TYPE varchar(250);
+            </sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">ALTER TABLE table48 ALTER COLUMN age SET DATA TYPE integer;</sql>
+        </case>
+    </cases>
+</rule>

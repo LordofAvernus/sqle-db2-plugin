@@ -1,0 +1,17 @@
+<rule>
+    <ruleName>Db2_026</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">delete from table26 where id != 1;</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">delete from table26 where id = 1;</sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">select id from table26 where id != 1;</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">select id from table26 where id = 1;</sql>
+        </case>
+    </cases>
+</rule>

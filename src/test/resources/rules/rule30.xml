@@ -1,0 +1,17 @@
+<rule>
+    <ruleName>Db2_030</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">create table table30 (id INTEGER);</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">create table table30 (id INTEGER) IN USERSPACE1;</sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">CREATE TABLE table30 (name varchar(10));</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">CREATE TABLE table30 (name varchar(10)) IN USERSPACE1;</sql>
+        </case>
+    </cases>
+</rule>

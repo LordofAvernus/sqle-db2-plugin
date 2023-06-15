@@ -1,0 +1,17 @@
+<rule>
+    <ruleName>Db2_009</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">select name from (select name from table9);</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">select name from table9;</sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">select name from (select name from table9);</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">select name from table9;</sql>
+        </case>
+    </cases>
+</rule>
