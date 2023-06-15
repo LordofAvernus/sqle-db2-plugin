@@ -2,7 +2,7 @@ package com.actiontech.db2plugin.explain;
 
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.enums.DB2PlanOperatorType;
-import com.actiontech.db2plugin.util.CommonUtils;
+import com.actiontech.db2plugin.util.CommonUtil;
 import com.actiontech.db2plugin.util.Db2Util;
 import lombok.Data;
 
@@ -60,7 +60,7 @@ public class ExplainOperator extends ExplainNode {
         this.db2Statement = db2Statement;
         this.planTableSchema = planTableSchema;
         this.operatorId = Db2Util.safeGetInteger(dbResult, "OPERATOR_ID");
-        this.operatorType = CommonUtils.valueOf(DB2PlanOperatorType.class,
+        this.operatorType = CommonUtil.valueOf(DB2PlanOperatorType.class,
                 Db2Util.safeGetString(dbResult, "OPERATOR_TYPE"));
         this.totalCost = Db2Util.safeGetDouble(dbResult, "TOTAL_COST");
         this.nodename = buildName(operatorId);

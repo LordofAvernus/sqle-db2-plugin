@@ -2,6 +2,7 @@ package com.actiontech.db2plugin.util;
 
 import com.actiontech.db2plugin.bean.Param;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang.StringUtils;
 
 import java.util.Collections;
 import java.util.List;
@@ -154,5 +155,40 @@ public class CommonUtil {
             sb.append(srcLetter.charAt(index));
         }
         return sb.insert(0, prefix).toString();
+    }
+
+    public static <T extends Enum<T>> T valueOf(Class<T> type, String name) {
+        return valueOf(type, name, null, false);
+    }
+
+    public static <T extends Enum<T>> T valueOf(Class<T> type, String name, T defValue, boolean underscoreSpaces) {
+        if (name == null) {
+            return defValue;
+        }
+        name = name.trim();
+        if (name.length() == 0) {
+            return defValue;
+        }
+        if (underscoreSpaces) {
+            name = name.replace(' ', '_');
+        }
+        try {
+            return Enum.valueOf(type, name);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return defValue;
+        }
+    }
+
+    public static <T extends Enum<T>> T valueOf(Class<T> enumType, String str, T defValue) {
+        if (StringUtils.isEmpty(str)) {
+            return defValue;
+        }
+        try {
+            return Enum.valueOf(enumType, str);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return defValue;
+        }
     }
 }
