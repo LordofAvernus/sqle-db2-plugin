@@ -1035,7 +1035,7 @@ public class Db2PluginGrpcServer {
                 }
 
                 String currentSchema = "";
-                RuleCache pluginCache = sessionMap.get(request.getSession().getId());
+                PluginCache pluginCache = sessionMap.get(request.getSession().getId());
                 if (pluginCache != null && pluginCache.getDsn() != null) {
                     currentSchema = pluginCache.getDsn().getDatabase();
                 }
