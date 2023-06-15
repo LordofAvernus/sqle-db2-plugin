@@ -1,8 +1,8 @@
 package com.actiontech.db2plugin.server;
 
 import ch.qos.logback.classic.Level;
-import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.bean.PluginCache;
+import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.bean.SqlParserResult;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.context.Context;
@@ -14,10 +14,7 @@ import com.actiontech.db2plugin.exception.SqlNotSupportException;
 import com.actiontech.db2plugin.grpc.*;
 import com.actiontech.db2plugin.interceptor.EnterpriseCheckGrpcInterceptor;
 import com.actiontech.db2plugin.rulehandler.AbstractRuleHandler;
-import com.actiontech.db2plugin.util.Db2ParserPool;
-import com.actiontech.db2plugin.util.Db2Util;
-import com.actiontech.db2plugin.util.OsTypeUtil;
-import com.actiontech.db2plugin.util.SqlParserUtil;
+import com.actiontech.db2plugin.util.*;
 import com.alibaba.druid.sql.parser.ParserException;
 import com.google.protobuf.ByteString;
 import io.grpc.Server;
@@ -415,7 +412,7 @@ public class Db2PluginGrpcServer {
             List<AbstractRuleHandler> rules = new CopyOnWriteArrayList<>();
             AuditResponse.Builder auditResponse = AuditResponse.newBuilder();
             try {
-                RuleCache ruleCache = sessionMap.get(sessionId);
+                PluginCache ruleCache = sessionMap.get(sessionId);
                 if (ruleCache != null && ruleCache.getConn() != null) {
                     connection = ruleCache.getConn();
                 }
@@ -591,7 +588,7 @@ public class Db2PluginGrpcServer {
             try {
                 // 校验基础对象
                 ContextResponse contextResponse = SqlParserUtil.validateBasicObject(rule.sessionId, sql);
-                if (contextResponse.getCode() == 0) {
+                if (contextResponse.getCode() == 0 && StringUtils.isNotEmpty(contextResponse.getMessage())) {
                     auditResult = AuditResult.newBuilder().setLevel(RuleConstant.WARN)
                             .setMessage(contextResponse.getMessage()).build();
                     auditResults.addResults(auditResult);
@@ -627,7 +624,7 @@ public class Db2PluginGrpcServer {
                 return;
             }
             try {
-                RuleCache ruleCache = sessionMap.get(sessionId);
+                PluginCache ruleCache = sessionMap.get(sessionId);
                 if (ruleCache == null || ruleCache.getConn() == null) {
                     throw new RuntimeException("failed to ping");
                 }

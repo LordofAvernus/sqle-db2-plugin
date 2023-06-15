@@ -38,7 +38,8 @@ import java.util.stream.Collectors;
 
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.fail;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.reset;
 
 /***
  * 规则单元测试类
@@ -119,6 +120,19 @@ public class RuleUnitTest {
     @Before
     public void start() {
         try {
+            Vo.dsn = DSN.newBuilder()
+                    .setHost("10.186.64.107")
+                    .setPort("50000")
+                    .setUser("db2inst1")
+                    .setPassword("123456")
+                    .setDatabase("db2inst1")
+                    .addAdditionalParams(Param.newBuilder()
+                            .setKey(RuleConstant.DATABASE_NAME)
+                            .setValue("testdb")
+                            .setDesc(RuleConstant.DATABASE_DESC)
+                            .setType(RuleConstant.DATABASE_TYPE)
+                            .build())
+                    .build();
             db2PluginGrpcServer = new Db2PluginGrpcServer();
             db2PluginGrpcServer.start();
         } catch (Throwable e) {
@@ -159,6 +173,7 @@ public class RuleUnitTest {
             // 创建 Mock Connection 对象
             Connection mockConnection = null;
             mockConnection = mock(Connection.class);
+            mockConnection.setSchema("DB2INST1");
             grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
             driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
             // metas方法
@@ -272,7 +287,7 @@ public class RuleUnitTest {
      * 参数Vo类
      */
     static class Vo {
-        static DSN dsn;
+        static DSN dsn = DSN.newBuilder().build();
         static List<com.actiontech.db2plugin.grpc.Rule> ruleList = new CopyOnWriteArrayList<>();
         static String sql;
         // 审核规则等级列表

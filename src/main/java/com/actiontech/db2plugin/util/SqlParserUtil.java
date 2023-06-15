@@ -3,7 +3,7 @@ package com.actiontech.db2plugin.util;
 import com.actiontech.db2plugin.antlr4.DB2Parser;
 import com.actiontech.db2plugin.antlr4.DB2ParserBaseListener;
 import com.actiontech.db2plugin.antlr4.DB2ParserBaseVisitor;
-import com.actiontech.db2plugin.bean.RuleCache;
+import com.actiontech.db2plugin.bean.PluginCache;
 import com.actiontech.db2plugin.bean.SqlParserResult;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.context.*;
@@ -194,7 +194,7 @@ public class SqlParserUtil {
         DB2Parser parser = null;
         Context context = null;
         try {
-            RuleCache ruleCache = Db2PluginGrpcServer.sessionMap.get(sessionId);
+            PluginCache ruleCache = Db2PluginGrpcServer.sessionMap.get(sessionId);
             if (ruleCache != null && ruleCache.getContext() != null) {
                 context = ruleCache.getContext().get();
             }
@@ -222,7 +222,7 @@ public class SqlParserUtil {
         DB2Parser parser = null;
         Context context = null;
         try {
-            RuleCache ruleCache = Db2PluginGrpcServer.sessionMap.get(sessionId);
+            PluginCache ruleCache = Db2PluginGrpcServer.sessionMap.get(sessionId);
             if (ruleCache != null && ruleCache.getContext() != null) {
                 context = ruleCache.getContext().get();
             }
@@ -1101,6 +1101,9 @@ public class SqlParserUtil {
                 schemaName = indexNameContext.schemaName().getText().trim().toUpperCase();
             }
             indexName = indexNameContext.getText().trim().toUpperCase();
+            if (this.context.getSchemas().get(schemaName) == null) {
+                return;
+            }
             List<IndexInfo> indexInfoList = this.context.getSchemas().get(schemaName).getIndexInfoList()
                     .stream().filter(q -> q.getIndexName().equalsIgnoreCase(indexName)).collect(Collectors.toList());
             if (CollectionUtils.isNotEmpty(indexInfoList)) {
@@ -1414,6 +1417,9 @@ public class SqlParserUtil {
                 schemaName = indexNameContext.schemaName().getText().trim().toUpperCase();
             }
             indexName = indexNameContext.getText().trim().toUpperCase();
+            if (this.context.getSchemas().get(schemaName) == null) {
+                return;
+            }
             boolean isExist = this.context.getSchemas().get(schemaName).getIndexInfoList()
                     .stream().anyMatch(q -> q.getIndexName().equalsIgnoreCase(indexName));
             if (!isExist) {

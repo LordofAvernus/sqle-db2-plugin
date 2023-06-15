@@ -308,6 +308,9 @@ public class Db2Util {
      * @throws Throwable 异常
      */
     public static List<String> getTableNames(Connection connection, String schema) throws Throwable {
+        if (connection == null) {
+            return Collections.emptyList();
+        }
         ResultSet resultSet = null;
         List<String> tableNameList = Collections.synchronizedList(new ArrayList<>(100));
         try {

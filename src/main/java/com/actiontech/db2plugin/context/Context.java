@@ -60,7 +60,13 @@ public class Context {
     public static synchronized Context init(Connection connection) {
         Context context = new Context();
         try {
+            if (connection == null) {
+                return context;
+            }
             context.getConnection().set(connection);
+            if (StringUtils.isEmpty(connection.getSchema())) {
+                return context;
+            }
             context.getCurrentSchema().set(connection.getSchema());
             fillContextData(context,null);
         } catch (Throwable e) {

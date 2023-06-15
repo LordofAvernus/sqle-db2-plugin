@@ -18,7 +18,7 @@
         </case>
         <case>
             <sql desc="标准SQL">ALTER TABLE TABLE12 ADD COLUMN NAME2 VARCHAR(50);
-                COMMENT ON COLUMN table12.NAME2 IS '姓名';
+                COMMENT ON COLUMN TABLE12.NAME2 IS '姓名';
             </sql>
         </case>
         <case>

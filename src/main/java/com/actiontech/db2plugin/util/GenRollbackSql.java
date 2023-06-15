@@ -2,7 +2,7 @@ package com.actiontech.db2plugin.util;
 
 import com.actiontech.db2plugin.antlr4.DB2Parser;
 import com.actiontech.db2plugin.antlr4.DB2ParserBaseVisitor;
-import com.actiontech.db2plugin.bean.RuleCache;
+import com.actiontech.db2plugin.bean.PluginCache;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.context.Context;
 import com.actiontech.db2plugin.exception.SqlNotSupportException;
@@ -14,7 +14,9 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang.exception.ExceptionUtils;
 
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -37,7 +39,7 @@ public class GenRollbackSql {
     public String getRollbackSql(String sql) throws Throwable {
         DB2Parser parser = null;
         try {
-            RuleCache ruleCache = Db2PluginGrpcServer.sessionMap.get(this.sessionId);
+            PluginCache ruleCache = Db2PluginGrpcServer.sessionMap.get(this.sessionId);
             if (ruleCache == null) {
                 throw new RuntimeException("会话对应的缓存不存在");
             }
