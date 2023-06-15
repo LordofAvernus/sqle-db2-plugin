@@ -1,0 +1,19 @@
+<rule>
+    <ruleName>Db2_013</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">select id from table13 where id > 4 and 1=1;</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">select id from table13 where id >10;</sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                insert into table13(id) select id from table13_1  where  1 = 1;
+            </sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">insert into table13(id) select id from table13_1  where  id = 1;</sql>
+        </case>
+    </cases>
+</rule>

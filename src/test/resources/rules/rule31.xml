@@ -1,0 +1,17 @@
+<rule>
+    <ruleName>Db2_031</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">select * from table31 for update;</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">select * from table31;</sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">select * from table31 for update;</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">select * from table31;</sql>
+        </case>
+    </cases>
+</rule>

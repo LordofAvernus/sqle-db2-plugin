@@ -1,0 +1,23 @@
+<rule>
+    <ruleName>Db2_034</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">SELECT id FROM DB2INST1.TABLE34;</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>2</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">delete from table34 where name = '2';</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>2</value>
+                </param>
+            </params>
+        </case>
+    </cases>
+</rule>

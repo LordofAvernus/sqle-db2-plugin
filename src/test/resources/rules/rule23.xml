@@ -1,0 +1,58 @@
+<rule>
+    <ruleName>Db2_023</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                <![CDATA[
+                select * from table23 where age < (select min(age) from table23_1
+                where age < (select min(age) from table23_2
+                where age < (select min(age) from table23_3 where age < (select min(age) from table23_4 ))));
+                ]]>
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>3</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                <![CDATA[
+                select * from table23 where age < (select min(age) from table23_1
+                where age < (select min(age) from table23_2));
+                ]]>
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>3</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                <![CDATA[
+                UPDATE table23 SET col1 = select id from table23_1
+                where age < (select min(age) from table23_1 where age < (select min(age) from table23_2
+                where age < (select min(age) from table23_3 where age < (select min(age) from table23_4 ))));
+                ]]>
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>3</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="标准SQL">UPDATE table23 SET col1 = 10;</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>3</value>
+                </param>
+            </params>
+        </case>
+    </cases>
+</rule>

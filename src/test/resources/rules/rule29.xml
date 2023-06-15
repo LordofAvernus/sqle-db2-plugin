@@ -1,0 +1,19 @@
+<rule>
+    <ruleName>Db2_029</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                select name from table29 where name like '%abc' and id like '' and value = 2;
+            </sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">select name from table29 where name like 'abc%';</sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">update table29 set name ='wang' where name like '%abc';</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">update table29 set name ='wang' where name like 'abc%';</sql>
+        </case>
+    </cases>
+</rule>

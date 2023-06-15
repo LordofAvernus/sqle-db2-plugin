@@ -1,0 +1,11 @@
+<rule>
+    <ruleName>Db2_028</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">alter table table28 drop primary key;</sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">alter table table28 drop primary key;</sql>
+        </case>
+    </cases>
+</rule>

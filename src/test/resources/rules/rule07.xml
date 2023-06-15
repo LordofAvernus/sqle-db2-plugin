@@ -1,0 +1,17 @@
+<rule>
+    <ruleName>Db2_007</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">create table table7 (id char(8) not null, name char(8));</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">create table table7 (id char(8) not null primary key, name char(8));</sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">create table table7 (id char(8) not null, name char(8),age char(8));</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">create table table7 (id char(8) not null primary key, name char(8),age char(8));</sql>
+        </case>
+    </cases>
+</rule>

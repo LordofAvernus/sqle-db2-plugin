@@ -1,0 +1,41 @@
+<rule>
+    <ruleName>Db2_010</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">select id,name,hobby from table10;</sql>
+            <params>
+                <param>
+                    <key>sql_length</key>
+                    <value>25</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="标准SQL">select id from table10;</sql>
+            <params>
+                <param>
+                    <key>sql_length</key>
+                    <value>1024</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">select id,name,hobby from table10;</sql>
+            <params>
+                <param>
+                    <key>sql_length</key>
+                    <value>25</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="标准SQL">select id from table10;</sql>
+            <params>
+                <param>
+                    <key>sql_length</key>
+                    <value>1024</value>
+                </param>
+            </params>
+        </case>
+    </cases>
+</rule>

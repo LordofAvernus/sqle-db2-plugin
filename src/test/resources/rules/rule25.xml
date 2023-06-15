@@ -1,0 +1,21 @@
+<rule>
+    <ruleName>Db2_025</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">select name from table25 union select name from table25_1;</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">select name from table25 union all select name from table25_1;</sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                delete from table25 where name in (select name from table25 union select name from table25_1);
+            </sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                delete from table25 where name in (select name from table25 union all select name from table25_1);
+            </sql>
+        </case>
+    </cases>
+</rule>

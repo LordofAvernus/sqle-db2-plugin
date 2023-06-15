@@ -26,6 +26,7 @@
 		<netty-version>4.1.86.Final</netty-version>
 		<antlr-version>4.12.0</antlr-version>
 		<db2-version>11.5.8.0</db2-version>
+		<proguard-Version>6.2.2</proguard-Version>
 	</properties>
 
 	<dependencyManagement>
@@ -112,6 +113,29 @@
 			<artifactId>jcc</artifactId>
 			<version>${db2-version}</version>
 		</dependency>
+
+		<dependency>
+			<groupId>javax.xml.bind</groupId>
+			<artifactId>jaxb-api</artifactId>
+			<version>2.3.1</version>
+		</dependency>
+		<dependency>
+			<groupId>org.glassfish.jaxb</groupId>
+			<artifactId>jaxb-runtime</artifactId>
+			<version>2.3.1</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>com.alibaba</groupId>
+			<artifactId>fastjson</artifactId>
+			<version>1.2.73</version>
+		</dependency>
+		<dependency>
+			<groupId>org.mockito</groupId>
+			<artifactId>mockito-core</artifactId>
+			<version>3.9.0</version>
+			<scope>test</scope>
+		</dependency>
 	</dependencies>
 
 	<build>
@@ -139,7 +163,7 @@
 					</execution>
 				</executions>
 				<configuration>
-					<proguardVersion>6.2.2</proguardVersion>
+					<proguardVersion>${proguard-Version}</proguardVersion>
 					<!--是否混淆-->
 					<obfuscate>true</obfuscate>
 					<!-- 加载配置文件 -->
@@ -154,7 +178,7 @@
 					<dependency>
 						<groupId>net.sf.proguard</groupId>
 						<artifactId>proguard-base</artifactId>
-						<version>6.2.2</version>
+						<version>${proguard-Version}</version>
 					</dependency>
 				</dependencies>
 			</plugin>

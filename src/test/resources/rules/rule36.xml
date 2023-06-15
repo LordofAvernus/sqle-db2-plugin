@@ -1,0 +1,43 @@
+<rule>
+    <ruleName>Db2_036</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE TABLE table36_11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111(id INTEGER, name VARCHAR(50));
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>128</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="标准SQL">CREATE TABLE table36 (id INTEGER, name VARCHAR(50));</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>128</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">CREATE INDEX table36_11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111_index_name ON table36 (id);</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>128</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="标准SQL">CREATE INDEX table36_index_name ON table36 (id);</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>128</value>
+                </param>
+            </params>
+        </case>
+    </cases>
+</rule>

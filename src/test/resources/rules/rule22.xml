@@ -1,0 +1,25 @@
+<rule>
+    <ruleName>Db2_022</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">select * from table22 where name NOT IN('test','aaa');</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">select * from table22 where name ='aaa';</sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                <![CDATA[
+                select * from table22 where not exists(select 1 from table22 where id > 1000);
+                ]]>
+            </sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                <![CDATA[
+                select * from table22 where id > 10;
+                ]]>
+            </sql>
+        </case>
+    </cases>
+</rule>

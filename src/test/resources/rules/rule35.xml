@@ -1,0 +1,17 @@
+<rule>
+    <ruleName>Db2_035</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">select * from table35 where id in (select id from table35_1);</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">select * from table35 where id in ('1','2');</sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">insert into table35(name) select name from table35_1;</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">insert into table35 (name) values ('1');</sql>
+        </case>
+    </cases>
+</rule>

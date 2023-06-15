@@ -1,0 +1,25 @@
+<rule>
+    <ruleName>Db2_055</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">select * from table55 where id != 1 and name = 2;</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                <![CDATA[
+                select * from table55 where id <> 1 and name = 2;
+                ]]>
+            </sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">update table55 set id = 1 where id != 2;</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                <![CDATA[
+                update table55 set id = 1 where id <> 2;
+                ]]>
+            </sql>
+        </case>
+    </cases>
+</rule>

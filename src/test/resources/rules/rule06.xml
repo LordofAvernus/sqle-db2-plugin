@@ -1,0 +1,15 @@
+<rule>
+    <ruleName>Db2_006</ruleName>
+    <cases>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">CREATE TRIGGER table6_trigger NO CASCADE BEFORE INSERT on table6
+                REFERENCING NEW as obj FOR EACH ROW MODE DB2SQL BEGIN ATOMIC (select * from table7 SEMICOLON); END
+            </sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">CREATE TRIGGER table6_1_trigger AFTER INSERT ON table6 FOR EACH
+                ROW MODE DB2SQL UPDATE table6 SET NAME = NAME+1;
+            </sql>
+        </case>
+    </cases>
+</rule>
