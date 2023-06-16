@@ -296,20 +296,20 @@ public class Db2PluginGrpcServer {
                 String sessionId = UUID.randomUUID().toString()
                         .replaceAll(RuleConstant.STRIKE_THROUGH, RuleConstant.BLANK);
                 resp.setSession(Session.newBuilder().setId(sessionId).build());
-                PluginCache ruleCache = new PluginCache();
-                ruleCache.setDsn(dsn);
-                ruleCache.setConn(conn);
+                PluginCache pluginCache = new PluginCache();
+                pluginCache.setDsn(dsn);
+                pluginCache.setConn(conn);
                 // 规则list增加安全控制
                 List<AbstractRuleHandler> ruleList = new CopyOnWriteArrayList<>();
                 ruleList.addAll(addRequestRules(request));
-                ruleCache.setRules(ruleList);
-                ruleCache.setExplainMap(new ConcurrentHashMap<>(20));
+                pluginCache.setRules(ruleList);
+                pluginCache.setExplainMap(new ConcurrentHashMap<>(20));
                 // 初始化context数据
-                ruleCache.setContext(new AtomicReference<>(Context.init(conn)));
+                pluginCache.setContext(new AtomicReference<>(Context.init(conn)));
                 if (sessionMap.containsKey(sessionId)) {
                     throw new RuntimeException("sessionId already exists");
                 }
-                sessionMap.put(sessionId, ruleCache);
+                sessionMap.put(sessionId, pluginCache);
             } catch (Throwable e) {
                 if (conn != null) {
                     try {

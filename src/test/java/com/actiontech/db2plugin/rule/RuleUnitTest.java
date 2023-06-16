@@ -1,11 +1,11 @@
-package com.actiontech.db2plugin.ruletest;
+package com.actiontech.db2plugin.rule;
 
 import com.actiontech.db2plugin.bean.PluginCache;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.grpc.*;
-import com.actiontech.db2plugin.ruletest.bean.Case;
-import com.actiontech.db2plugin.ruletest.bean.Rule;
-import com.actiontech.db2plugin.ruletest.bean.Sql;
+import com.actiontech.db2plugin.rule.bean.Case;
+import com.actiontech.db2plugin.rule.bean.Rule;
+import com.actiontech.db2plugin.rule.bean.Sql;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import io.grpc.testing.GrpcServerRule;
 import lombok.extern.slf4j.Slf4j;
@@ -236,10 +236,10 @@ public class RuleUnitTest {
         if (CollectionUtils.isNotEmpty(currentRuleList)) {
             currentRule = currentRuleList.get(0);
         }
-        List<com.actiontech.db2plugin.ruletest.bean.Param> params = this.ruleCase.getParams();
+        List<com.actiontech.db2plugin.rule.bean.Param> params = this.ruleCase.getParams();
         if (CollectionUtils.isNotEmpty(params)) {
             Param param;
-            for (com.actiontech.db2plugin.ruletest.bean.Param paramTemp : params) {
+            for (com.actiontech.db2plugin.rule.bean.Param paramTemp : params) {
                 if (paramTemp == null || StringUtils.isEmpty(paramTemp.getKey())
                         || StringUtils.isEmpty(paramTemp.getValue())) {
                     continue;

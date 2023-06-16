@@ -111,7 +111,7 @@ public class GenRollbackSql {
                 schema = tableNameSplit[0];
                 tableName = tableNameSplit[1];
             }
-            rollbackSql.append(String.format("DROP TABLE %s.%s", schema, tableName));
+            rollbackSql.append(String.format("DROP TABLE %s.%s;", schema, tableName));
             return rollbackSql.toString();
         }
 
@@ -139,7 +139,7 @@ public class GenRollbackSql {
             String tableName = "";
             if (ctx.dropSchemaClause() != null) {
                 schema = ctx.dropSchemaClause().schemaName().getText();
-                rollbackSql.append("CREATE SCHEMA " + schema);
+                rollbackSql.append("CREATE SCHEMA " + schema).append(RuleConstant.SEMICOLON);
             } else if (ctx.dropTableClause() != null) {
                 dropTableRollbackSql(ctx);
             } else if (ctx.dropIndexClause() != null) {
@@ -154,6 +154,7 @@ public class GenRollbackSql {
             if (ctx.ADD() != null) {
                 String columnName = ctx.alterTableColumnDefinition().columnName().getText();
                 rollbackSql.append("ALTER TABLE " + tableName + " DROP COLUMN " + columnName);
+                rollbackSql.append(RuleConstant.SEMICOLON);
                 return rollbackSql.toString();
             }
             if (ctx.RENAME() != null) {
@@ -161,6 +162,7 @@ public class GenRollbackSql {
                 DB2Parser.TargetColumnNameContext targetColumnNameContext = ctx.targetColumnName();
                 rollbackSql.append("ALTER TABLE " + tableName + " RENAME COLUMN "
                         + targetColumnNameContext.getText() + " TO " + sourceColumnNameContext.getText());
+                rollbackSql.append(RuleConstant.SEMICOLON);
             }
             return rollbackSql.toString();
         }
@@ -172,6 +174,7 @@ public class GenRollbackSql {
                 String oldTableName = tableNameContextList.get(0).getText();
                 String newTableName = tableNameContextList.get(1).getText();
                 rollbackSql.append("ALTER TABLE " + newTableName + " RENAME TO " + oldTableName);
+                rollbackSql.append(RuleConstant.SEMICOLON);
                 return rollbackSql.toString();
             }
             return rollbackSql.toString();
@@ -197,7 +200,7 @@ public class GenRollbackSql {
                     sql += " AND ";
                 }
             }
-            rollbackSql.append(sql);
+            rollbackSql.append(sql).append(RuleConstant.SEMICOLON);
             return rollbackSql.toString();
         }
 
@@ -247,6 +250,7 @@ public class GenRollbackSql {
                     }
                 }
             }
+            rollbackSql.append(RuleConstant.SEMICOLON);
             return rollbackSql.toString();
         }
 
@@ -327,7 +331,7 @@ public class GenRollbackSql {
                     }
                     rollbackSql.append(String.format("CREATE %s %s.%s ON %s%s;", createIndex,
                             schema.trim().toUpperCase(), indexName.trim().toUpperCase(), tbname, stringBuilder));
-
+                    rollbackSql.append(RuleConstant.SEMICOLON);
                 } else {
                     throw new RuntimeException("index " + index + " not exist");
                 }

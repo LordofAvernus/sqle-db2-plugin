@@ -22,5 +22,6 @@ public class PluginCache {
     private Connection conn;
     private List<AbstractRuleHandler> rules;
     private Map<String, List<ExplainRecord>> explainMap;
-    private AtomicReference<Context> context;
+    private AtomicReference<Context> context = new AtomicReference<>();
+    private int maxRollbackRowNum;
 }
