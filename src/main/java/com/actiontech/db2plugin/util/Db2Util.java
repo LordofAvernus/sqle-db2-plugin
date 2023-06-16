@@ -30,9 +30,12 @@ public class Db2Util {
 
     public static List<ExplainRecord> explainPlan(String rawSql, Connection conn) throws SQLException {
         List<ExplainRecord> resultList = new ArrayList<>();
-        ExplainAnalyser analyser = new ExplainAnalyser(rawSql, conn.getSchema());
+        ExplainAnalyser analyser = new ExplainAnalyser(rawSql, conn.getSchema().trim());
         analyser.explain(conn);
         ExplainStatement explainStatement = analyser.getExplainStatement();
+        if (explainStatement == null) {
+            return resultList;
+        }
         ExplainNode rootNode = explainStatement.getRootNode();
         List<ExplainNode> list = new ArrayList<>();
         List<ExplainNode> planNodes = getPlanNodes(rootNode, list);
@@ -55,7 +58,6 @@ public class Db2Util {
             }
             resultList.add(explainRecord);
         });
-
         return resultList;
     }
 

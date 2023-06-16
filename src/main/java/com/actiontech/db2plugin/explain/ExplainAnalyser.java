@@ -55,10 +55,11 @@ public class ExplainAnalyser {
             preparedStatement = conn.prepareStatement(String.format(SEL_STMT, planTableSchema));
             preparedStatement.setInt(1, stmtNo);
             rs = preparedStatement.executeQuery();
-            rs.next();
-            explainStatement = new ExplainStatement(conn, rs, planTableSchema);
-            listNodes = explainStatement.buildNodes();
-            cleanExplainTables(conn, stmtNo, planTableSchema);
+            if (rs.next()) {
+                explainStatement = new ExplainStatement(conn, rs, planTableSchema);
+                listNodes = explainStatement.buildNodes();
+                cleanExplainTables(conn, stmtNo, planTableSchema);
+            }
         } catch (SQLException e) {
             throw new RuntimeException(e);
         } finally {

@@ -263,6 +263,7 @@ public class Db2PluginGrpcServer {
             DSN dsn = request.getDsn();
             if (!Db2Util.isEmpty(dsn)) {
                 PreparedStatement preparedStatement = null;
+                CallableStatement callableStatement = null;
                 try {
                     DriverImpl.dsn.host = dsn.getHost();
                     DriverImpl.dsn.port = dsn.getPort();
@@ -275,12 +276,24 @@ public class Db2PluginGrpcServer {
                         preparedStatement = conn.prepareStatement("SET CURRENT SCHEMA = " + dsn.getDatabase().trim());
                         preparedStatement.executeUpdate();
                     }
+                    // 执行存储过程创建执行计划表及索引
+                    String sql = "{CALL SYSPROC.SYSINSTALLOBJECTS('EXPLAIN', 'C', NULL, ?)}";
+                    callableStatement = conn.prepareCall(sql);
+                    callableStatement.setString(1, dsn.getDatabase().trim());
+                    callableStatement.execute();
                 } catch (Throwable e) {
                     responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
                 } finally {
                     if (preparedStatement != null) {
                         try {
                             preparedStatement.close();
+                        } catch (SQLException ex) {
+                            responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(ex)).asException());
+                        }
+                    }
+                    if (callableStatement != null) {
+                        try {
+                            callableStatement.close();
                         } catch (SQLException ex) {
                             responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(ex)).asException());
                         }
@@ -354,9 +367,26 @@ public class Db2PluginGrpcServer {
         @Override
         public void close(CloseRequest request, StreamObserver<Empty> responseObserver) {
             String sessionId = request.getSession().getId();
+            Statement stmt = null;
             try {
                 PluginCache ruleCache = sessionMap.get(sessionId);
                 if (ruleCache != null && ruleCache.getConn() != null) {
+                    stmt = conn.createStatement();
+                    // 删除执行计划表及function
+                    List<String> explainTableList = Arrays.asList("ADVISE_INDEX", "ADVISE_INSTANCE", "ADVISE_MQT",
+                            "ADVISE_PARTITION", "ADVISE_TABLE", "ADVISE_WORKLOAD", "EXPLAIN_ACTUALS",
+                            "EXPLAIN_ARGUMENT", "EXPLAIN_DIAGNOSTIC", "EXPLAIN_DIAGNOSTIC_DATA", "EXPLAIN_INSTANCE",
+                            "EXPLAIN_OBJECT", "EXPLAIN_OPERATOR", "EXPLAIN_PREDICATE", "EXPLAIN_STATEMENT",
+                            "EXPLAIN_STREAM", "OBJECT_METRICS");
+                    String explainFunctionName = "EXPLAIN_GET_MSGS";
+                    for (String tableName : explainTableList) {
+                        String sql = String.format("DROP TABLE %s.%s", conn.getSchema(), tableName);
+                        stmt.addBatch(sql);
+                    }
+                    stmt.addBatch(String.format("DROP FUNCTION %s.%s", conn.getSchema(), explainFunctionName));
+                    // 批量提交
+                    stmt.executeBatch();
+                    // 关闭数据库连接
                     ruleCache.getConn().close();
                 }
                 sessionMap.remove(sessionId);
@@ -364,6 +394,8 @@ public class Db2PluginGrpcServer {
                 log.error("invoke close exception:" + ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e)).asException());
                 return;
+            } finally {
+                closeStatement(stmt);
             }
             responseObserver.onNext(Empty.newBuilder().build());
             responseObserver.onCompleted();
