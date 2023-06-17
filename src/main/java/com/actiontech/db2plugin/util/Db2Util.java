@@ -16,6 +16,7 @@ import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang.exception.ExceptionUtils;
 
 import java.sql.*;
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -133,6 +134,73 @@ public class Db2Util {
             resultList.add(explainRecord);
         });
         return resultList;
+    }
+
+    /**
+     * 执行计划加锁
+     * @param conn db数据库连接
+     * @return true：加锁成功；false：加锁失败
+     * @throws SQLException 异常
+     */
+    public static boolean lockExplain(Connection conn) throws Throwable {
+        PreparedStatement statement = null;
+        ResultSet rs = null;
+        boolean isLock = false;
+        try {
+            String sql = String.format("SELECT LOCK_TIME FROM %s WHERE SCHEMA_NAME='%s'", RuleConstant.EXPLAIN_CONTROL,
+                    conn.getSchema().trim().toUpperCase());
+            statement = conn.prepareStatement(sql);
+            rs = statement.executeQuery();
+            boolean isNeedInsertDb = false;
+            if (rs.next()) {
+                Timestamp lockTime = rs.getTimestamp("LOCK_TIME");
+                long currentTime = System.currentTimeMillis();
+                long timeLong = currentTime - lockTime.getTime();
+                // 1分钟
+                if (timeLong > 60000) {
+                    isNeedInsertDb = true;
+                } else {
+                    throw new RuntimeException("有会话正在执行计划中，请稍后再试！");
+                }
+            } else {
+                isNeedInsertDb = true;
+            }
+            if (isNeedInsertDb) {
+                // 没有加锁，直接插入一条加锁数据
+                statement = conn.prepareStatement(String.format("INSERT INTO %s(SCHEMA_NAME,LOCK_TIME) VALUES(?,?)",
+                        RuleConstant.EXPLAIN_CONTROL));
+                statement.setString(1, conn.getSchema().trim().toUpperCase());
+                statement.setTimestamp(2, java.sql.Timestamp.valueOf(LocalDateTime.now()));
+                statement.executeUpdate();
+                return true;
+            }
+        } catch (Throwable e) {
+            throw e;
+        } finally {
+            closeStatement(statement);
+            closeResultSet(rs);
+        }
+        return isLock;
+    }
+
+    /**
+     * 执行计划解锁
+     * @param conn db数据库连接
+     * @return true：解锁成功；false：解锁失败
+     * @throws SQLException 异常
+     */
+    public static boolean unlockExplain(Connection conn) throws Throwable {
+        PreparedStatement statement = null;
+        try {
+            statement = conn.prepareStatement(String.format("DELETE FROM %s WHERE SCHEMA_NAME = '%s'",
+                    RuleConstant.EXPLAIN_CONTROL, conn.getSchema().trim().toUpperCase()));
+            statement.executeUpdate();
+            return true;
+        } catch (Throwable e) {
+            throw e;
+        } finally {
+            closeStatement(statement);
+        }
     }
 
     /***
@@ -344,7 +412,6 @@ public class Db2Util {
         Statement st = null;
         ResultSet rs = null;
         try {
-            // 统计表存在多少列
             String sql = String.format("SELECT TABNAME FROM SYSCAT.TABLES WHERE TABSCHEMA = '%s';",
                     schema.trim().toUpperCase());
             st = connection.createStatement();

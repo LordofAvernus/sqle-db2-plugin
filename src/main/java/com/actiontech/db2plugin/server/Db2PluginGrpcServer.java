@@ -272,7 +272,20 @@ public class Db2PluginGrpcServer {
                     conn = Db2Util.newConn(dsn);
                     // 切换数据库
                     if (StringUtils.isNotBlank(dsn.getDatabase().trim())) {
-                        preparedStatement = conn.prepareStatement("SET CURRENT SCHEMA = " + dsn.getDatabase().trim());
+                        preparedStatement = conn.prepareStatement("SET CURRENT SCHEMA=" + dsn.getDatabase().trim());
+                        preparedStatement.executeUpdate();
+                    }
+                    // 创建执行计划并发控制表explain_concurrency_control
+                    Set<String> schemaTables = Db2Util.getSchemaTables(conn, conn.getSchema());
+                    if (CollectionUtils.isEmpty(schemaTables) || schemaTables.stream()
+                            .noneMatch(q->q.equalsIgnoreCase(RuleConstant.EXPLAIN_CONTROL))) {
+                        String createSql = String.format("CREATE TABLE %s(SCHEMA_NAME VARCHAR(100), " +
+                                        "LOCK_TIME TIMESTAMP(6))", RuleConstant.EXPLAIN_CONTROL);
+                        preparedStatement = conn.prepareStatement(createSql);
+                        preparedStatement.executeUpdate();
+                        String createIndex = String.format("CREATE INDEX %s_INDEX_SCHEMA ON %s(SCHEMA_NAME)",
+                                RuleConstant.EXPLAIN_CONTROL, RuleConstant.EXPLAIN_CONTROL);
+                        preparedStatement = conn.prepareStatement(createIndex);
                         preparedStatement.executeUpdate();
                     }
                 } catch (Throwable e) {
@@ -920,6 +933,16 @@ public class Db2PluginGrpcServer {
         public void explain(ExplainRequest request, StreamObserver<ExplainResponse> responseObserver) {
             ExplainResponse.Builder response = ExplainResponse.newBuilder();
             try {
+                // 从请求中获取Session信息和SQL语句
+                Session session = request.getSession();
+                Connection connection = getConnection(session.getId());
+                boolean isLock = Db2Util.lockExplain(connection);
+                if (!isLock) {
+                    responseObserver.onError(Status.INTERNAL.withDescription("其他用户正在操作执行计划，请稍后再试！")
+                            .asException());
+                    responseObserver.onCompleted();
+                    return;
+                }
                 String sql = request.getSql().getQuery().trim();
                 if (StringUtils.isEmpty(sql)) {
                     responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(RuleConstant.GRPC_ERR_SQL_EMPTY)
@@ -936,8 +959,6 @@ public class Db2PluginGrpcServer {
                     responseObserver.onCompleted();
                     return;
                 }
-                // 从请求中获取Session信息和SQL语句
-                Session session = request.getSession();
                 // remove ';' at the end of the sqlStr
                 sql = StringUtils.removeEnd(sql, RuleConstant.SEMICOLON);
 
@@ -974,9 +995,11 @@ public class Db2PluginGrpcServer {
                 responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
                 return;
             } finally {
-                // 删除执行计划表
                 try {
+                    // 删除执行计划表
                     deleteExplainTables(conn);
+                    // 解锁
+                    Db2Util.unlockExplain(conn);
                 } catch (Throwable e) {
                     responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
                     return;

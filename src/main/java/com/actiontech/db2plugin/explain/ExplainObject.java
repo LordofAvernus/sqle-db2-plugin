@@ -56,6 +56,9 @@ public class ExplainObject extends ExplainNode {
     private Integer numDataParts;
     private String nullKeys;
 
+    public ExplainObject() {
+
+    }
     public ExplainObject(ResultSet dbResult) {
         this.objectSchema = Db2Util.safeGetStringTrimmed(dbResult, "OBJECT_SCHEMA");
         this.objectName = Db2Util.safeGetString(dbResult, "OBJECT_NAME");

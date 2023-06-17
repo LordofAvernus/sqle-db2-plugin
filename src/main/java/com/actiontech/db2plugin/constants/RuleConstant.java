@@ -178,4 +178,6 @@ public class RuleConstant {
 
     public static final String GRPC_ERR_DSN_EMPTY = "dsn is empty";
 
+    public static final String EXPLAIN_CONTROL = "explain_control";
+
 }
