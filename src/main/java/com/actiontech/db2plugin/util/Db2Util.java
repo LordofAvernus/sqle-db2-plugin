@@ -2,8 +2,8 @@ package com.actiontech.db2plugin.util;
 
 import com.actiontech.db2plugin.bean.ExplainRecord;
 import com.actiontech.db2plugin.constants.RuleConstant;
-import com.actiontech.db2plugin.grpc.*;
 import com.actiontech.db2plugin.explain.*;
+import com.actiontech.db2plugin.grpc.*;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
@@ -28,8 +28,77 @@ import java.util.stream.Collectors;
 @Slf4j
 public class Db2Util {
 
-    public static List<ExplainRecord> explainPlan(String rawSql, Connection conn) throws SQLException {
+    private static final List<String> explainTableList = Arrays.asList("ADVISE_INDEX", "ADVISE_INSTANCE", "ADVISE_MQT",
+            "ADVISE_PARTITION", "ADVISE_TABLE", "ADVISE_WORKLOAD", "EXPLAIN_ACTUALS",
+            "EXPLAIN_ARGUMENT", "EXPLAIN_DIAGNOSTIC", "EXPLAIN_DIAGNOSTIC_DATA", "EXPLAIN_INSTANCE",
+            "EXPLAIN_OBJECT", "EXPLAIN_OPERATOR", "EXPLAIN_PREDICATE", "EXPLAIN_STATEMENT",
+            "EXPLAIN_STREAM", "OBJECT_METRICS");
+    private static final String explainFunction = "EXPLAIN_GET_MSGS";
+
+    public static List<ExplainRecord> explainPlan(String rawSql, Connection conn) throws Throwable {
         List<ExplainRecord> resultList = new ArrayList<>();
+        // 判断explain表和function是否存在，不存在则创建，否则不创建
+        Set<String> schemaTables = getSchemaTables(conn, conn.getSchema());
+        Set<String> inDbTableNameSet = new HashSet<>();
+        for (String tableName : explainTableList) {
+            if (CollectionUtils.isNotEmpty(schemaTables) &&
+                    schemaTables.stream().anyMatch(q->q.equalsIgnoreCase(tableName))) {
+                inDbTableNameSet.add(tableName);
+            }
+        }
+        boolean existExplainFunction = isExistExplainFunction(conn, conn.getSchema());
+        if (CollectionUtils.isNotEmpty(inDbTableNameSet)) {
+            Statement stmt = null;
+            try {
+                stmt = conn.createStatement();
+                for (String tableName : inDbTableNameSet) {
+                    String sql = String.format("DROP TABLE %s.%s", conn.getSchema(), tableName);
+                    stmt.addBatch(sql);
+                }
+                if (existExplainFunction) {
+                    stmt.addBatch(String.format("DROP FUNCTION %s.%s", conn.getSchema(), explainFunction));
+                }
+                // 批量提交
+                stmt.executeBatch();
+            } catch (SQLException e) {
+                throw e;
+            } finally {
+                closeStatement(stmt);
+            }
+        } else {
+            if (existExplainFunction) {
+                Statement stmt = null;
+                try {
+                    stmt = conn.createStatement();
+                    stmt.executeUpdate(String.format("DROP FUNCTION %s.%s", conn.getSchema(), explainFunction));
+                } catch (SQLException e) {
+                    throw e;
+                } finally {
+                    closeStatement(stmt);
+                }
+            }
+        }
+
+        // 创建执行计划表
+        CallableStatement callableStatement = null;
+        try {
+            // 执行存储过程创建执行计划表及索引
+            String sql = "{CALL SYSPROC.SYSINSTALLOBJECTS('EXPLAIN', 'C', NULL, ?)}";
+            callableStatement = conn.prepareCall(sql);
+            callableStatement.setString(1, conn.getSchema().trim().toUpperCase());
+            callableStatement.execute();
+        } catch (SQLException e) {
+            throw e;
+        } finally {
+            if (callableStatement != null) {
+                try {
+                    callableStatement.close();
+                } catch (SQLException ex) {
+                    throw ex;
+                }
+            }
+        }
+
         ExplainAnalyser analyser = new ExplainAnalyser(rawSql, conn.getSchema().trim());
         analyser.explain(conn);
         ExplainStatement explainStatement = analyser.getExplainStatement();
@@ -43,17 +112,22 @@ public class Db2Util {
             ExplainRecord explainRecord = new ExplainRecord();
             if (x instanceof ExplainOperator) {
                 ExplainOperator planOperator = (ExplainOperator) x;
-                explainRecord.operator = planOperator.getOperatorType() != null ? planOperator.getOperatorType().toString() : "";
+                explainRecord.operator = planOperator.getOperatorType() != null ?
+                        planOperator.getOperatorType().toString() : "";
                 explainRecord.name = "";
-                explainRecord.id = planOperator.getOperatorId() != null ? String.valueOf(planOperator.getOperatorId()) : "";
-                explainRecord.estCardinality = planOperator.getEstimatedCardinality() != null ? planOperator.getEstimatedCardinality() : "";
-                explainRecord.totalCost = planOperator.getTotalCost() != null ? String.valueOf(planOperator.getTotalCost()) : "";
+                explainRecord.id = planOperator.getOperatorId() != null ?
+                        String.valueOf(planOperator.getOperatorId()) : "";
+                explainRecord.estCardinality = planOperator.getEstimatedCardinality() != null ?
+                        planOperator.getEstimatedCardinality() : "";
+                explainRecord.totalCost = planOperator.getTotalCost() != null ?
+                        String.valueOf(planOperator.getTotalCost()) : "";
             } else if (x instanceof ExplainObject) {
                 ExplainObject planObject = (ExplainObject) x;
                 explainRecord.operator = "-";
                 explainRecord.name = planObject.getDisplayName() != null ? planObject.getDisplayName() : "";
                 explainRecord.id = "-";
-                explainRecord.estCardinality = planObject.getEstimatedCardinality() != null ? planObject.getEstimatedCardinality() : "";
+                explainRecord.estCardinality = planObject.getEstimatedCardinality() != null ?
+                        planObject.getEstimatedCardinality() : "";
                 explainRecord.totalCost = "-";
             }
             resultList.add(explainRecord);
@@ -66,9 +140,8 @@ public class Db2Util {
      * @param sessionId 会话id
      * @param sql 当前sql
      * @return 执行计划列表
-     * @throws SQLException
      */
-    public static List<ExplainRecord> getExplainRecords(String sessionId, String sql) throws SQLException {
+    public static List<ExplainRecord> getExplainRecords(String sessionId, String sql) throws Throwable {
         // 先从缓存获取同一sql的执行计划，没有在执行jdbc获取
         List<ExplainRecord> explainPlanRecords = null;
         if (!Db2PluginGrpcServer.sessionMap.containsKey(sessionId)) {
@@ -137,7 +210,7 @@ public class Db2Util {
         return Boolean.FALSE;
     }
 
-    public static Integer estimateSqlAffectRows(Connection conn, String sql) throws SQLException {
+    public static Integer estimateSqlAffectRows(Connection conn, String sql) throws Throwable {
         SQLStatement statement = SQLUtils.parseSingleStatement(sql, RuleConstant.DB_TYPE);
         // insert 语句不需要连库，基于插入的数据量判断影响行数.
         if (statement instanceof SQLInsertStatement) {
@@ -152,7 +225,6 @@ public class Db2Util {
         } else if (statement instanceof SQLUpdateStatement) {
             SQLUpdateStatement updateStmt = (SQLUpdateStatement) statement;
             return estimateUpdateStmtAffectRows(conn, updateStmt);
-
         } else if (statement instanceof SQLDeleteStatement) {
             SQLDeleteStatement deleteStmt = (SQLDeleteStatement) statement;
             return estimateDeleteStmtAffectRows(conn, deleteStmt);
@@ -169,7 +241,7 @@ public class Db2Util {
         return values.size();
     }
 
-    public static Integer estimateUpdateStmtAffectRows(Connection conn, SQLUpdateStatement stmt) throws SQLException {
+    public static Integer estimateUpdateStmtAffectRows(Connection conn, SQLUpdateStatement stmt) throws Throwable {
         SQLSelect s = new SQLSelect();
         DB2SelectQueryBlock q = new DB2SelectQueryBlock();
         q.addSelectItem("count(*)", (String) null);
@@ -184,7 +256,7 @@ public class Db2Util {
         throw new SqlNotSupportException("unknown update stmt");
     }
 
-    public static Integer estimateDeleteStmtAffectRows(Connection conn, SQLDeleteStatement stmt) throws SQLException {
+    public static Integer estimateDeleteStmtAffectRows(Connection conn, SQLDeleteStatement stmt) throws Throwable {
         SQLSelect s = new SQLSelect();
         DB2SelectQueryBlock q = new DB2SelectQueryBlock();
         q.addSelectItem("count(*)", (String) null);
@@ -199,7 +271,7 @@ public class Db2Util {
         throw new SqlNotSupportException("unknown delete stmt");
     }
 
-    public static Integer estimateSelectStmtAffectRows(Connection conn, SQLSelect stmt) throws SQLException {
+    public static Integer estimateSelectStmtAffectRows(Connection conn, SQLSelect stmt) throws Throwable {
         SQLSelect s = new SQLSelect();
         DB2SelectQueryBlock q = new DB2SelectQueryBlock();
         q.addSelectItem("count(*)", (String) null);
@@ -259,6 +331,60 @@ public class Db2Util {
             closeResultSet(rs);
         }
         return views;
+    }
+
+    /***
+     * 从数据库中获取schema下的所有表
+     * @return 表集合
+     * @throws SQLException sql异常
+     */
+    public static Set<String> getSchemaTables(Connection connection, String schema) throws Throwable {
+        Set<String> tables = new HashSet<>();
+        Statement st = null;
+        ResultSet rs = null;
+        try {
+            // 统计表存在多少列
+            String sql = String.format("SELECT TABNAME FROM SYSCAT.TABLES WHERE TABSCHEMA = '%s';",
+                    schema.trim().toUpperCase());
+            st = connection.createStatement();
+            rs = st.executeQuery(sql);
+            while (rs.next()) {
+                tables.add(rs.getString("TABNAME"));
+            }
+        } catch (Throwable e) {
+            throw e;
+        } finally {
+            closeStatement(st);
+            closeResultSet(rs);
+        }
+        return tables;
+    }
+
+    /***
+     * 判断explain function是否存在
+     * @return true：存在；false：不存在
+     * @throws SQLException sql异常
+     */
+    public static boolean isExistExplainFunction(Connection connection, String schema) throws Throwable {
+        boolean result = false;
+        Statement st = null;
+        ResultSet rs = null;
+        try {
+            String sql = String.format("SELECT count(*) count FROM SYSCAT.ROUTINES WHERE ROUTINETYPE = 'F' " +
+                            "AND ROUTINENAME = 'EXPLAIN_GET_MSGS' AND ROUTINESCHEMA = '%s';",
+                    schema.trim().toUpperCase());
+            st = connection.createStatement();
+            rs = st.executeQuery(sql);
+            if (rs.next()) {
+                result = rs.getInt("count") > 0;
+            }
+        } catch (Throwable e) {
+            throw e;
+        } finally {
+            closeStatement(st);
+            closeResultSet(rs);
+        }
+        return result;
     }
 
     public static boolean getFlag(Connection connection, String schemaName, String tableName, int type) {
@@ -491,7 +617,7 @@ public class Db2Util {
         return false;
     }
 
-    private static Integer getCount(Connection conn, String sql) throws SQLException {
+    private static Integer getCount(Connection conn, String sql) throws Throwable {
         Statement statement = null;
         ResultSet resultSet = null;
         Integer count = 0;
@@ -502,6 +628,8 @@ public class Db2Util {
                 count = resultSet.getInt(1);
                 return count;
             }
+        } catch (Throwable e) {
+            throw e;
         } finally {
             closeStatement(statement);
             closeResultSet(resultSet);
@@ -553,7 +681,7 @@ public class Db2Util {
                     result = true;
                 }
             }
-        } catch (SQLException e) {
+        } catch (Throwable e) {
             log.error(ExceptionUtils.getFullStackTrace(e));
         }
         return result;
@@ -787,6 +915,9 @@ public class Db2Util {
         List<SQLExprTableSource> tablesSources = visitor.getTables();
 
         for (SQLExprTableSource tableSource : tablesSources) {
+            if (tableSource == null) {
+                continue;
+            }
             //  获取表名
             String tableName = normalizeName(tableSource.getTableName());
             //  获取库名
