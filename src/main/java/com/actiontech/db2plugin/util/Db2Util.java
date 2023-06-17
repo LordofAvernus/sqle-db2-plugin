@@ -204,7 +204,8 @@ public class Db2Util {
         if (dsn == null) {
             return Boolean.TRUE;
         }
-        if (StringUtils.isEmpty(dsn.getHost()) || StringUtils.isEmpty(dsn.getPort()) || StringUtils.isEmpty(dsn.getUser()) || StringUtils.isEmpty(dsn.getPassword())) {
+        if (StringUtils.isEmpty(dsn.getHost()) || StringUtils.isEmpty(dsn.getPort())
+                || StringUtils.isEmpty(dsn.getUser()) || StringUtils.isEmpty(dsn.getPassword())) {
             return Boolean.TRUE;
         }
         return Boolean.FALSE;
@@ -400,21 +401,24 @@ public class Db2Util {
             switch (type) {
                 case 1:
                     //是否存在表
-                    rs = metaData.getTables(null, schemaName.toUpperCase(), tableName.toUpperCase(), new String[]{"TABLE"});
+                    rs = metaData.getTables(null, schemaName.toUpperCase(), tableName.toUpperCase(),
+                            new String[]{"TABLE"});
                     while (rs.next()) {
                         flag = true;
                     }
                     break;
                 case 2:
                     //是否存在视图
-                    rs = metaData.getTables(null, schemaName.toUpperCase(), tableName.toUpperCase(), new String[]{"VIEW"});
+                    rs = metaData.getTables(null, schemaName.toUpperCase(), tableName.toUpperCase(),
+                            new String[]{"VIEW"});
                     while (rs.next()) {
                         flag = true;
                     }
                     break;
                 case 3:
                     //是否存在索引
-                    querySql = String.format("SELECT * from syscat.indexes WHERE TABSCHEMA  = '%s' AND INDNAME = '%s';", schemaName.toUpperCase(), tableName.toUpperCase());
+                    querySql = String.format("SELECT * from syscat.indexes WHERE TABSCHEMA  = '%s' " +
+                            "AND INDNAME = '%s';", schemaName.toUpperCase(), tableName.toUpperCase());
                     st = connection.createStatement();
                     rs = st.executeQuery(querySql);
                     while (rs.next()) {
@@ -423,7 +427,8 @@ public class Db2Util {
                     break;
                 case 4:
                     //是否存在序列
-                    querySql = String.format("SELECT * FROM SYSCAT.SEQUENCES WHERE SEQSCHEMA ='%s' AND SEQNAME ='%s';", schemaName.toUpperCase(), tableName.toUpperCase());
+                    querySql = String.format("SELECT * FROM SYSCAT.SEQUENCES WHERE SEQSCHEMA ='%s' " +
+                            "AND SEQNAME ='%s';", schemaName.toUpperCase(), tableName.toUpperCase());
                     st = connection.createStatement();
                     rs = st.executeQuery(querySql);
                     while (rs.next()) {
@@ -432,7 +437,8 @@ public class Db2Util {
                     break;
                 case 5:
                     //是否存在触发器
-                    querySql = String.format("SELECT * FROM SYSCAT.TRIGGERS WHERE TRIGSCHEMA = '%s' AND TRIGNAME = '%s';", schemaName.toUpperCase(), tableName.toUpperCase());
+                    querySql = String.format("SELECT * FROM SYSCAT.TRIGGERS WHERE TRIGSCHEMA = '%s' " +
+                            "AND TRIGNAME = '%s';", schemaName.toUpperCase(), tableName.toUpperCase());
                     st = connection.createStatement();
                     rs = st.executeQuery(querySql);
                     while (rs.next()) {
@@ -441,7 +447,8 @@ public class Db2Util {
                     break;
                 case 6:
                     //是否存在函数
-                    querySql = String.format("SELECT * FROM SYSCAT.FUNCTIONS WHERE FUNCSCHEMA = '%s' AND FUNCNAME = '%s';", schemaName.toUpperCase(), tableName.toUpperCase());
+                    querySql = String.format("SELECT * FROM SYSCAT.FUNCTIONS WHERE FUNCSCHEMA = '%s' " +
+                            "AND FUNCNAME = '%s';", schemaName.toUpperCase(), tableName.toUpperCase());
                     st = connection.createStatement();
                     rs = st.executeQuery(querySql);
                     while (rs.next()) {
@@ -450,7 +457,9 @@ public class Db2Util {
                     break;
                 case 7:
                     //是否存在数据库
-                    querySql = String.format("SELECT DISTINCT DB_NAME FROM TABLE(MON_GET_MEMORY_SET('DATABASE', NULL, -2)) WHERE DB_NAME = '%s';", tableName.toUpperCase());
+                    querySql = String.format("SELECT DISTINCT DB_NAME FROM " +
+                            "TABLE(MON_GET_MEMORY_SET('DATABASE', NULL, -2)) WHERE DB_NAME = '%s';",
+                            tableName.toUpperCase());
                     st = connection.createStatement();
                     rs = st.executeQuery(querySql);
                     while (rs.next()) {
@@ -459,7 +468,8 @@ public class Db2Util {
                     break;
                 case 8:
                     //是否存在存储过程
-                    querySql = String.format("SELECT * from syscat.procedures WHERE procschema = '%s' and procname = '%s';", schemaName.toUpperCase(), tableName.toUpperCase());
+                    querySql = String.format("SELECT * from syscat.procedures WHERE procschema = '%s' " +
+                            "and procname = '%s';", schemaName.toUpperCase(), tableName.toUpperCase());
                     st = connection.createStatement();
                     rs = st.executeQuery(querySql);
                     while (rs.next()) {
@@ -468,7 +478,8 @@ public class Db2Util {
                     break;
                 case 9:
                     //是否存在表空间
-                    querySql = String.format("SELECT * FROM  SYSIBMADM.TBSP_UTILIZATION WHERE tbsp_name = '%s';", tableName.toUpperCase());
+                    querySql = String.format("SELECT * FROM  SYSIBMADM.TBSP_UTILIZATION WHERE tbsp_name = '%s';",
+                            tableName.toUpperCase());
                     st = connection.createStatement();
                     rs = st.executeQuery(querySql);
                     while (rs.next()) {
@@ -505,7 +516,8 @@ public class Db2Util {
                 schemaName = connection.getSchema();
             }
             // 统计表存在多少列
-            querySql = String.format("SELECT COLNAME FROM SYSCAT.COLUMNS WHERE TABSCHEMA = '%s' AND TABNAME = '%s';", schemaName.toUpperCase(), tableName.toUpperCase());
+            querySql = String.format("SELECT COLNAME FROM SYSCAT.COLUMNS WHERE TABSCHEMA = '%s' AND TABNAME = '%s';",
+                    schemaName.toUpperCase(), tableName.toUpperCase());
             st = connection.createStatement();
             rs = st.executeQuery(querySql);
             while (rs.next()) {
@@ -538,7 +550,8 @@ public class Db2Util {
                 schemaName = connection.getSchema();
             }
             // 是否存在索引
-            querySql = String.format("SELECT * from syscat.indexes WHERE TABSCHEMA  = '%s' AND TABNAME = '%s';", schemaName.toUpperCase(), tableName.toUpperCase());
+            querySql = String.format("SELECT * from syscat.indexes WHERE TABSCHEMA  = '%s' AND TABNAME = '%s';",
+                    schemaName.toUpperCase(), tableName.toUpperCase());
             st = connection.createStatement();
             rs = st.executeQuery(querySql);
             while (rs.next()) {
@@ -574,7 +587,8 @@ public class Db2Util {
             switch (type) {
                 case 1:
                     // 获取表的空间名称
-                    querySql = String.format("SELECT TBSPACE FROM SYSCAT.TABLES WHERE  tabschema = '%s' AND tabname = '%s';", schemaName.toUpperCase(), tableName.toUpperCase());
+                    querySql = String.format("SELECT TBSPACE FROM SYSCAT.TABLES WHERE  tabschema = '%s' " +
+                            "AND tabname = '%s';", schemaName.toUpperCase(), tableName.toUpperCase());
                     st = connection.createStatement();
                     rs = st.executeQuery(querySql);
                     while (rs.next()) {
@@ -583,7 +597,8 @@ public class Db2Util {
                     break;
                 case 2:
                     // 是否存在表空间
-                    querySql = String.format("SELECT tbsp_total_size_kb from SYSIBMADM.TBSP_UTILIZATION WHERE tbsp_name = '%s';", tableName.toUpperCase());
+                    querySql = String.format("SELECT tbsp_total_size_kb from SYSIBMADM.TBSP_UTILIZATION " +
+                            "WHERE tbsp_name = '%s';", tableName.toUpperCase());
                     st = connection.createStatement();
                     rs = st.executeQuery(querySql);
                     while (rs.next()) {
@@ -651,7 +666,8 @@ public class Db2Util {
             if (StringUtils.isEmpty(tableSchema)) {
                 tableSchema = connection.getSchema();
             }
-            String querySql = String.format("SELECT * from syscat.indexes WHERE TABSCHEMA  = '%s' and TABNAME = '%s';", tableSchema.toUpperCase(), tableName.toUpperCase());
+            String querySql = String.format("SELECT * from syscat.indexes WHERE TABSCHEMA  = '%s' and TABNAME = '%s';",
+                    tableSchema.toUpperCase(), tableName.toUpperCase());
             statement = connection.createStatement();
             rs = statement.executeQuery(querySql);
             while (rs.next()) {
@@ -707,7 +723,8 @@ public class Db2Util {
         }
     }
 
-    public static boolean getColumnType(Connection connection, Map<String, Map<String, String>> map, List<Map<String, String>> mapList) {
+    public static boolean getColumnType(Connection connection, Map<String, Map<String, String>> map,
+                                        List<Map<String, String>> mapList) {
         boolean flag = false;
         Statement st = null;
         ResultSet rs = null;
@@ -725,7 +742,9 @@ public class Db2Util {
                         if (StringUtils.isEmpty(schName)) {
                             schName = connection.getSchema();
                         }
-                        querySql = String.format("SELECT * FROM syscat.columns WHERE tabschema = '%s' and tabname = '%s' AND colname = '%s';", schName.toUpperCase(), tabName.toUpperCase(), columnName.toUpperCase());
+                        querySql = String.format("SELECT * FROM syscat.columns WHERE tabschema = '%s' " +
+                                "and tabname = '%s' AND colname = '%s';", schName.toUpperCase(),
+                                tabName.toUpperCase(), columnName.toUpperCase());
                         rs = st.executeQuery(querySql);
                         while (rs.next()) {
                             stringList.add(rs.getString("TYPENAME"));
@@ -758,7 +777,10 @@ public class Db2Util {
             callableStatement.execute();
             String opToken = callableStatement.getString(1);
             if (StringUtils.isNotEmpty(opToken)) {
-                String querySql = String.format("SELECT OP_TOKEN,OBJ_SCHEMA,OBJ_NAME,OBJ_TYPE,SQL_OPERATION,sql_stmt FROM SYSTOOLS.DB2LOOK_INFO WHERE OBJ_SCHEMA = '%s' and OBJ_NAME='%s' AND OP_TOKEN= %s order by OP_SEQUENCE ASC;", tableSchema.toUpperCase(), tableName.toUpperCase(), opToken);
+                String querySql = String.format("SELECT OP_TOKEN,OBJ_SCHEMA,OBJ_NAME,OBJ_TYPE,SQL_OPERATION," +
+                        "sql_stmt FROM SYSTOOLS.DB2LOOK_INFO WHERE OBJ_SCHEMA = '%s' and OBJ_NAME='%s' " +
+                        "AND OP_TOKEN= %s order by OP_SEQUENCE ASC;",
+                        tableSchema.toUpperCase(), tableName.toUpperCase(), opToken);
                 statement = conn.createStatement();
                 resultSet = statement.executeQuery(querySql);
                 while (resultSet.next()) {
@@ -781,7 +803,8 @@ public class Db2Util {
         return ddl;
     }
 
-    public static IndexesInfo getIndexesInfo(Connection conn, String tableSchema, String tableName) throws SQLException {
+    public static IndexesInfo getIndexesInfo(Connection conn, String tableSchema, String tableName)
+            throws SQLException {
         TabularData.Builder tabularData = TabularData.newBuilder();
         Statement statement = null;
         ResultSet rs = null;
@@ -804,7 +827,8 @@ public class Db2Util {
             tabularData.addColumns(TabularDataHead.newBuilder().setName(indexType).setDesc("索引类型"));
             tabularData.addColumns(TabularDataHead.newBuilder().setName(remarks).setDesc("备注"));
 
-            String querySql = String.format("SELECT SUBSTR(COLNAMES ,2) AS COLUMN_NAME,* FROM syscat.INDEXES WHERE TABNAME  = '%s' with ur;", tableName.toUpperCase());
+            String querySql = String.format("SELECT SUBSTR(COLNAMES ,2) AS COLUMN_NAME,* FROM syscat.INDEXES " +
+                    "WHERE TABNAME  = '%s' with ur;", tableName.toUpperCase());
             statement = conn.createStatement();
             rs = statement.executeQuery(querySql);
             while (rs.next()) {
@@ -864,7 +888,8 @@ public class Db2Util {
         tabularData.addColumns(TabularDataHead.newBuilder().setName(remarks).setDesc("列说明"));
 
         try {
-            String querySql = String.format("SELECT * FROM SYSCAT.COLUMNS T WHERE T.TABSCHEMA = '%s' AND T.TABNAME = '%s';",
+            String querySql =
+                    String.format("SELECT * FROM SYSCAT.COLUMNS T WHERE T.TABSCHEMA = '%s' AND T.TABNAME = '%s';",
                     tableSchema.toUpperCase(), tableName.toUpperCase());
             statement = conn.createStatement();
             rs = statement.executeQuery(querySql);
@@ -1043,5 +1068,4 @@ public class Db2Util {
             return 0;
         }
     }
-
 }
