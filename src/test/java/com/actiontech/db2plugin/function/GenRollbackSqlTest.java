@@ -24,6 +24,11 @@ import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
+/**
+ * 生成回滚sql测试类
+ * @author zhsy
+ * @date 2023-06-18
+ */
 @RunWith(Parameterized.class)
 public class GenRollbackSqlTest {
     private final String inputSql;
@@ -98,13 +103,13 @@ public class GenRollbackSqlTest {
             pluginCache.setSchemaIndexDDLMap(new ConcurrentHashMap<>());
             pluginCache.setConn(mockConn);
             pluginCache.getContext().set(context);
-            String uuid = "123e4567-e89b-12d3-a456-426614174000";
-            Db2PluginGrpcServer.sessionMap.put(uuid, pluginCache);
+            String sessionId = "123e4567-e89b-12d3-a456-426614174000";
+            Db2PluginGrpcServer.sessionMap.put(sessionId, pluginCache);
             Connection connection = mockMetaData(inputSql);
             if (connection != null) {
                 mockConn = connection;
             }
-            GenRollbackSql rollback = new GenRollbackSql(mockConn, uuid);
+            GenRollbackSql rollback = new GenRollbackSql(mockConn, sessionId);
             String rollbackSql = rollback.getRollbackSql(inputSql);
             assertEquals(expectedSql, rollbackSql);
         } catch (Throwable e) {
