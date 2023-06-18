@@ -1167,14 +1167,14 @@ public class SqlParserUtil {
      */
     public static class ValidateBasicObjectListener extends DB2ParserBaseListener {
         private Context context;
-        private ContextResponse contextResponse = new ContextResponse();
+        private ContextResponse contextResponse = new ContextResponse(1, "");
         public ValidateBasicObjectListener(Context context) {
             this.context = context;
         }
 
         @Override
         public void enterCreateSchemaStatement(DB2Parser.CreateSchemaStatementContext ctx) {
-            String schema = ctx.getText().trim().toUpperCase();
+            String schema = ctx.schemaName().getText().trim().toUpperCase();
             Boolean existSchema = context.isExistSchema(schema);
             if (existSchema) {
                 contextResponse.setCode(0);
@@ -1184,7 +1184,7 @@ public class SqlParserUtil {
 
         @Override
         public void enterDropSchemaClause(DB2Parser.DropSchemaClauseContext ctx) {
-            String schema = ctx.getText().trim().toUpperCase();
+            String schema = ctx.schemaName().getText().trim().toUpperCase();
             Boolean existSchema = context.isExistSchema(schema);
             if (!existSchema) {
                 contextResponse.setCode(0);
@@ -1216,6 +1216,10 @@ public class SqlParserUtil {
 
             TableInfo tableInfo;
             String finalTableName = tableName;
+            if (!this.context.getSchemas().containsKey(schemaName.trim().toUpperCase())) {
+                SchemaInfo schemaInfo = new SchemaInfo();
+                this.context.getSchemas().put(schemaName.trim().toUpperCase(), schemaInfo);
+            }
             List<TableInfo> tableInfoList = this.context.getSchemas().get(schemaName).getTableInfoList().stream()
                     .filter(q -> q.getTableName().equalsIgnoreCase(finalTableName)).collect(Collectors.toList());
             if (CollectionUtils.isNotEmpty(tableInfoList)) {
@@ -1441,12 +1445,14 @@ public class SqlParserUtil {
             String indexName;
             DB2Parser.IndexNameContext indexNameContext = ctx.indexName();
             if (indexNameContext.schemaName() == null) {
-                schemaName = this.context.getCurrentSchema().get();
+                schemaName = this.context.getCurrentSchema().get().trim().toUpperCase();
             } else {
                 schemaName = indexNameContext.schemaName().getText().trim().toUpperCase();
             }
             indexName = indexNameContext.getText().trim().toUpperCase();
             if (this.context.getSchemas().get(schemaName) == null) {
+                this.context.getSchemas().put(schemaName, new SchemaInfo());
+                contextResponse.setCode(1);
                 return;
             }
             boolean isExist = this.context.getSchemas().get(schemaName).getIndexInfoList()

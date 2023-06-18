@@ -47,7 +47,7 @@ public class SqlContextTest {
     public static Collection<Object[]> data() {
         return Arrays.asList(new Object[][]{
         // create schema
-        {"create schema schema1", "SCHEMA1"},
+        {"create schema schema1;", "SCHEMA1"},
         // drop schema
         {"create schema schema1;drop schema schema1;", ""},
         // create table
@@ -89,7 +89,7 @@ public class SqlContextTest {
                 SqlParserUtil.handleSqlContext(sessionId, sql);
             }
             switch (inputSql) {
-                case "create schema schema1":
+                case "create schema schema1;":
                     result = context.getSchemas().get("SCHEMA1").getSchemaName();
                     break;
                 case "create schema schema1;drop schema schema1;":
