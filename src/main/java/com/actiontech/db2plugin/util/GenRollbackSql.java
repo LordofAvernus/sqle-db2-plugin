@@ -1,391 +1,380 @@
 package com.actiontech.db2plugin.util;
 
-import com.actiontech.db2plugin.antlr4.DB2Parser;
-import com.actiontech.db2plugin.antlr4.DB2ParserBaseVisitor;
-import com.actiontech.db2plugin.bean.PluginCache;
 import com.actiontech.db2plugin.constants.RuleConstant;
-import com.actiontech.db2plugin.context.Context;
-import com.actiontech.db2plugin.exception.SqlNotSupportException;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
-import lombok.Data;
-import lombok.extern.slf4j.Slf4j;
-import org.antlr.v4.runtime.tree.ParseTree;
-import org.apache.commons.collections4.CollectionUtils;
+import com.alibaba.druid.sql.SQLUtils;
+import com.alibaba.druid.sql.ast.SQLExpr;
+import com.alibaba.druid.sql.ast.SQLName;
+import com.alibaba.druid.sql.ast.SQLStatement;
+import com.alibaba.druid.sql.ast.expr.SQLIdentifierExpr;
+import com.alibaba.druid.sql.ast.expr.SQLPropertyExpr;
+import com.alibaba.druid.sql.ast.statement.*;
+import com.alibaba.druid.sql.dialect.db2.ast.stmt.DB2CreateTableStatement;
 import org.apache.commons.lang.StringUtils;
-import org.apache.commons.lang.exception.ExceptionUtils;
+import org.apache.logging.log4j.util.Strings;
 
 import java.sql.Connection;
-import java.sql.ResultSet;
-import java.sql.Statement;
-import java.util.ArrayList;
+import java.sql.SQLException;
+import java.util.HashMap;
+import java.util.LinkedList;
 import java.util.List;
-import java.util.Optional;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * 生成回滚sql类
- * @author zhsy2
- * @Date 2023-06-09
+ * @author zhsy
+ * @date 2023-06-16
  */
-@Data
 public class GenRollbackSql {
-    private String sessionId;
+    public static Connection connection;
+    public static String sessionId;
 
-    public GenRollbackSql(String sessionId) {
-        this.sessionId = sessionId;
+    public GenRollbackSql(Connection conn, String sessionId) {
+        GenRollbackSql.connection = conn;
+        GenRollbackSql.sessionId = sessionId;
     }
 
     public String getRollbackSql(String sql) throws Throwable {
-        DB2Parser parser = null;
-        try {
-            PluginCache ruleCache = Db2PluginGrpcServer.sessionMap.get(this.sessionId);
-            if (ruleCache == null) {
-                throw new RuntimeException("会话对应的缓存不存在");
+        List<SQLStatement> sqlStatementList = SQLUtils.parseStatements(sql, RuleConstant.DB_TYPE);
+        SQLStatement stmt = sqlStatementList.get(0);
+        if (stmt instanceof SQLCreateStatement) {
+            if (stmt instanceof DB2CreateTableStatement) {
+                return getCreateTableStmtRollbackSql((DB2CreateTableStatement) stmt);
+            } else if (stmt instanceof SQLCreateUserStatement) {
+                return getCreateUserStmtRollbackSql((SQLCreateUserStatement) stmt);
+            } else if (stmt instanceof SQLCreateIndexStatement) {
+                return getCreateIndexStmtRollbackSql((SQLCreateIndexStatement) stmt);
+            } else {
+                throw new Db2Util.SqlNotSupportException("目前还不支持生成该CREATE类型的回滚语句");
             }
-            Connection conn = ruleCache.getConn();
-            Optional<Connection> optionalConnection = Optional.ofNullable(conn);
-            if (!optionalConnection.isPresent()) {
-                throw new RuntimeException("connection is null");
+        } else if (stmt instanceof SQLDropStatement) {
+            if (stmt instanceof SQLDropIndexStatement) {
+                return getDropIndexRollbackSql((SQLDropIndexStatement) stmt);
+            } else if (stmt instanceof SQLDropTableStatement) {
+                return getDropTableStmtRollbackSql((SQLDropTableStatement) stmt);
+            } else {
+                throw new Db2Util.SqlNotSupportException("目前还不支持生成该DROP类型的回滚语句");
             }
-            AtomicReference<Context> context = ruleCache.getContext();
-            Optional<AtomicReference<Context>> optionalContext = Optional.ofNullable(context);
-            if (!optionalContext.isPresent()) {
-                throw new RuntimeException("context is null");
+        } else if (stmt instanceof SQLAlterStatement) {
+            if (stmt instanceof SQLAlterTableStatement) {
+                SQLAlterTableStatement alterTableStmt = (SQLAlterTableStatement) stmt;
+                String table = alterTableStmt.getTableName();
+                String schema = alterTableStmt.getSchema();
+                if (StringUtils.isEmpty(schema)) {
+                    schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getCurrentSchema().get();
+                }
+                SQLAlterTableItem alterTableItem = alterTableStmt.getItems().get(0);
+                if (alterTableItem instanceof SQLAlterTableAddConstraint) {
+                    return getAlterTableAddConstraintStmtRollbackSql(table, schema,
+                            (SQLAlterTableAddConstraint) alterTableItem);
+                } else if (alterTableItem instanceof SQLAlterTableDropConstraint) {
+                    throw new Db2Util.SqlNotSupportException("目前还不支持生成该drop Constraint类型的回滚语句");
+                } else if (alterTableItem instanceof SQLAlterTableAddColumn) {
+                    return getAlterTableAddColumnStmtRollbackSql(table, schema,
+                            (SQLAlterTableAddColumn) alterTableItem);
+                } else if (alterTableItem instanceof SQLAlterTableDropColumnItem) {
+                    return getAlterTableDropColStmtRollbackSql(table, schema,
+                            (SQLAlterTableDropColumnItem) alterTableItem);
+                } else if (alterTableItem instanceof SQLAlterTableRenameColumn) {
+                    return getAlterTableRenameColStmtRollbackSql(table, schema,
+                            (SQLAlterTableRenameColumn) alterTableItem);
+                } else {
+                    throw new Db2Util.SqlNotSupportException("目前还不支持生成该ALTER类型的回滚语句");
+                }
+            } else {
+                throw new Db2Util.SqlNotSupportException("目前还不支持生成该ALTER类型的回滚语句");
             }
-
-            parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
-            ParseTree tree = parser.sqlStatement();
-            RollbackSqlVisitor visitor = new RollbackSqlVisitor(context.get());
-            visitor.visit(tree);
-            if (visitor.rollbackSql.length() == 0) {
-                throw new SqlNotSupportException("目前还不支持生成该类型的回滚语句");
-            }
-            return visitor.rollbackSql.toString();
-        } catch (Throwable e) {
-            throw e;
-        } finally {
-            if (parser != null) {
-                Db2PluginGrpcServer.pool.releaseParser(parser);
-            }
+        } else if (stmt instanceof SQLInsertStatement) {
+            return getInsertStmtRollbackSql((SQLInsertStatement) stmt);
+        } else if (stmt instanceof SQLUpdateStatement) {
+            return getUpdateStmtRollbackSql((SQLUpdateStatement) stmt);
+        } else if (stmt instanceof SQLDeleteStatement) {
+            return getDeleteStmtRollbackSql((SQLDeleteStatement) stmt);
+        } else {
+            throw new Db2Util.SqlNotSupportException("目前还不支持生成该类型的回滚语句");
         }
     }
 
-    /**
-     * antlr生成回滚语句Visitor
-     */
-    @Data
-    @Slf4j
-    private static class RollbackSqlVisitor extends DB2ParserBaseVisitor<String> {
-        private StringBuilder rollbackSql = new StringBuilder(200);
-        private Context context;
-        public RollbackSqlVisitor(Context context) {
-            this.context = context;
-        }
+    private static String getAlterTableRenameColStmtRollbackSql(String table, String schema,
+                                                                SQLAlterTableRenameColumn alterTableRenameColumn) {
+        String fromColName = alterTableRenameColumn.getColumn().getSimpleName();
+        String toColName = alterTableRenameColumn.getTo().getSimpleName();
+        return String.format("ALTER TABLE %s.%s RENAME %s TO %s;", schema, table, toColName, fromColName);
+    }
 
-        @Override
-        public String visitCreateSchemaStatement(DB2Parser.CreateSchemaStatementContext ctx) {
-            String schemaName = ctx.schemaName().getText();
-            rollbackSql.append(String.format("DROP SCHEMA %s;", schemaName));
-            return rollbackSql.toString();
+    private static String getAlterTableAddColumnStmtRollbackSql(String table, String schema,
+                                                                SQLAlterTableAddColumn alterTableAddColumn) {
+        List<SQLColumnDefinition> columnList = alterTableAddColumn.getColumns();
+        List<String> columnNameList = new LinkedList<>();
+        for (SQLColumnDefinition column : columnList) {
+            String columnName = column.getName().getSimpleName();
+            columnNameList.add(columnName);
         }
-
-        @Override
-        public String visitCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
-            String schema = "";
-            String tableName = "";
-            List<DB2Parser.TableNameContext> tableNameContextList = ctx.tableName();
-            if (tableNameContextList.size() > 1) {
-                return "";
-            }
-            DB2Parser.TableNameContext tableNameContext = tableNameContextList.get(0);
-            DB2Parser.SchemaNameContext schemaNameContext = tableNameContext.schemaName();
-            if (schemaNameContext == null) {
-                schema = this.context.getCurrentSchema().get();
-            } else {
-                schema = schemaNameContext.getText();
-            }
-            tableName = tableNameContext.getText();
-            String[] tableNameSplit = tableName.split("\\.");
-            if (tableNameSplit.length > 1) {
-                schema = tableNameSplit[0];
-                tableName = tableNameSplit[1];
-            }
-            rollbackSql.append(String.format("DROP TABLE %s.%s;", schema, tableName));
-            return rollbackSql.toString();
+        if (columnNameList.size() == 1) {
+            return String.format("ALTER TABLE %s.%s DROP COLUMN %s;", schema, table, columnNameList.get(0));
+        } else {
+            String joined = Strings.join(columnNameList, ',');
+            return String.format("ALTER TABLE %s.%s DROP (%s);", schema, table, joined);
         }
+    }
 
-        @Override
-        public String visitCreateIndexStatement(DB2Parser.CreateIndexStatementContext ctx) {
-            String schema = "";
-            String indexName = "";
-            DB2Parser.IndexNameContext indexNameContext = ctx.indexName();
-            indexName = indexNameContext.getText();
-            String[] indexNameSplit = indexName.split("\\.");
-            if (indexNameSplit.length > 1) {
-                schema = indexNameSplit[0];
-                indexName = indexNameSplit[1];
-            }
-            if (StringUtils.isEmpty(schema)) {
-                schema = this.context.getCurrentSchema().get();
-            }
-            rollbackSql.append(String.format("DROP INDEX %s.%s;", schema, indexName));
-            return rollbackSql.toString();
+    private static String getAlterTableAddConstraintStmtRollbackSql(String table, String schema,
+            SQLAlterTableAddConstraint alterTableAddConstraint) {
+        String constraintName = alterTableAddConstraint.getConstraint().getName().getSimpleName();
+        return String.format("ALTER TABLE %s.%s DROP CONSTRAINT %s;", schema, table, constraintName);
+    }
+
+    private static String getAlterTableDropConstraintStmtRollbackSql(String schema, String table,
+            SQLAlterTableDropConstraint alterTableDropConstraint) throws Throwable {
+        String constraintName = alterTableDropConstraint.getConstraintName().getSimpleName();
+        return Db2Util.getIndexDDLByCache(connection, sessionId, schema, table, constraintName);
+    }
+
+    private String getCreateUserStmtRollbackSql(SQLCreateUserStatement createUserStmt) {
+        String userName = createUserStmt.getUser().getSimpleName();
+        return String.format("DROP USER %s;", userName);
+    }
+
+    private static String getDeleteStmtRollbackSql(SQLDeleteStatement deleteStmt) throws Throwable {
+        int maxRollbackRowNum = Db2PluginGrpcServer.sessionMap.get(sessionId).getMaxRollbackRowNum();
+        Integer affectRowNum = Db2Util.estimateSqlAffectRows(connection, deleteStmt.toString());
+        if (maxRollbackRowNum != -1 && affectRowNum > maxRollbackRowNum) {
+            throw new Db2Util.SqlNotSupportException(String.format("当受影响的行数超过了预设的最大值%d时,系统将不生成回滚语句",
+                    maxRollbackRowNum));
         }
-
-        @Override
-        public String visitDropStatement(DB2Parser.DropStatementContext ctx) {
-            String schema = "";
-            String tableName = "";
-            if (ctx.dropSchemaClause() != null) {
-                schema = ctx.dropSchemaClause().schemaName().getText();
-                rollbackSql.append("CREATE SCHEMA " + schema).append(RuleConstant.SEMICOLON);
-            } else if (ctx.dropTableClause() != null) {
-                dropTableRollbackSql(ctx);
-            } else if (ctx.dropIndexClause() != null) {
-                dropIndexRollbackSql(ctx, schema);
-            }
-            return rollbackSql.toString();
+        String table = deleteStmt.getTableName().getSimpleName();
+        String schema = deleteStmt.getExprTableSource().getSchema();
+        if (StringUtils.isEmpty(schema)) {
+            schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getCurrentSchema().get();
         }
-
-        @Override
-        public String visitAlterTableOptionList(DB2Parser.AlterTableOptionListContext ctx) {
-            String tableName = ctx.getParent().getChild(2).getText();
-            if (ctx.ADD() != null) {
-                String columnName = ctx.alterTableColumnDefinition().columnName().getText();
-                rollbackSql.append("ALTER TABLE " + tableName + " DROP COLUMN " + columnName);
-                rollbackSql.append(RuleConstant.SEMICOLON);
-                return rollbackSql.toString();
+        String tableAlias = deleteStmt.getTableSource().getAlias();
+        LinkedList<HashMap<String, String>> rowList = Db2Util.getRowRecordList(connection, schema, table,
+                tableAlias, deleteStmt.getWhere());
+        LinkedList<String> insertValueList = new LinkedList<>();
+        boolean onceFlag = false;
+        LinkedList<String> colNameList = new LinkedList<>();
+        for (HashMap<String, String> row : rowList) {
+            if (!onceFlag) {
+                colNameList.addAll(row.keySet());
+                onceFlag = true;
             }
-            if (ctx.RENAME() != null) {
-                DB2Parser.SourceColumnNameContext sourceColumnNameContext = ctx.sourceColumnName();
-                DB2Parser.TargetColumnNameContext targetColumnNameContext = ctx.targetColumnName();
-                rollbackSql.append("ALTER TABLE " + tableName + " RENAME COLUMN "
-                        + targetColumnNameContext.getText() + " TO " + sourceColumnNameContext.getText());
-                rollbackSql.append(RuleConstant.SEMICOLON);
-            }
-            return rollbackSql.toString();
+            LinkedList<String> newValueList = new LinkedList<>();
+            row.forEach((k, v) -> {
+                boolean isNULL = null == v;
+                if (isNULL) {
+                    newValueList.add("NULL");
+                } else {
+                    String formatValue = String.format("'%s'", v);
+                    newValueList.add(formatValue);
+                }
+            });
+            String rowValue = String.join(",", newValueList);
+            insertValueList.add(rowValue);
         }
-
-        @Override
-        public String visitRenameStatement(DB2Parser.RenameStatementContext ctx) {
-            List<DB2Parser.TableNameContext> tableNameContextList = ctx.tableName();
-            if (CollectionUtils.isNotEmpty(tableNameContextList)) {
-                String oldTableName = tableNameContextList.get(0).getText();
-                String newTableName = tableNameContextList.get(1).getText();
-                rollbackSql.append("ALTER TABLE " + newTableName + " RENAME TO " + oldTableName);
-                rollbackSql.append(RuleConstant.SEMICOLON);
-                return rollbackSql.toString();
+        if (insertValueList.size() > 0) {
+            LinkedList<String> rollbackSqlList = new LinkedList<>();
+            String insertColumnName = String.join(",", colNameList);
+            for (String insertValue : insertValueList) {
+                String rollbackSql = String.format("INSERT INTO %s.%s (%s) VALUES (%s);", schema, table,
+                        insertColumnName, insertValue);
+                rollbackSqlList.add(rollbackSql);
             }
-            return rollbackSql.toString();
+            return String.join("\n", rollbackSqlList);
         }
+        throw new Db2Util.SqlNotSupportException("目前还不支持生成该DELETE类型的回滚语句");
+    }
 
-        @Override
-        public String visitInsertStatement(DB2Parser.InsertStatementContext ctx) {
-            String tableName = ctx.tableName().getText();
-            String sql = "DELETE FROM " + tableName + " WHERE ";
-            // 获取插入语句中的列名和值
-            List<DB2Parser.ColumnNameContext> columnNames = ctx.columnName();
-            if (CollectionUtils.isEmpty(columnNames)) {
-                return rollbackSql.toString();
-            }
-            List<DB2Parser.ValuesList1Context> values = ctx.valuesList1();
-            // 构建WHERE子句
-            for (int i = 0; i < columnNames.size(); i++) {
-                String columnName = columnNames.get(i).getText();
-                String value = values.get(i).getText();
-                sql += columnName + " = " + value;
-                // 如果不是最后一列，则添加 AND 连接符
-                if (i < columnNames.size() - 1) {
-                    sql += " AND ";
+    private static String getInsertStmtRollbackSql(SQLInsertStatement stmt) throws Throwable {
+        boolean hasSelect = null != stmt.getQuery();
+        if (hasSelect) {
+            throw new Db2Util.SqlNotSupportException("目前还不支持为包含SELECT查询的INSERT语句类型生成回滚操作");
+        }
+        String table = stmt.getTableName().getSimpleName();
+        String schema = stmt.getTableSource().getSchema();
+        if (StringUtils.isEmpty(schema)) {
+            schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getCurrentSchema().get();
+        }
+        List<String> pkList = Db2Util.getPkListByCache(table, schema, connection, sessionId);
+        if (pkList.isEmpty()) {
+            throw new Db2Util.SqlNotSupportException("在没有主键的表中，不支持生成回滚语句来撤销INSERT语句所做的更改");
+        }
+        List<SQLExpr> columnList = stmt.getColumns();
+        List<SQLInsertStatement.ValuesClause> valueList = stmt.getValuesList();
+        if (valueList.size() != 1) {
+            throw new SQLException("insert syntax error");
+        }
+        SQLInsertStatement.ValuesClause value = valueList.get(0);
+        LinkedList<String> whereList = new LinkedList<>();
+        for (int i = 0; i < columnList.size(); i++) {
+            SQLExpr column = columnList.get(i);
+            if (column instanceof SQLIdentifierExpr) {
+                SQLIdentifierExpr identifierExpr = (SQLIdentifierExpr) column;
+                String columnName = identifierExpr.getName().toUpperCase();
+                for (String pk : pkList) {
+                    if (columnName.equalsIgnoreCase(pk)) {
+                        String sqlExpr = value.getValues().get(i).toString();
+                        String removeQuote = sqlExpr.replaceAll("'", "");
+                        String condition = String.format("%s = '%s'", column, removeQuote);
+                        whereList.add(condition);
+                        break;
+                    }
                 }
             }
-            rollbackSql.append(sql).append(RuleConstant.SEMICOLON);
-            return rollbackSql.toString();
         }
+        if (pkList.size() != whereList.size()) {
+            throw new Db2Util.SqlNotSupportException("在没有主键的表中，不支持生成回滚语句来撤销INSERT语句所做的更改");
+        }
+        String whereCondition = String.join(" AND ", whereList);
+        return String.format("DELETE FROM %s.%s WHERE %s;", schema, table, whereCondition);
+    }
 
-        @Override
-        public String visitUpdateStatement(DB2Parser.UpdateStatementContext ctx) {
-            // 获取更新语句的源表和列信息
-            String tableName = ctx.searchedUpdate().tableName().getText();
-            List<String> updateCols = new ArrayList<>();
-            for (DB2Parser.ColumnNameContext colNameCtx : ctx.searchedUpdate().assignmentClause().columnName()) {
-                updateCols.add(colNameCtx.getText());
+    private static String getUpdateStmtRollbackSql(SQLUpdateStatement stmt) throws Throwable {
+        String table = stmt.getTableName().getSimpleName();
+        SQLExprTableSource tableSource = (SQLExprTableSource) stmt.getTableSource();
+        String schema = tableSource.getSchema();
+        if (StringUtils.isEmpty(schema)) {
+            schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getCurrentSchema().get();
+        }
+        List<String> pkList = Db2Util.getPkListByCache(table, schema, connection, sessionId);
+        if (pkList.isEmpty()) {
+            throw new Db2Util.SqlNotSupportException("在没有主键的表中，不支持生成回滚语句来撤销UPDATE语句所做的更改");
+        }
+        HashMap<String, Boolean> pkListMap = new HashMap<>(20);
+        for (String pk : pkList) {
+            pkListMap.put(pk, true);
+        }
+        int affectRowNum = Db2Util.estimateSqlAffectRows(connection, stmt.toString());
+        int maxRollbackRowNum = Db2PluginGrpcServer.sessionMap.get(sessionId).getMaxRollbackRowNum();
+        if (maxRollbackRowNum != -1 && affectRowNum > maxRollbackRowNum) {
+            throw new Db2Util.SqlNotSupportException(String.format("当受影响的行数超过了预设的最大值%d时,系统将不生成回滚语句",
+                    maxRollbackRowNum));
+        }
+        String tableAlias = tableSource.getAlias();
+        LinkedList<HashMap<String, String>> rowList = Db2Util.getRowRecordList(connection, schema, table, tableAlias,
+                stmt.getWhere());
+        List<String> colNameList = Db2Util.getTableColumnListByCache(connection, sessionId, schema, table);
+        List<SQLUpdateSetItem> setItemList = stmt.getItems();
+        HashMap<String, String> oldSetList = new HashMap<>();
+        LinkedList<String> rollbackSqlList = new LinkedList<>();
+        for (SQLUpdateSetItem setItem : setItemList) {
+            String column = setItem.getColumn().toString();
+            if (setItem.getColumn() instanceof SQLPropertyExpr) {
+                SQLPropertyExpr itemColumn = (SQLPropertyExpr) setItem.getColumn();
+                column = itemColumn.getName();
             }
-
-            // 生成回滚SQL的SET子句
-            rollbackSql.append("UPDATE ").append(tableName).append(" SET ");
-            String sep = "";
-            for (String colName : updateCols) {
-                rollbackSql.append(sep).append(colName).append(" = OLD.").append(colName);
-                sep = ",";
-            }
-
-            // 生成回滚SQL的WHERE子句
-            DB2Parser.SearchConditionContext scCtx = ctx.searchedUpdate().searchCondition();
-            if (scCtx != null) {
-                rollbackSql.append(" WHERE ");
-                if (scCtx.getChildCount() == 1 && scCtx.getChild(0) instanceof DB2Parser.PredicateContext) {
-                    // 如果where条件只有一个表达式，直接添加
-                    rollbackSql.append(scCtx.getChild(0).getText());
-                } else {
-                    // 处理where条件中包含in表达式或等号表达式的情况
-                    for (int i = 0; i < scCtx.getChildCount(); i++) {
-                        ParseTree node = scCtx.getChild(i);
-                        if (node instanceof DB2Parser.PredicateContext) {
-                            if (node.getChildCount() == 3 && node.getChild(1).getText().equals("IN")) {
-                                // 处理in表达式
-                                rollbackSql.append(node.getChild(0).getText()).append(" IN (")
-                                        .append(node.getChild(2).getText()).append(")");
-                            } else if (node.getChildCount() == 3 && node.getChild(1).getText().equals("=")) {
-                                // 处理等号表达式
-                                rollbackSql.append(node.getChild(0).getText()).append(" = ")
-                                        .append(node.getChild(2).getText());
-                            } else {
-                                rollbackSql.append(node.getText());
-                            }
-                        } else {
-                            rollbackSql.append(node.getText());
+            String value = setItem.getValue().toString();
+            String removeQuoteVal = value.replaceAll("'", "");
+            oldSetList.put(column.toUpperCase(), removeQuoteVal);
+        }
+        for (HashMap<String, String> hashMap : rowList) {
+            LinkedList<String> newSetList = new LinkedList<>();
+            LinkedList<String> newWhereList = new LinkedList<>();
+            String whereCondition;
+            String setCondition;
+            for (String colName : colNameList) {
+                boolean isPk = pkListMap.containsKey(colName);
+                boolean isPkChange = false;
+                boolean isColChange = false;
+                for (String k : oldSetList.keySet()) {
+                    if (k.equals(colName)) {
+                        isColChange = true;
+                        if (pkListMap.containsKey(k)) {
+                            isPkChange = true;
                         }
                     }
                 }
-            }
-            rollbackSql.append(RuleConstant.SEMICOLON);
-            return rollbackSql.toString();
-        }
-
-        @Override
-        public String visitDeleteStatement(DB2Parser.DeleteStatementContext ctx) {
-            String tableName = ctx.searchedDelete().tableName().getText();
-            List<String> columnNames = new ArrayList<>();
-            // Parse predicate context for column names
-            List<DB2Parser.PredicateContext> predicateList = ctx.searchedDelete().searchCondition().predicate();
-            for (DB2Parser.PredicateContext predicateContext : predicateList) {
-                List<DB2Parser.ExpressionContext> expressionList = predicateContext.basicPredicate().expression();
-                DB2Parser.ColumnNameContext columnNameContext = expressionList.get(0).columnName();
-                columnNames.add(columnNameContext.getText());
-            }
-            StringBuilder deleteConditions = new StringBuilder(100);
-            for (int i = 0; i < ctx.searchedDelete().searchCondition().getChildCount(); i++) {
-                if (ctx.searchedDelete().searchCondition().getChild(i).getText().contains("=")) {
-                    deleteConditions.append(ctx.searchedDelete().searchCondition().getChild(i).getText().split("=")[1]);
-                    deleteConditions.append(RuleConstant.COMMA);
+                if (isColChange) {
+                    newSetList.add(String.format("%s = '%s'", colName, hashMap.get(colName)));
                 }
-            }
-            if (deleteConditions.charAt(deleteConditions.length() - 1) == RuleConstant.SINGLE_COMMA) {
-                deleteConditions.deleteCharAt(deleteConditions.length() - 1);
-            }
-            // Generate rollback SQL
-            rollbackSql.append("INSERT INTO ");
-            rollbackSql.append(tableName);
-            rollbackSql.append("(");
-            rollbackSql.append(String.join(",", columnNames));
-            rollbackSql.append(") VALUES (");
-            rollbackSql.append(deleteConditions);
-            rollbackSql.append("));");
-            return rollbackSql.toString();
-        }
-
-        private void dropIndexRollbackSql(DB2Parser.DropStatementContext ctx, String schema) {
-            String indexName = "";
-            String index = ctx.dropIndexClause().indexName().getText();
-            String[] indexNameSplit = index.split("\\.");
-            if (indexNameSplit.length > 1) {
-                schema = indexNameSplit[0];
-                indexName = indexNameSplit[1];
-            } else {
-                indexName = index;
-            }
-            if (StringUtils.isEmpty(schema)) {
-                schema = this.context.getCurrentSchema().get();
-            }
-            // 查询系统表获取索引定义
-            String sql = String.format("SELECT NAME,TBNAME,COLNAMES,UNIQUERULE FROM SYSIBM.SYSINDEXES " +
-                            "WHERE TBCREATOR = '%s' AND NAME = '%s'",
-                    schema.trim().toUpperCase(), indexName.trim().toUpperCase());
-            try (Statement stmt = this.context.getConnection().get().createStatement();
-                 ResultSet rs = stmt.executeQuery(sql)) {
-                if (rs.next()) {
-                    String tbname = rs.getString("TBNAME");
-                    String colnames = rs.getString("COLNAMES");
-                    String uniquerule = rs.getString("UNIQUERULE");
-                    colnames = StringUtils.removeStart(colnames, "+");
-                    String[] colnamesSplit = colnames.split("\\+");
-                    StringBuilder stringBuilder = new StringBuilder(100);
-                    stringBuilder.append("(");
-                    if (colnamesSplit.length > 1) {
-                        for (String colname : colnamesSplit) {
-                            stringBuilder.append(colname).append(RuleConstant.COMMA);
-                        }
-                    } else if (colnamesSplit.length == 1) {
-                        stringBuilder.append(colnamesSplit[0]).append(RuleConstant.COMMA);
-                    }
-                    if (stringBuilder.charAt(stringBuilder.length()-1) == RuleConstant.SINGLE_COMMA) {
-                        stringBuilder.deleteCharAt(stringBuilder.length()-1);
-                    }
-                    stringBuilder.append(")");
-                    // 将索引定义追加到建表语句中
-                    String createIndex = " INDEX";
-                    if ("U".equals(uniquerule)) {
-                        createIndex = "UNIQUE INDEX";
-                    }
-                    rollbackSql.append(String.format("CREATE %s %s.%s ON %s%s;", createIndex,
-                            schema.trim().toUpperCase(), indexName.trim().toUpperCase(), tbname, stringBuilder));
-                    rollbackSql.append(RuleConstant.SEMICOLON);
-                } else {
-                    throw new RuntimeException("index " + index + " not exist");
-                }
-            } catch (Throwable e) {
-                log.error(ExceptionUtils.getFullStackTrace(e));
-            }
-        }
-
-        private void dropTableRollbackSql(DB2Parser.DropStatementContext ctx) {
-            String schema;
-            String tableName;
-            String table = ctx.dropTableClause().tableName().getText();
-            String[] tableNameSplit = table.split("\\.");
-            if (tableNameSplit.length > 1) {
-                schema = tableNameSplit[0];
-                tableName = tableNameSplit[1];
-            } else {
-                schema = this.context.getCurrentSchema().get();
-                tableName = table;
-            }
-            // 查询系统表获取表结构
-            String sql = String.format("SELECT NAME,COLTYPE,LENGTH,NULLS,DEFAULT FROM SYSIBM.SYSCOLUMNS " +
-                    "WHERE AND TBCREATOR = '%s' AND TBNAME = '%s'", schema, tableName);
-            try (Statement stmt = this.context.getConnection().get().createStatement();
-                 ResultSet rs = stmt.executeQuery(sql)) {
-                StringBuilder sb = new StringBuilder();
-                sb.append("CREATE TABLE " + table + " (");
-                while (rs.next()) {
-                    String columnName = rs.getString("NAME");
-                    String columnType = rs.getString("COLTYPE");
-                    String length = rs.getString("LENGTH");
-                    String nulls = rs.getString("NULLS");
-                    sb.append(columnName + " ");
-                    if ("VARCHAR".equals(columnType)) {
-                        sb.append(columnType + "(" + length + ") ");
+                if (isPk) {
+                    if (isPkChange) {
+                        newWhereList.add(String.format("%s = '%s'", colName, oldSetList.get(colName)));
                     } else {
-                        sb.append(columnType + " ");
+                        newWhereList.add(String.format("%s = '%s'", colName, hashMap.get(colName)));
                     }
-                    if ("N".equals(nulls)) {
-                        sb.append(" NOT NULL ");
-                    } else {
-                        sb.append(" NULL ");
-                    }
-                    // 将列定义追加到建表语句中
-                    sb.append(RuleConstant.COMMA);
                 }
-                // 删除最后一个逗号
-                sb.deleteCharAt(sb.length() - 1);
-                sb.append(");");
-                rollbackSql.append(sb);
-            } catch (Throwable e) {
-                log.error(ExceptionUtils.getFullStackTrace(e));
+            }
+            if (pkList.size() != newWhereList.size()) {
+                continue;
+            }
+            whereCondition = String.join(" AND ", newWhereList);
+            setCondition = String.join(",", newSetList);
+            String rollbackSql = String.format("UPDATE %s.%s SET %s WHERE %s;", schema, table, setCondition,
+                    whereCondition);
+            rollbackSqlList.add(rollbackSql);
+        }
+        return String.join("\n", rollbackSqlList);
+    }
+
+    private static String getAlterTableDropColStmtRollbackSql(String table, String schema,
+                                                              SQLAlterTableDropColumnItem alterTableDropColumnItem)
+            throws Throwable {
+        String tableDDL = Db2Util.getTableDDLByCache(connection, sessionId, schema, table);
+        SQLCreateTableStatement createTableStmt
+                = (SQLCreateTableStatement) SQLUtils.parseSingleStatement(tableDDL, RuleConstant.DB_TYPE);
+        HashMap<String, SQLColumnDefinition> oldColDefine = new HashMap<>();
+        for (SQLTableElement sqlTableElement : createTableStmt.getTableElementList()) {
+            if (sqlTableElement instanceof SQLColumnDefinition) {
+                SQLColumnDefinition columnDefinition = (SQLColumnDefinition) sqlTableElement;
+                String columnName = columnDefinition.getName().getSimpleName();
+                String removeQuoteColName = columnName.replaceAll("\"", "");
+                oldColDefine.put(removeQuoteColName, columnDefinition);
             }
         }
+        List<SQLName> columnList = alterTableDropColumnItem.getColumns();
+        LinkedList<String> rollbackSqlList = new LinkedList<>();
+        for (SQLName column : columnList) {
+            String columnName = column.getSimpleName().toUpperCase();
+            SQLColumnDefinition colDefine = oldColDefine.get(columnName);
+            List<SQLColumnConstraint> constraintList = colDefine.getConstraints();
+            LinkedList<String> ConstraintList = new LinkedList<>();
+            for (SQLColumnConstraint constraint : constraintList) {
+                ConstraintList.add(constraint.toString());
+            }
+            String joined = String.join(" ", ConstraintList);
+            String constraintCondition = String.format("%s %s", colDefine.getDataType(), joined);
+            rollbackSqlList.add(String.format("ALTER TABLE %s.%s ADD %s %s;", schema, table, columnName,
+                    constraintCondition));
+        }
+        return String.join("\n", rollbackSqlList);
+    }
+
+    private static String getDropTableStmtRollbackSql(SQLDropTableStatement tableStmt) throws Throwable {
+        List<SQLExprTableSource> tableSources = tableStmt.getTableSources();
+        if (tableSources.size() != 1) {
+            throw new Exception("drop table statement should have only one table");
+        }
+        SQLExprTableSource tableSource = tableSources.get(0);
+        String schema = tableSource.getSchema();
+        String table = tableSource.getTableName();
+        if (StringUtils.isEmpty(schema)) {
+            schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getCurrentSchema().get();
+        }
+        return Db2Util.getTableDDLByCache(connection, sessionId, schema, table);
+    }
+
+    private static String getDropIndexRollbackSql(SQLDropIndexStatement stmt) throws Throwable {
+        String indexName = stmt.getIndexName().getSimpleName();
+        String schema = stmt.getTableName().getSchema();
+        String table = stmt.getTableName().getTableName();
+        return Db2Util.getIndexDDLByCache(connection, sessionId, schema, table, indexName);
+    }
+
+    private static String getCreateIndexStmtRollbackSql(SQLCreateIndexStatement stmt) {
+        String schema = stmt.getSchema();
+        if (StringUtils.isEmpty(schema)) {
+            schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getCurrentSchema().get();
+        }
+        String indexName = stmt.getName().getSimpleName();
+        return String.format("DROP INDEX %s.%s;", schema, indexName);
+    }
+
+    private String getCreateTableStmtRollbackSql(DB2CreateTableStatement stmt) {
+        String schema = stmt.getSchema();
+        if (StringUtils.isEmpty(schema)) {
+            schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getCurrentSchema().get();
+        }
+        String table = stmt.getTableName();
+        return String.format("DROP TABLE %s.%s;", schema, table);
     }
 }
 

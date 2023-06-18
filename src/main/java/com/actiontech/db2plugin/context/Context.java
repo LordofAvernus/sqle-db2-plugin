@@ -372,6 +372,9 @@ public class Context {
 
         // 设置表信息
         List<String> tables = Db2Util.getTableNames(connection, schema);
+        if (CollectionUtils.isEmpty(tables)) {
+            return;
+        }
         List<TableInfo> tableInfoList = new CopyOnWriteArrayList<>();
         TableInfo tableInfo;
         for (String tableName : tables) {

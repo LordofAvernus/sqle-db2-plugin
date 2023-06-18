@@ -304,6 +304,13 @@ public class Db2PluginGrpcServer {
                 ruleList.addAll(addRequestRules(request));
                 pluginCache.setRules(ruleList);
                 pluginCache.setExplainMap(new ConcurrentHashMap<>(20));
+                if (conn != null) {
+                    pluginCache.setCurrentSchema(StringUtils.isNotEmpty(conn.getSchema()) ? conn.getSchema() : "");
+                }
+                pluginCache.setSchemaTableColumnMap(new ConcurrentHashMap<>());
+                pluginCache.setSchemaTablePkIdxMap(new ConcurrentHashMap<>());
+                pluginCache.setSchemaTableDDLMap(new ConcurrentHashMap<>());
+                pluginCache.setSchemaIndexDDLMap(new ConcurrentHashMap<>());
                 // 初始化context数据
                 pluginCache.setContext(new AtomicReference<>(Context.init(conn)));
                 if (sessionMap.containsKey(sessionId)) {
@@ -487,26 +494,26 @@ public class Db2PluginGrpcServer {
         }
 
         @Override
-        public void genRollbackSQL(GenRollbackSQLRequest request,
-                                   StreamObserver<GenRollbackSQLResponse> responseObserver) {
+        public void genRollbackSQL(GenRollbackSQLRequest request, StreamObserver<GenRollbackSQLResponse> response) {
             String sessionId = request.getSession().getId();
             GenRollbackSQLResponse.Builder resp = GenRollbackSQLResponse.newBuilder();
             RollbackSQL.Builder rollbackSqlBuilder = RollbackSQL.newBuilder();
             try {
+                Connection connection = getConnection(sessionId);
                 String sql = StringUtils.trim(request.getSql().getQuery());
-                resp.setSql(RollbackSQL.newBuilder().setQuery(new GenRollbackSql(sessionId).getRollbackSql(sql)));
-                responseObserver.onNext(resp.build());
-                responseObserver.onCompleted();
+                resp.setSql(RollbackSQL.newBuilder()
+                        .setQuery(new GenRollbackSql(connection,sessionId).getRollbackSql(sql)));
+                response.onNext(resp.build());
+                response.onCompleted();
             } catch (SqlNotSupportException e) {
                 rollbackSqlBuilder.setMessage(e.getMessage());
                 resp.setSql(rollbackSqlBuilder);
-                responseObserver.onNext(resp.build());
-                responseObserver.onCompleted();
+                response.onNext(resp.build());
+                response.onCompleted();
             } catch (Throwable e) {
                 log.error("genRollbackSql method exception:{}", ExceptionUtils.getFullStackTrace(e));
-                responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
+                response.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
                         .asException());
-                return;
             }
         }
 
