@@ -148,6 +148,9 @@ public class GenRollbackSqlTest {
         when(rsPk.next()).thenReturn(true,true, false);
         when(rsPk.getString("PK_NAME")).thenReturn("con_unique");
         when(rsPk.getString("COLUMN_NAME")).thenReturn("id").thenReturn("name");
+        doNothing().when(rsTable).close();
+        doNothing().when(rsColumns).close();
+        doNothing().when(rsPk).close();
 
         // 插入一条数据
         PreparedStatement pstmt = mock(PreparedStatement.class);
@@ -206,32 +209,34 @@ public class GenRollbackSqlTest {
 
         // 模拟列名获取查询
         String sql = "SELECT COLNAME FROM SYSCAT.COLUMNS WHERE TABSCHEMA = ? AND TABNAME = ?";
-        PreparedStatement statement = mock(PreparedStatement.class);
-        ResultSet resultSet = mock(ResultSet.class);
+        pstmt = mock(PreparedStatement.class);
+        rs = mock(ResultSet.class);
         ResultSetMetaData rsMetaData = mock(ResultSetMetaData.class);
-        when(conn.prepareStatement(sql)).thenReturn(statement);
-        when(statement.executeQuery()).thenReturn(resultSet);
-        when(resultSet.next()).thenReturn(true, true, true, false);
-        when(resultSet.getString("COLNAME")).thenReturn("ID", "NAME", "AGE");
-        when(resultSet.getMetaData()).thenReturn(rsMetaData);
+        when(conn.prepareStatement(sql)).thenReturn(pstmt);
+        when(pstmt.executeQuery()).thenReturn(rs);
+        when(rs.next()).thenReturn(true, true, true, false);
+        when(rs.getString("COLNAME")).thenReturn("ID", "NAME", "AGE");
+        when(rs.getMetaData()).thenReturn(rsMetaData);
         when(rsMetaData.getColumnCount()).thenReturn(3);
         when(rsMetaData.getColumnName(1)).thenReturn("COLNAME");
         when(rsMetaData.getColumnName(2)).thenReturn("COLNAME");
         when(rsMetaData.getColumnName(3)).thenReturn("COLNAME");
         // 设置查询参数
-        doNothing().when(statement).setString(1, "T1");
-        doNothing().when(statement).setString(2, "t1");
+        doNothing().when(pstmt).setString(1, "T1");
+        doNothing().when(pstmt).setString(2, "t1");
+        doNothing().when(pstmt).close();
+        doNothing().when(rs).close();
 
         // 配置mock索引
-        ResultSet indexRs = mock(ResultSet.class);
+        rs = mock(ResultSet.class);
         // 模拟 getIndexInfo() 方法
-        when(metaData.getIndexInfo(null, "T1", "t1", false, false))
-                .thenReturn(indexRs);
+        when(metaData.getIndexInfo(null, "T1", "t1", false, false)).thenReturn(rs);
         // 模拟 indexRs的行为
-        when(indexRs.next()).thenReturn(true).thenReturn(false);
-        when(indexRs.getString("COLUMN_NAME")).thenReturn("a");
-        when(indexRs.getString("INDEX_NAME")).thenReturn("idx_t1");
-        when(indexRs.getShort("ORDINAL_POSITION")).thenReturn((short) 1);
+        when(rs.next()).thenReturn(true).thenReturn(false);
+        when(rs.getString("COLUMN_NAME")).thenReturn("a");
+        when(rs.getString("INDEX_NAME")).thenReturn("idx_t1");
+        when(rs.getShort("ORDINAL_POSITION")).thenReturn((short) 1);
+        doNothing().when(rs).close();
 
         switch (inputSql) {
             case "drop table t1":

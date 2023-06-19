@@ -1017,8 +1017,7 @@ public class Db2Util {
         indexDdl.append(String.format("CREATE INDEX %s.%s ON %s.%s( ", schema, index, schema, table));
         List<String> columns = new ArrayList<>();
         // 获取该表的索引信息
-        try (ResultSet indexRs
-                     = metaData.getIndexInfo(null, schema, table, false, false)) {
+        try (ResultSet indexRs = metaData.getIndexInfo(null, schema, table, false, false)) {
             while (indexRs.next()) {
                 String indexName = indexRs.getString("INDEX_NAME");
                 if (!indexName.equalsIgnoreCase(index)) {
