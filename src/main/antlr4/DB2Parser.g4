@@ -3730,7 +3730,7 @@ alterTableOptionList
 	| (ADD periodDefinition)
 	| (ADD (uniqueConstraint | referentialConstraint | checkConstraint))
 	| (referentialConstraint)
-	| (DROP ((PRIMARY KEY) | ((UNIQUE | (FOREIGN KEY) | CHECK | CONSTRAINT) constraintName)))
+	| (DROP ((PRIMARY KEY | NOT NULL) | ((UNIQUE | (FOREIGN KEY) | CHECK | CONSTRAINT) constraintName)))
 	| (ADD partitioningClause)
 	| (ADD PARTITION partitionClause)
 	| (ALTER PARTITION INTEGERLITERAL partitionClause)
@@ -5595,6 +5595,7 @@ defaultClauseAllowables
 	| SESSION_USER
 	| USER
 	| CURRENT_SQLID
+	| CURRENT_DATE
 	| NULL
 	)
 	;
