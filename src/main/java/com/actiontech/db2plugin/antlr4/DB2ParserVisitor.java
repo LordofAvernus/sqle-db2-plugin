@@ -299,6 +299,12 @@ public interface DB2ParserVisitor<T> extends ParseTreeVisitor<T> {
 	 */
 	T visitCreateAuxiliaryTableStatement(DB2Parser.CreateAuxiliaryTableStatementContext ctx);
 	/**
+	 * Visit a parse tree produced by {@link DB2Parser#createSchemaStatement}.
+	 * @param ctx the parse tree
+	 * @return the visitor result
+	 */
+	T visitCreateSchemaStatement(DB2Parser.CreateSchemaStatementContext ctx);
+	/**
 	 * Visit a parse tree produced by {@link DB2Parser#createDatabaseStatement}.
 	 * @param ctx the parse tree
 	 * @return the visitor result
@@ -1234,6 +1240,12 @@ public interface DB2ParserVisitor<T> extends ParseTreeVisitor<T> {
 	 * @return the visitor result
 	 */
 	T visitDropDatabaseClause(DB2Parser.DropDatabaseClauseContext ctx);
+	/**
+	 * Visit a parse tree produced by {@link DB2Parser#dropSchemaClause}.
+	 * @param ctx the parse tree
+	 * @return the visitor result
+	 */
+	T visitDropSchemaClause(DB2Parser.DropSchemaClauseContext ctx);
 	/**
 	 * Visit a parse tree produced by {@link DB2Parser#dropFunctionClause}.
 	 * @param ctx the parse tree

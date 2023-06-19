@@ -77,6 +77,7 @@ public class RuleConstant {
      * 英文;
      */
     public static final String SEMICOLON = ";";
+    public static final char SINGLE_COMMA = ',';
     public static final String COMMA = ",";
     public static final String NEW_LINE_KEY = "\n";
     public static final String TAB_KEY = "\t";
