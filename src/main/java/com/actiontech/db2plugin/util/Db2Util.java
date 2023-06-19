@@ -153,7 +153,7 @@ public class Db2Util {
             rs = statement.executeQuery();
             boolean isNeedInsertDb = false;
             if (rs.next()) {
-                Timestamp lockTime = rs.getTimestamp("LOCK_TIME");
+                Timestamp lockTime = rs.getTimestamp(1);
                 long currentTime = System.currentTimeMillis();
                 long timeLong = currentTime - lockTime.getTime();
                 // 1分钟
@@ -417,7 +417,7 @@ public class Db2Util {
             st = connection.createStatement();
             rs = st.executeQuery(sql);
             while (rs.next()) {
-                tables.add(rs.getString("TABNAME"));
+                tables.add(rs.getString(1));
             }
         } catch (Throwable e) {
             throw e;
@@ -444,7 +444,7 @@ public class Db2Util {
             st = connection.createStatement();
             rs = st.executeQuery(sql);
             if (rs.next()) {
-                result = rs.getInt("count") > 0;
+                result = rs.getInt(1) > 0;
             }
         } catch (Throwable e) {
             throw e;

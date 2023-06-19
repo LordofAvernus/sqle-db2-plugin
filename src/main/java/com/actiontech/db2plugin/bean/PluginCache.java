@@ -20,4 +20,29 @@ public class PluginCache {
     private Connection conn;
     private List<AbstractRuleHandler> rules;
     private Map<String, List<ExplainRecord>> explainMap;
+    //private AtomicReference<Context> context = new AtomicReference<>();
+    /**
+     * 当前schema
+     */
+    private String currentSchema = "";
+    /**
+     * 回滚最大行号
+     */
+    private int maxRollbackRowNum = 1000;
+    /**
+     * Map<schema,Map<tableName,columnList>
+     */
+    private Map<String, Map<String, List<String>>> schemaTableColumnMap;
+    /**
+     * Map<schema,Map<tableName,List>
+     */
+    private Map<String, Map<String, List<String>>> schemaTablePkIdxMap;
+    /**
+     * Map<schema,Map<tableName,ddl String>
+     */
+    private Map<String, Map<String, String>> schemaTableDDLMap;
+    /**
+     * Map<schema,Map<indexName,index ddl String>
+     */
+    private Map<String, Map<String, String>> schemaIndexDDLMap;
 }

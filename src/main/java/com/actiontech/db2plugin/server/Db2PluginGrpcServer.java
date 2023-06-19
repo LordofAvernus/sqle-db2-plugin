@@ -997,7 +997,7 @@ public class Db2PluginGrpcServer {
             } finally {
                 try {
                     // 删除执行计划表
-                    deleteExplainTables(conn);
+//                    deleteExplainTables(conn);
                     // 解锁
                     Db2Util.unlockExplain(conn);
                 } catch (Throwable e) {
