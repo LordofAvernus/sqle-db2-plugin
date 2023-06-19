@@ -3726,7 +3726,7 @@ alterTableOptionList
 	(ADD COLUMN? alterTableColumnDefinition)
 	| (ALTER COLUMN? columnAlteration)
 	| (RENAME COLUMN sourceColumnName TO targetColumnName)
-	| (DROP COLUMN? columnName RESTRICT)
+	| (DROP COLUMN? columnName RESTRICT?)
 	| (ADD periodDefinition)
 	| (ADD (uniqueConstraint | referentialConstraint | checkConstraint))
 	| (referentialConstraint)
