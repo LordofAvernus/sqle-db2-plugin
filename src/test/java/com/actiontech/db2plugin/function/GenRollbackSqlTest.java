@@ -53,6 +53,11 @@ public class GenRollbackSqlTest {
                 {"create index idx_01 on T10.t1(a)", "DROP INDEX T10.idx_01;"},
                 {"create index idx_t1 on t1(a)", "DROP INDEX T1.idx_t1;"},
 
+                // drop index
+                {"drop index idx_t1", "CREATE INDEX T1.IDX_T1 ON T1.t1(a);"},
+                // drop unique index
+                {"drop index idx_t2", "CREATE UNIQUE INDEX T1.IDX_T2 ON T1.t1(b);"},
+
                 // drop table
                 {"drop table t1", "CREATE TABLE T1.t1 (ID int NOT NULL, NAME varchar(255) NOT NULL, AGE int, CONSTRAINT con_unique PRIMARY KEY (id, name));"},
                 {"drop table T1.t1", "CREATE TABLE T1.t1 (ID int NOT NULL, NAME varchar(255) NOT NULL, AGE int, CONSTRAINT con_unique PRIMARY KEY (id, name));"},
@@ -91,6 +96,7 @@ public class GenRollbackSqlTest {
     public void testRollbackSql() {
         MockDriver mockDriver = new TestMockDriver();
         Connection mockConn = new TestMockConnection(mockDriver, null, null, "T1");
+        String rollbackSql = "";
         try {
             Context context = Context.init(mockConn);
             context.getCurrentSchema().set("T1");
@@ -103,17 +109,18 @@ public class GenRollbackSqlTest {
             pluginCache.setSchemaIndexDDLMap(new ConcurrentHashMap<>());
             pluginCache.setConn(mockConn);
             pluginCache.getContext().set(context);
-            String sessionId = "123e4567-e89b-12d3-a456-426614174000";
+            String sessionId = "123456";
             Db2PluginGrpcServer.sessionMap.put(sessionId, pluginCache);
             Connection connection = mockMetaData(inputSql);
             if (connection != null) {
                 mockConn = connection;
             }
             GenRollbackSql rollback = new GenRollbackSql(mockConn, sessionId);
-            String rollbackSql = rollback.getRollbackSql(inputSql);
+            rollbackSql = rollback.getRollbackSql(inputSql);
             assertEquals(expectedSql, rollbackSql);
         } catch (Throwable e) {
-            fail(ExceptionUtils.getFullStackTrace(e) + "测试sql:" + inputSql + "\n目标sql:" + expectedSql);
+            fail(ExceptionUtils.getFullStackTrace(e) + "测试sql:" + inputSql + "\n目标sql:" + expectedSql
+                    + "\n实际sql:" + rollbackSql);
         }
     }
 
@@ -227,17 +234,6 @@ public class GenRollbackSqlTest {
         doNothing().when(pstmt).close();
         doNothing().when(rs).close();
 
-        // 配置mock索引
-        rs = mock(ResultSet.class);
-        // 模拟 getIndexInfo() 方法
-        when(metaData.getIndexInfo(null, "T1", "t1", false, false)).thenReturn(rs);
-        // 模拟 indexRs的行为
-        when(rs.next()).thenReturn(true).thenReturn(false);
-        when(rs.getString("COLUMN_NAME")).thenReturn("a");
-        when(rs.getString("INDEX_NAME")).thenReturn("idx_t1");
-        when(rs.getShort("ORDINAL_POSITION")).thenReturn((short) 1);
-        doNothing().when(rs).close();
-
         switch (inputSql) {
             case "drop table t1":
             case "drop table T1.t1":
@@ -251,6 +247,79 @@ public class GenRollbackSqlTest {
             case "update T1.t1 set ID = 3 where id = 1":
             case "delete from T1.t1 where age = 11":
             case "delete from t1 where id = 1":
+                return conn;
+            case "drop index idx_t1":
+                // 配置mock索引
+                rs = mock(ResultSet.class);
+                // 模拟 getIndexInfo() 方法
+                when(metaData.getIndexInfo(null, "T1", "t1", false, false)).thenReturn(rs);
+                // 模拟 indexRs的行为
+                when(rs.next()).thenReturn(true).thenReturn(false);
+                when(rs.getString("TABNAME")).thenReturn("t1");
+                when(rs.getString("UNIQUERULE")).thenReturn("NOTUNIQUE");
+                when(rs.getString("COLNAMES")).thenReturn("a");
+                when(rs.getString("INDEX_NAME")).thenReturn("idx_t1");
+                doNothing().when(rs).close();
+
+                // 模拟索引查询
+                String indexQuerySql = "SELECT T.TABNAME, I.COLNAMES, I.UNIQUERULE FROM SYSCAT.TABLES T JOIN SYSCAT.INDEXES I" +
+                        " ON T.TABSCHEMA = I.TABSCHEMA AND T.TABNAME = I.TABNAME WHERE T.TABSCHEMA = ? AND I.INDNAME = ?";
+                pstmt = mock(PreparedStatement.class);
+                rs = mock(ResultSet.class);
+                ResultSetMetaData rsIndexMetaData = mock(ResultSetMetaData.class);
+                when(conn.prepareStatement(indexQuerySql)).thenReturn(pstmt);
+                when(pstmt.executeQuery()).thenReturn(rs);
+                when(rs.next()).thenReturn(true, true, true, false);
+                when(rs.getString("TABNAME")).thenReturn("t1");
+                when(rs.getString("COLNAMES")).thenReturn("a");
+                when(rs.getString("UNIQUERULE")).thenReturn("NOTUNIQUE");
+                when(rs.getMetaData()).thenReturn(rsIndexMetaData);
+                when(rsIndexMetaData.getColumnCount()).thenReturn(3);
+                when(rsIndexMetaData.getColumnName(1)).thenReturn("TABNAME");
+                when(rsIndexMetaData.getColumnName(2)).thenReturn("COLNAMES");
+                when(rsIndexMetaData.getColumnName(3)).thenReturn("UNIQUERULE");
+                // 设置查询参数
+                doNothing().when(pstmt).setString(1, "T1");
+                doNothing().when(pstmt).setString(2, "IDX_T1");
+                doNothing().when(pstmt).close();
+                doNothing().when(rs).close();
+                return conn;
+            case "drop index idx_t2":
+                // 配置mock unique索引
+                rs = mock(ResultSet.class);
+                // 模拟 getIndexInfo() 方法
+                when(metaData.getIndexInfo(null, "T1", "t1", true, false)).thenReturn(rs);
+                // 模拟 indexRs的行为
+                when(rs.next()).thenReturn(true).thenReturn(false);
+                when(rs.getString("TABNAME")).thenReturn("t1");
+                when(rs.getString("UNIQUERULE")).thenReturn("U");
+                when(rs.getString("COLNAMES")).thenReturn("b");
+                when(rs.getString("INDEX_NAME")).thenReturn("idx_t2");
+                doNothing().when(rs).close();
+
+                // 模拟unique索引查询
+                indexQuerySql = "SELECT T.TABNAME, I.COLNAMES, I.UNIQUERULE FROM SYSCAT.TABLES T JOIN SYSCAT.INDEXES I" +
+                        " ON T.TABSCHEMA = I.TABSCHEMA AND T.TABNAME = I.TABNAME WHERE T.TABSCHEMA = ? AND I.INDNAME = ?";
+                pstmt = mock(PreparedStatement.class);
+                rs = mock(ResultSet.class);
+                rsIndexMetaData = mock(ResultSetMetaData.class);
+                when(conn.prepareStatement(indexQuerySql)).thenReturn(pstmt);
+                when(pstmt.executeQuery()).thenReturn(rs);
+                when(rs.next()).thenReturn(true, true, true, false);
+                when(rs.getString("TABNAME")).thenReturn("t1");
+                when(rs.getString("COLNAMES")).thenReturn("b");
+                when(rs.getString("UNIQUERULE")).thenReturn("U");
+                when(rs.getMetaData()).thenReturn(rsIndexMetaData);
+                when(rsIndexMetaData.getColumnCount()).thenReturn(3);
+                when(rsIndexMetaData.getColumnName(1)).thenReturn("TABNAME");
+                when(rsIndexMetaData.getColumnName(2)).thenReturn("COLNAMES");
+                when(rsIndexMetaData.getColumnName(3)).thenReturn("UNIQUERULE");
+                // 设置查询参数
+                doNothing().when(pstmt).setString(1, "T1");
+                doNothing().when(pstmt).setString(2, "IDX_T2");
+                doNothing().when(pstmt).close();
+                doNothing().when(rs).close();
+
                 return conn;
             default:
                 return null;
