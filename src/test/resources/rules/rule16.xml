@@ -11,7 +11,18 @@
             </params>
         </case>
         <case>
-            <sql desc="标准SQL">CREATE INDEX table16Index ON table16 (id,name);</sql>
+            <sql desc="标准SQL">
+                create table table16
+                (
+                id      integer primary key NOT NULL,
+                name    varchar(10),
+                age     varchar(10),
+                gender  varchar(10),
+                class   varchar(10),
+                teacher varchar(10)
+                );
+                CREATE INDEX table16Index ON table16 (id,name);
+            </sql>
             <params>
                 <param>
                     <key>index_count</key>
@@ -29,7 +40,18 @@
             </params>
         </case>
         <case>
-            <sql desc="标准SQL">CREATE INDEX table16_1Index ON table16_1 (id);</sql>
+            <sql desc="标准SQL">
+                create table table16_1
+                (
+                id      integer primary key NOT NULL,
+                name    varchar(10),
+                age     varchar(10),
+                gender  varchar(10),
+                class   varchar(10),
+                teacher varchar(10)
+                );
+                CREATE INDEX table16_1Index ON table16_1 (id);
+            </sql>
             <params>
                 <param>
                     <key>index_count</key>

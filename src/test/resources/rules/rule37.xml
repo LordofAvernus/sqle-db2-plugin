@@ -11,7 +11,14 @@
             <sql desc="规则匹配" isMatchRule="true">CREATE INDEX sysac.table36_index_name ON table37 (id);</sql>
         </case>
         <case>
-            <sql desc="标准SQL">CREATE INDEX table36_index_name ON table37 (id);</sql>
+            <sql desc="标准SQL">
+                create table table37
+                (
+                ID   INTEGER primary key NOT NULL,
+                NAME VARCHAR(250)
+                );
+                CREATE INDEX table36_index_name ON table37 (id);
+            </sql>
         </case>
     </cases>
 </rule>
