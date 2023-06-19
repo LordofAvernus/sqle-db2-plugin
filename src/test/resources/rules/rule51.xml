@@ -2,18 +2,26 @@
     <ruleName>Db2_051</ruleName>
     <cases>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">alter table DB2INST1.table51 add primary key(PK_table51_1);</sql>
+            <sql desc="规则匹配" isMatchRule="true">alter table table51 add primary key(PK_table51_1);</sql>
         </case>
         <case>
-            <sql desc="标准SQL">alter table DB2INST1.table51 add primary key(PK_table51);</sql>
-        </case>
-        <case>
-            <sql desc="规则匹配" isMatchRule="true">
-                create table DB2INST1.table51(pk_table51_1 INTEGER primary key NOT NULL,age INTEGER);
+            <sql desc="标准SQL">
+                CREATE TABLE table51
+                (
+                id   integer,
+                name varchar(18),
+                age  integer
+                );
+                alter table table51 add primary key(PK_table51);
             </sql>
         </case>
         <case>
-            <sql desc="标准SQL">create table DB2INST1.table51(pk_table51 INTEGER primary key NOT NULL,age INTEGER);</sql>
+            <sql desc="规则匹配" isMatchRule="true">
+                create table table51(pk_table51_1 INTEGER primary key NOT NULL,age INTEGER);
+            </sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">create table table51(pk_table51 INTEGER primary key NOT NULL,age INTEGER);</sql>
         </case>
     </cases>
 </rule>

@@ -26,7 +26,7 @@
 		<netty-version>4.1.86.Final</netty-version>
 		<antlr-version>4.12.0</antlr-version>
 		<db2-version>11.5.8.0</db2-version>
-		<proguard-Version>6.2.2</proguard-Version>
+		<proguard-version>6.2.2</proguard-version>
 	</properties>
 
 	<dependencyManagement>
@@ -113,7 +113,6 @@
 			<artifactId>jcc</artifactId>
 			<version>${db2-version}</version>
 		</dependency>
-
 		<dependency>
 			<groupId>javax.xml.bind</groupId>
 			<artifactId>jaxb-api</artifactId>
@@ -135,6 +134,22 @@
 			<artifactId>mockito-core</artifactId>
 			<version>3.9.0</version>
 			<scope>test</scope>
+		</dependency>
+
+		<!--proguard打包依赖-->
+		<dependency>
+			<groupId>jdk</groupId>
+			<artifactId>rt</artifactId>
+			<version>${java.version}</version>
+			<scope>system</scope>
+			<systemPath>${java.home}/lib/rt.jar</systemPath>
+		</dependency>
+		<dependency>
+			<groupId>jdk.crypto</groupId>
+			<artifactId>crypto</artifactId>
+			<version>${java.version}</version>
+			<scope>system</scope>
+			<systemPath>${java.home}/lib/jce.jar</systemPath>
 		</dependency>
 	</dependencies>
 
@@ -163,7 +178,7 @@
 					</execution>
 				</executions>
 				<configuration>
-					<proguardVersion>${proguard-Version}</proguardVersion>
+					<proguardVersion>${proguard-version}</proguardVersion>
 					<!--是否混淆-->
 					<obfuscate>true</obfuscate>
 					<!-- 加载配置文件 -->
@@ -178,7 +193,7 @@
 					<dependency>
 						<groupId>net.sf.proguard</groupId>
 						<artifactId>proguard-base</artifactId>
-						<version>${proguard-Version}</version>
+						<version>${proguard-version}</version>
 					</dependency>
 				</dependencies>
 			</plugin>

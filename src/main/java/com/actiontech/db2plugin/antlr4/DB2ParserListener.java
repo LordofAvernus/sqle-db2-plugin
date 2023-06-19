@@ -488,6 +488,16 @@ public interface DB2ParserListener extends ParseTreeListener {
 	 */
 	void exitCreateAuxiliaryTableStatement(DB2Parser.CreateAuxiliaryTableStatementContext ctx);
 	/**
+	 * Enter a parse tree produced by {@link DB2Parser#createSchemaStatement}.
+	 * @param ctx the parse tree
+	 */
+	void enterCreateSchemaStatement(DB2Parser.CreateSchemaStatementContext ctx);
+	/**
+	 * Exit a parse tree produced by {@link DB2Parser#createSchemaStatement}.
+	 * @param ctx the parse tree
+	 */
+	void exitCreateSchemaStatement(DB2Parser.CreateSchemaStatementContext ctx);
+	/**
 	 * Enter a parse tree produced by {@link DB2Parser#createDatabaseStatement}.
 	 * @param ctx the parse tree
 	 */
@@ -2047,6 +2057,16 @@ public interface DB2ParserListener extends ParseTreeListener {
 	 * @param ctx the parse tree
 	 */
 	void exitDropDatabaseClause(DB2Parser.DropDatabaseClauseContext ctx);
+	/**
+	 * Enter a parse tree produced by {@link DB2Parser#dropSchemaClause}.
+	 * @param ctx the parse tree
+	 */
+	void enterDropSchemaClause(DB2Parser.DropSchemaClauseContext ctx);
+	/**
+	 * Exit a parse tree produced by {@link DB2Parser#dropSchemaClause}.
+	 * @param ctx the parse tree
+	 */
+	void exitDropSchemaClause(DB2Parser.DropSchemaClauseContext ctx);
 	/**
 	 * Enter a parse tree produced by {@link DB2Parser#dropFunctionClause}.
 	 * @param ctx the parse tree

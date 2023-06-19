@@ -11,7 +11,15 @@
             </params>
         </case>
         <case>
-            <sql desc="标准SQL">CREATE unique INDEX uniq_table53Index ON table53 (id,name);</sql>
+            <sql desc="标准SQL">
+                CREATE TABLE table53
+                (
+                id   integer,
+                name varchar(18) NOT null,
+                age  integer
+                );
+                CREATE unique INDEX uniq_table53Index ON table53 (id,name);
+            </sql>
             <params>
                 <param>
                     <key>first_key</key>
@@ -29,7 +37,15 @@
             </params>
         </case>
         <case>
-            <sql desc="标准SQL">alter table table53 add constraint uniq_index_name unique (name);</sql>
+            <sql desc="标准SQL">
+                CREATE TABLE table53
+                (
+                id   integer,
+                name varchar(18) NOT null,
+                age  integer
+                );
+                alter table table53 add constraint uniq_index_name unique (name);
+            </sql>
             <params>
                 <param>
                     <key>first_key</key>
