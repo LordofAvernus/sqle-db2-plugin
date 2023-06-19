@@ -3730,7 +3730,7 @@ alterTableOptionList
 	| (ADD periodDefinition)
 	| (ADD (uniqueConstraint | referentialConstraint | checkConstraint))
 	| (referentialConstraint)
-	| (DROP ((PRIMARY KEY | NOT NULL) | ((UNIQUE | (FOREIGN KEY) | CHECK | CONSTRAINT) constraintName)))
+	| (DROP ((PRIMARY KEY) | ((UNIQUE | (FOREIGN KEY) | CHECK | CONSTRAINT) constraintName)))
 	| (ADD partitioningClause)
 	| (ADD PARTITION partitionClause)
 	| (ALTER PARTITION INTEGERLITERAL partitionClause)
@@ -4244,7 +4244,7 @@ columnAlterationOptionList
 	| (SET GENERATED (ALWAYS | (BY DEFAULT)) identityAlteration?)
 	| (identityAlteration)
 	| (SET GENERATED ALWAYS? (asRowTransactionTimestampClause | asRowTransactionStartIDClause))
-	| (DROP DEFAULT)
+	| (DROP (DEFAULT | NOT NULL))
 	)
 	;
 
