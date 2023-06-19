@@ -4,22 +4,23 @@ import com.actiontech.db2plugin.bean.ExplainRecord;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.context.ColumnInfo;
 import com.actiontech.db2plugin.context.IndexInfo;
-import com.actiontech.db2plugin.grpc.DSN;
-import com.actiontech.db2plugin.grpc.Param;
+import com.actiontech.db2plugin.explain.*;
+import com.actiontech.db2plugin.grpc.*;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLExpr;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.ast.statement.*;
 import com.alibaba.druid.sql.dialect.db2.ast.stmt.DB2SelectQueryBlock;
+import com.alibaba.druid.sql.dialect.db2.visitor.DB2ASTVisitorAdapter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang.exception.ExceptionUtils;
 
 import java.sql.*;
+import java.time.LocalDateTime;
 import java.util.*;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 /**
@@ -342,7 +343,7 @@ public class Db2Util {
         throw new SqlNotSupportException("unknown delete stmt");
     }
 
-    public static Integer estimateSelectStmtAffectRows(Connection conn, SQLSelect stmt) throws SQLException {
+    public static Integer estimateSelectStmtAffectRows(Connection conn, SQLSelect stmt) throws Throwable {
         SQLSelect s = new SQLSelect();
         DB2SelectQueryBlock q = new DB2SelectQueryBlock();
         q.addSelectItem("count(*)", null);
@@ -988,17 +989,6 @@ public class Db2Util {
             log.error(ExceptionUtils.getFullStackTrace(e));
         }
         return result;
-    }
-
-    private static void cleanExplainTables(Connection conn, Integer stmtNo, String tableSchema) throws SQLException {
-        PreparedStatement dbStat = null;
-        try {
-            dbStat = conn.prepareStatement(String.format(PT_DELETE, tableSchema, tableSchema));
-            dbStat.setInt(1, stmtNo);
-            dbStat.execute();
-        } finally {
-            closeStatement(dbStat);
-        }
     }
 
     private static void closeResultSet(ResultSet rs) throws RuntimeException {
