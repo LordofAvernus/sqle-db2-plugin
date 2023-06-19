@@ -31,7 +31,14 @@
             </params>
         </case>
         <case>
-            <sql desc="标准SQL">CREATE INDEX table36_index_name ON table36 (id);</sql>
+            <sql desc="标准SQL">
+                create table table36
+                (
+                ID   INTEGER primary key NOT NULL,
+                NAME VARCHAR(250)
+                );
+                CREATE INDEX table36_index_name ON table36 (id);
+            </sql>
             <params>
                 <param>
                     <key>first_key</key>

@@ -592,6 +592,18 @@ public class DB2ParserBaseListener implements DB2ParserListener {
 	 *
 	 * <p>The default implementation does nothing.</p>
 	 */
+	@Override public void enterCreateSchemaStatement(DB2Parser.CreateSchemaStatementContext ctx) { }
+	/**
+	 * {@inheritDoc}
+	 *
+	 * <p>The default implementation does nothing.</p>
+	 */
+	@Override public void exitCreateSchemaStatement(DB2Parser.CreateSchemaStatementContext ctx) { }
+	/**
+	 * {@inheritDoc}
+	 *
+	 * <p>The default implementation does nothing.</p>
+	 */
 	@Override public void enterCreateDatabaseStatement(DB2Parser.CreateDatabaseStatementContext ctx) { }
 	/**
 	 * {@inheritDoc}
@@ -2459,6 +2471,18 @@ public class DB2ParserBaseListener implements DB2ParserListener {
 	 * <p>The default implementation does nothing.</p>
 	 */
 	@Override public void exitDropDatabaseClause(DB2Parser.DropDatabaseClauseContext ctx) { }
+	/**
+	 * {@inheritDoc}
+	 *
+	 * <p>The default implementation does nothing.</p>
+	 */
+	@Override public void enterDropSchemaClause(DB2Parser.DropSchemaClauseContext ctx) { }
+	/**
+	 * {@inheritDoc}
+	 *
+	 * <p>The default implementation does nothing.</p>
+	 */
+	@Override public void exitDropSchemaClause(DB2Parser.DropSchemaClauseContext ctx) { }
 	/**
 	 * {@inheritDoc}
 	 *

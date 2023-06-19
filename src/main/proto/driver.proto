@@ -20,7 +20,7 @@ service Driver {
   // db audit
   rpc Parse(ParseRequest) returns (ParseResponse);
   rpc Audit(AuditRequest) returns (AuditResponse);
-  //rpc GenRollbackSQL(GenRollbackSQLRequest) returns (GenRollbackSQLResponse);
+  rpc GenRollbackSQL(GenRollbackSQLRequest) returns (GenRollbackSQLResponse);
 
   // db executor
   rpc Ping(PingRequest) returns (Empty);

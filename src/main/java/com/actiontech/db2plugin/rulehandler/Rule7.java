@@ -55,7 +55,7 @@ public class Rule7 extends AbstractRuleHandler {
             ParseTree tree = parser.sqlStatement();
             PrimaryKeySqlVisitor visitor = new PrimaryKeySqlVisitor();
             visitor.visit(tree);
-            if (!visitor.hasPrimaryKey) {
+            if (visitor.hasPrimaryKey != null && !visitor.hasPrimaryKey) {
                 return new Response(level, desc);
             }
         } catch (Throwable e) {
@@ -82,6 +82,18 @@ public class Rule7 extends AbstractRuleHandler {
                 }
             }
             return super.visitCreateTableStatement(ctx);
+        }
+
+        @Override
+        public String visitCreateSchemaStatement(DB2Parser.CreateSchemaStatementContext ctx) {
+            hasPrimaryKey = null;
+            return super.visitCreateSchemaStatement(ctx);
+        }
+
+        @Override
+        public String visitDropSchemaClause(DB2Parser.DropSchemaClauseContext ctx) {
+            hasPrimaryKey = null;
+            return super.visitDropSchemaClause(ctx);
         }
     }
 }

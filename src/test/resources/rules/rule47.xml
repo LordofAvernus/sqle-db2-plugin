@@ -36,7 +36,15 @@
             </params>
         </case>
         <case>
-            <sql desc="标准SQL">ALTER TABLE table47_1 ALTER COLUMN age SET DATA TYPE varchar(250);</sql>
+            <sql desc="标准SQL">
+                create table table47_1
+                (
+                ID   INTEGER primary key NOT NULL,
+                NAME VARCHAR(250),
+                age INTEGER
+                );
+                ALTER TABLE table47_1 ALTER COLUMN age SET DATA TYPE varchar(250);
+            </sql>
             <params>
                 <param>
                     <key>first_key</key>

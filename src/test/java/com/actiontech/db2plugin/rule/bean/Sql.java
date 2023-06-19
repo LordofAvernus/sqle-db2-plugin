@@ -1,4 +1,4 @@
-package com.actiontech.db2plugin.ruletest.bean;
+package com.actiontech.db2plugin.rule.bean;
 
 import javax.xml.bind.annotation.*;
 

@@ -2,22 +2,24 @@ package com.actiontech.db2plugin.util;
 
 import com.actiontech.db2plugin.bean.ExplainRecord;
 import com.actiontech.db2plugin.constants.RuleConstant;
-import com.actiontech.db2plugin.explain.*;
-import com.actiontech.db2plugin.grpc.*;
+import com.actiontech.db2plugin.context.ColumnInfo;
+import com.actiontech.db2plugin.context.IndexInfo;
+import com.actiontech.db2plugin.grpc.DSN;
+import com.actiontech.db2plugin.grpc.Param;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.alibaba.druid.sql.SQLUtils;
+import com.alibaba.druid.sql.ast.SQLExpr;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.ast.statement.*;
 import com.alibaba.druid.sql.dialect.db2.ast.stmt.DB2SelectQueryBlock;
-import com.alibaba.druid.sql.dialect.db2.visitor.DB2ASTVisitorAdapter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang.exception.ExceptionUtils;
 
 import java.sql.*;
-import java.time.LocalDateTime;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 /**
@@ -215,9 +217,9 @@ public class Db2Util {
         if (!Db2PluginGrpcServer.sessionMap.containsKey(sessionId)) {
             throw new RuntimeException(String.format("当前sessionId=%s不存在", sessionId));
         }
-        Map explainMap = Db2PluginGrpcServer.sessionMap.get(sessionId).getExplainMap();
+        Map<String, List<ExplainRecord>> explainMap = Db2PluginGrpcServer.sessionMap.get(sessionId).getExplainMap();
         if (explainMap.containsKey(sql)) {
-            explainPlanRecords = (List<ExplainRecord>) explainMap.get(sql);
+            explainPlanRecords = explainMap.get(sql);
         }
         if (explainPlanRecords == null) {
             Connection conn = Db2PluginGrpcServer.sessionMap.get(sessionId).getConn();
@@ -313,7 +315,7 @@ public class Db2Util {
     public static Integer estimateUpdateStmtAffectRows(Connection conn, SQLUpdateStatement stmt) throws Throwable {
         SQLSelect s = new SQLSelect();
         DB2SelectQueryBlock q = new DB2SelectQueryBlock();
-        q.addSelectItem("count(*)", (String) null);
+        q.addSelectItem("count(*)", null);
         s.setQuery(q);
 
         q.addWhere(stmt.getWhere());
@@ -328,7 +330,7 @@ public class Db2Util {
     public static Integer estimateDeleteStmtAffectRows(Connection conn, SQLDeleteStatement stmt) throws Throwable {
         SQLSelect s = new SQLSelect();
         DB2SelectQueryBlock q = new DB2SelectQueryBlock();
-        q.addSelectItem("count(*)", (String) null);
+        q.addSelectItem("count(*)", null);
         s.setQuery(q);
 
         q.addWhere(stmt.getWhere());
@@ -340,10 +342,10 @@ public class Db2Util {
         throw new SqlNotSupportException("unknown delete stmt");
     }
 
-    public static Integer estimateSelectStmtAffectRows(Connection conn, SQLSelect stmt) throws Throwable {
+    public static Integer estimateSelectStmtAffectRows(Connection conn, SQLSelect stmt) throws SQLException {
         SQLSelect s = new SQLSelect();
         DB2SelectQueryBlock q = new DB2SelectQueryBlock();
-        q.addSelectItem("count(*)", (String) null);
+        q.addSelectItem("count(*)", null);
         s.setQuery(q);
 
         /*
@@ -394,12 +396,239 @@ public class Db2Util {
             while (rs.next()) {
                 views.add(rs.getString(RuleConstant.TABLE_NAME));
             }
-        } catch (Throwable e) {
-            throw e;
         } finally {
             closeResultSet(rs);
         }
         return views;
+    }
+
+    /**
+     * 获取所有schema
+     *
+     * @param connection 数据库连接
+     * @return 所有schema
+     * @throws Throwable 异常
+     */
+    public static List<String> getSchemas(Connection connection) throws Throwable {
+        Statement statement = null;
+        ResultSet resultSet = null;
+        List<String> schemaList = Collections.synchronizedList(new ArrayList<>(100));
+        try {
+            statement = connection.createStatement();
+            resultSet = statement.executeQuery("SELECT NAME FROM SYSIBM.SYSSCHEMATA " +
+                    "WHERE NAME NOT LIKE 'SYS%' AND NAME NOT LIKE 'SYSC%' " +
+                    "AND NAME NOT IN('NULLID','SQLJ')");
+            String schemaName;
+            while (resultSet.next()) {
+                schemaName = resultSet.getString("NAME").trim().toUpperCase();
+                if (!schemaList.contains(schemaName)) {
+                    schemaList.add(schemaName);
+                }
+            }
+        } catch (Throwable e) {
+            log.error("get Schemas exception:{}", ExceptionUtils.getFullStackTrace(e));
+            throw e;
+        } finally {
+            closeResultSet(resultSet);
+            closeStatement(statement);
+        }
+        return schemaList;
+    }
+
+    /**
+     * 获取所有表名称列表
+     *
+     * @param connection 数据库连接
+     * @param schema     schema名也即数据库名
+     * @return 所有表列表
+     * @throws Throwable 异常
+     */
+    public static List<String> getTableNames(Connection connection, String schema) throws Throwable {
+        if (connection == null) {
+            return Collections.emptyList();
+        }
+        ResultSet resultSet = null;
+        List<String> tableNameList = Collections.synchronizedList(new ArrayList<>(100));
+        try {
+            // 获取DatabaseMetaData元数据对象
+            DatabaseMetaData metaData = connection.getMetaData();
+            if (metaData == null) {
+                return Collections.emptyList();
+            }
+            // 查询指定schema下的所有表信息
+            resultSet = metaData.getTables(null, schema, null, new String[]{"TABLE"});
+            while (resultSet.next()) {
+                String tableName = resultSet.getString("TABLE_NAME").trim().toUpperCase();
+                if (!tableNameList.contains(tableName)) {
+                    tableNameList.add(tableName);
+                }
+            }
+        } finally {
+            closeResultSet(resultSet);
+        }
+        return tableNameList;
+    }
+
+    /**
+     * 获取表对应的所有列
+     *
+     * @param connection 数据库连接
+     * @param schema     schema名也即数据库名
+     * @param tableName  表名
+     * @return 表对应的所有列
+     * @throws Throwable 异常
+     */
+    public static List<ColumnInfo> getColumnsByTableName(Connection connection, String schema, String tableName)
+            throws Throwable {
+        ResultSet resultSet = null;
+        List<ColumnInfo> columnInfoList = Collections.synchronizedList(new ArrayList<>(100));
+        try {
+            // 获取DatabaseMetaData元数据对象
+            DatabaseMetaData metaData = connection.getMetaData();
+            // 查询指定表的所有列信息
+            resultSet = metaData.getColumns(null, schema, tableName, null);
+            ColumnInfo columnInfo;
+            while (resultSet.next()) {
+                String columnName = resultSet.getString("COLUMN_NAME").trim().toUpperCase();
+                String columnType = resultSet.getString("TYPE_NAME");
+                int columnLength = resultSet.getInt("COLUMN_SIZE");
+                int decimalDigits = resultSet.getInt("DECIMAL_DIGITS");
+                boolean isNullable = resultSet.getInt("NULLABLE") == DatabaseMetaData.columnNullable;
+                String defaultValue = resultSet.getString("COLUMN_DEF");
+
+                if (columnInfoList.stream().anyMatch(q -> q.getColumnName().equals(columnName)
+                        && q.getOwnerName().equalsIgnoreCase(schema) && q.getTableName().equalsIgnoreCase(tableName))) {
+                    continue;
+                }
+
+                columnInfo = new ColumnInfo();
+                // 该列是否为主键列
+                boolean isPrimayColumn = Boolean.FALSE;
+                ResultSet rs = null;
+                try {
+                    rs = metaData.getPrimaryKeys(null, schema, tableName);
+                    while (rs.next()) {
+                        String pkColumnName = rs.getString("COLUMN_NAME");
+                        if (pkColumnName.equalsIgnoreCase(columnName)) {
+                            isPrimayColumn = true;
+                            break;
+                        }
+                    }
+                } finally {
+                    closeResultSet(rs);
+                }
+
+                // 获取该列的索引名
+                String indexName = "";
+                try {
+                    rs = metaData.getIndexInfo(null, schema, tableName, false, false);
+                    while (rs.next()) {
+                        String indexColumnName = rs.getString("COLUMN_NAME");
+                        if (columnName.equalsIgnoreCase(indexColumnName)) {
+                            indexName = rs.getString("INDEX_NAME").trim().toUpperCase();
+                            break;
+                        }
+                    }
+                } finally {
+                    closeResultSet(rs);
+                }
+
+                // 约束名
+                String constraintName = "";
+                try {
+                    rs = metaData.getImportedKeys(null, schema, tableName);
+                    while (rs.next()) {
+                        String fkColumnName = rs.getString("FKCOLUMN_NAME");
+                        if (fkColumnName.equalsIgnoreCase(columnName)) {
+                            constraintName = rs.getString("FK_NAME").trim().toUpperCase();
+                            break;
+                        }
+                    }
+                } finally {
+                    closeResultSet(rs);
+                }
+
+                columnInfo.setOwnerName(schema.trim().toUpperCase());
+                columnInfo.setTableName(tableName.trim().toUpperCase());
+                columnInfo.setColumnName(columnName);
+                columnInfo.setColumnType(columnType);
+                columnInfo.setColumnLength(columnLength);
+                columnInfo.setColumnPrecision(decimalDigits);
+                columnInfo.setIsNullable(isNullable);
+                columnInfo.setDefaultValue(defaultValue);
+                columnInfo.setIsPrimayColumn(isPrimayColumn);
+                columnInfo.setIndexName(indexName);
+                columnInfo.setConstraintName(constraintName);
+                columnInfoList.add(columnInfo);
+            }
+        } finally {
+            closeResultSet(resultSet);
+        }
+        return columnInfoList;
+    }
+
+    /**
+     * 获取所有索引
+     *
+     * @param connection 数据库连接
+     * @param schema     schema名也即数据库名
+     * @param tableName  表名
+     * @return 所有索引列表
+     * @throws Throwable 异常
+     */
+    public static List<IndexInfo> getIndexes(Connection connection, String schema, String tableName) throws Throwable {
+        ResultSet resultSet = null;
+        List<IndexInfo> indexList = Collections.synchronizedList(new ArrayList<>(100));
+        try {
+            // 获取DatabaseMetaData元数据对象
+            DatabaseMetaData metaData = connection.getMetaData();
+            resultSet = metaData.getIndexInfo(null, schema, tableName, false, false);
+            IndexInfo indexInfo;
+            while (resultSet.next()) {
+                String indexName = resultSet.getString("INDEX_NAME");
+                if (StringUtils.isEmpty(indexName)) {
+                    continue;
+                }
+                indexName = indexName.trim().toUpperCase();
+                String columnName = resultSet.getString("COLUMN_NAME");
+                if (StringUtils.isNotEmpty(columnName)) {
+                    columnName = columnName.trim().toUpperCase();
+                }
+
+                int type = resultSet.getShort("TYPE");
+                String typeName;
+                switch (type) {
+                    case DatabaseMetaData.tableIndexStatistic:
+                        typeName = "统计表的索引 ";
+                        break;
+                    case DatabaseMetaData.tableIndexClustered:
+                        typeName = "聚集索引 ";
+                        break;
+                    case DatabaseMetaData.tableIndexHashed:
+                        typeName = "散列索引 ";
+                        break;
+                    case DatabaseMetaData.tableIndexOther:
+                    default:
+                        typeName = "其他类型的索引";
+                        break;
+                }
+                String finalIndexName = indexName;
+                if (indexList.stream().anyMatch(q -> q.getIndexName().equals(finalIndexName)
+                        && q.getOwnerName().equalsIgnoreCase(schema))) {
+                    continue;
+                }
+                indexInfo = new IndexInfo();
+                indexInfo.setIndexName(indexName);
+                indexInfo.setOwnerName(schema.trim().toUpperCase());
+                indexInfo.setTableName(tableName);
+                indexInfo.getColumnList().add(columnName);
+                indexInfo.setIndexType(typeName);
+                indexList.add(indexInfo);
+            }
+        } finally {
+            closeResultSet(resultSet);
+        }
+        return indexList;
     }
 
     /***
@@ -663,7 +892,7 @@ public class Db2Util {
                     }
                     break;
                 case 2:
-                    // 是否存在表空间
+                    // 获取表的表空间大小
                     querySql = String.format("SELECT tbsp_total_size_kb from SYSIBMADM.TBSP_UTILIZATION " +
                             "WHERE tbsp_name = '%s';", tableName.toUpperCase());
                     st = connection.createStatement();
@@ -691,10 +920,7 @@ public class Db2Util {
             SQLSelect selectStmt = ((SQLSelectStatement) stmt).getSelect();
             SQLSelectQueryBlock query = selectStmt.getQueryBlock();
             List<SQLSelectItem> items = query.getSelectList();
-            String c = items.get(0).toString();
-            if (items.size() == 1 && "count(*)".equals(c) && query.getInto() == null) {
-                return true;
-            }
+            return items.size() == 1 && "count(*)".equals(items.get(0).toString()) && query.getInto() == null;
         }
         return false;
     }
@@ -702,11 +928,11 @@ public class Db2Util {
     private static Integer getCount(Connection conn, String sql) throws Throwable {
         Statement statement = null;
         ResultSet resultSet = null;
-        Integer count = 0;
+        int count = 0;
         try {
             statement = conn.createStatement();
             resultSet = statement.executeQuery(sql);
-            while (resultSet.next()) {
+            if (resultSet.next()) {
                 count = resultSet.getInt(1);
                 return count;
             }
@@ -719,15 +945,9 @@ public class Db2Util {
         return count;
     }
 
-    public static class SqlNotSupportException extends RuntimeException {
-        public SqlNotSupportException(String s) {
-            super(s);
-        }
-    }
-
     public static Set<String> getIndexInfos(Connection connection, String tableSchema, String tableName) {
         Set<String> columns = new HashSet<>();
-        Statement statement = null;
+        Statement statement;
         ResultSet rs = null;
         try {
             if (StringUtils.isEmpty(tableSchema)) {
@@ -770,6 +990,17 @@ public class Db2Util {
         return result;
     }
 
+    private static void cleanExplainTables(Connection conn, Integer stmtNo, String tableSchema) throws SQLException {
+        PreparedStatement dbStat = null;
+        try {
+            dbStat = conn.prepareStatement(String.format(PT_DELETE, tableSchema, tableSchema));
+            dbStat.setInt(1, stmtNo);
+            dbStat.execute();
+        } finally {
+            closeStatement(dbStat);
+        }
+    }
+
     private static void closeResultSet(ResultSet rs) throws RuntimeException {
         if (rs != null) {
             try {
@@ -795,7 +1026,7 @@ public class Db2Util {
         boolean flag = false;
         Statement st = null;
         ResultSet rs = null;
-        String querySql = "";
+        String querySql;
         try {
             st = connection.createStatement();
             for (Map<String, String> stringMap : mapList) {
@@ -803,15 +1034,15 @@ public class Db2Util {
                 for (String key : stringMap.keySet()) {
                     String columnName = stringMap.get(key);
                     Map<String, String> newMap = map.get(key);
+                    String schName;
                     for (String mapKey : newMap.keySet()) {
-                        String tabName = mapKey;
-                        String schName = newMap.get(mapKey);
+                        schName = newMap.get(mapKey);
                         if (StringUtils.isEmpty(schName)) {
                             schName = connection.getSchema();
                         }
                         querySql = String.format("SELECT * FROM syscat.columns WHERE tabschema = '%s' " +
                                 "and tabname = '%s' AND colname = '%s';", schName.toUpperCase(),
-                                tabName.toUpperCase(), columnName.toUpperCase());
+                                mapKey.toUpperCase(), columnName.toUpperCase());
                         rs = st.executeQuery(querySql);
                         while (rs.next()) {
                             stringList.add(rs.getString("TYPENAME"));
@@ -830,6 +1061,267 @@ public class Db2Util {
             closeStatement(st);
         }
         return flag;
+    }
+
+    public static List<String> getPkListByCache(String table, String schema, Connection connection, String sessionId)
+            throws Throwable {
+        Map<String, Map<String, List<String>>> pkIdxMap =
+                Db2PluginGrpcServer.sessionMap.get(sessionId).getSchemaTablePkIdxMap();
+        Map<String, List<String>> pkMap = pkIdxMap.get(schema);
+        List<String> pkList;
+        if (pkMap == null) {
+            pkList = getPkList(connection, schema, table);
+            pkMap = new HashMap<>(10);
+            pkMap.put(table, pkList);
+            pkIdxMap.put(schema, pkMap);
+        } else if (pkMap.get(table) == null) {
+            pkList = getPkList(connection, schema, table);
+            pkMap.put(table, pkList);
+        }
+        return pkMap.get(table);
+    }
+
+    public static String getIndexDDLByCache(Connection conn, String sessionID, String schema, String table,
+                                            String index) throws Throwable {
+        Map<String, Map<String, String>> schemaIndexDDLMap =
+                Db2PluginGrpcServer.sessionMap.get(sessionID).getSchemaIndexDDLMap();
+        Map<String, String> indexMap = schemaIndexDDLMap.get(schema);
+        if (indexMap == null) {
+            String indexDDL = getIndexDDL(conn, sessionID, schema, table, index);
+            indexMap = new HashMap<>();
+            indexMap.put(index, indexDDL);
+            schemaIndexDDLMap.put(schema, indexMap);
+        } else if (indexMap.get(index) == null) {
+            String indexDDL = getIndexDDL(conn, sessionID, schema, table, index);
+            indexMap.put(index, indexDDL);
+        }
+        return indexMap.get(index);
+    }
+
+    public static String getTableDDLByCache(Connection conn, String sessionID, String schema, String table)
+            throws Throwable {
+        Map<String, Map<String, String>> tableDDLMap =
+                Db2PluginGrpcServer.sessionMap.get(sessionID).getSchemaTableDDLMap();
+        Map<String, String> tableMap = tableDDLMap.get(schema);
+        if (tableMap == null) {
+            String indexDDL = getTableDDL(conn, sessionID, schema, table);
+            tableMap = new HashMap<>(100);
+            tableMap.put(table, indexDDL);
+            tableDDLMap.put(schema, tableMap);
+        } else if (tableMap.get(table) == null) {
+            String indexDDL = getTableDDL(conn, sessionID, schema, table);
+            tableMap.put(table, indexDDL);
+        }
+        return tableMap.get(table);
+    }
+
+    public static String getTableDDL(Connection conn, String sessionId, String schema, String table)
+            throws Throwable {
+        ResultSet rs = null;
+        // 构造创建表语句
+        StringBuilder tableDdl = new StringBuilder();
+        try {
+            if (StringUtils.isEmpty(schema)) {
+                schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getCurrentSchema().get();
+            }
+            // 获取指定表的元数据
+            DatabaseMetaData metaData = conn.getMetaData();
+            rs = metaData.getTables(null, schema, table, new String[]{"TABLE"});
+            if (rs.next()) {
+                tableDdl.append(String.format("CREATE TABLE %s.%s (", schema, table));
+                // 获取该表的字段信息
+                try (ResultSet columns = metaData.getColumns(null, schema, table, null)) {
+                    while (columns.next()) {
+                        String columnName = columns.getString("COLUMN_NAME");
+                        String datatype = columns.getString("TYPE_NAME");
+                        int size = columns.getInt("COLUMN_SIZE");
+                        int digits = columns.getInt("DECIMAL_DIGITS");
+                        boolean nullable = (columns.getInt("NULLABLE") == DatabaseMetaData.columnNullable);
+                        int position = columns.getInt("ORDINAL_POSITION");
+                        // 拼接字段信息
+                        String column = columnName + " " + datatype;
+                        if ("DECIMAL".equalsIgnoreCase(datatype) || "NUMERIC".equalsIgnoreCase(datatype)
+                            || "int".equalsIgnoreCase(datatype) || "integer".equalsIgnoreCase(datatype)) {
+                            // 如果是数值类型，不设置大小
+                            if (!nullable) {
+                                column += " NOT NULL";
+                            }
+                        } else {
+                            // 如果不是数值类型，设置大小
+                            column += "(" + size;
+                            if ("DECIMAL".equalsIgnoreCase(datatype) || "NUMERIC".equalsIgnoreCase(datatype)) {
+                                column += ", " + digits;
+                            }
+                            column += ")";
+                            if (!nullable) {
+                                column += " NOT NULL";
+                            }
+                        }
+                        if (position > 1) {
+                            column = ", " + column;
+                        }
+                        tableDdl.append(column);
+                    }
+                }
+                // 获取该表的主键信息
+                try (ResultSet pk = metaData.getPrimaryKeys(null, schema, table)) {
+                    Set<String> pkNameSet = new HashSet<>();
+                    StringBuilder pkColumnBuilder = new StringBuilder(200);
+                    while (pk.next()) {
+                        pkNameSet.add(pk.getString("PK_NAME"));
+                        pkColumnBuilder.append(pk.getString("COLUMN_NAME")).append(", ");
+                    }
+                    String pkName = "";
+                    Optional<String> first = pkNameSet.stream().findFirst();
+                    if (first.isPresent()) {
+                        pkName = first.get();
+                    }
+                    String pkColumn = StringUtils.removeEnd(pkColumnBuilder.toString(), ", ");
+                    String pkConstraint = String.format(", " + "CONSTRAINT %s PRIMARY KEY (%s)", pkName, pkColumn);
+                    tableDdl.append(pkConstraint);
+                }
+                // 拼接结束语句
+                tableDdl.append(");");
+            }
+        } catch (Throwable e) {
+            throw e;
+        } finally {
+            closeResultSet(rs);
+        }
+        return tableDdl.toString();
+    }
+
+    private static String getIndexDDL(Connection conn, String sessionId, String schema, String table, String index)
+            throws Throwable {
+        // 构造创建索引语句
+        StringBuilder indexDdl = new StringBuilder();
+        if (StringUtils.isEmpty(schema)) {
+            schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getCurrentSchema().get();
+        }
+        // 获取指定表的元数据
+        DatabaseMetaData metaData = conn.getMetaData();
+        indexDdl.append(String.format("CREATE INDEX %s.%s ON %s.%s( ", schema, index, schema, table));
+        List<String> columns = new ArrayList<>();
+        // 获取该表的索引信息
+        try (ResultSet indexRs = metaData.getIndexInfo(null, schema, table, false, false)) {
+            while (indexRs.next()) {
+                String indexName = indexRs.getString("INDEX_NAME");
+                if (!indexName.equalsIgnoreCase(index)) {
+                    continue;
+                }
+                String columnName = indexRs.getString("COLUMN_NAME");
+                int ordinalPosition = indexRs.getShort("ORDINAL_POSITION");
+                if (ordinalPosition == 1) {
+                    // 索引的第一列
+                    columns.add(columnName);
+                }
+            }
+        }
+        if (CollectionUtils.isEmpty(columns)) {
+            return "";
+        }
+        // 拼接索引的列
+        for (int i = 0; i < columns.size(); i++) {
+            indexDdl.append(columns.get(i));
+            if (i != columns.size() - 1) {
+                indexDdl.append(", ");
+            }
+        }
+        // 拼接结束语句
+        indexDdl.append(");");
+        return indexDdl.toString();
+    }
+
+    private static List<String> getPkList(Connection conn, String schema, String table) throws Throwable {
+        List<String> pkColumns = new ArrayList<>();
+        ResultSet rs = null;
+        try {
+            DatabaseMetaData dbmd = conn.getMetaData();
+            rs = dbmd.getPrimaryKeys(null, schema, table);
+            while (rs.next()) {
+                pkColumns.add(rs.getString("COLUMN_NAME").trim().toUpperCase());
+            }
+        } finally {
+            closeResultSet(rs);
+        }
+        return pkColumns;
+    }
+
+    public static LinkedList<HashMap<String, String>> getRowRecordList(Connection conn, String schema, String table,
+           String tableSourceAlias, SQLExpr whereCondition) throws SQLException {
+        String selectSql = String.format("SELECT * FROM %s.%s", schema, table);
+        if (null != tableSourceAlias) {
+            selectSql += " " + tableSourceAlias;
+        }
+        if (null != whereCondition) {
+            selectSql += " WHERE " + whereCondition;
+        }
+        PreparedStatement statement = null;
+        ResultSet resultSet = null;
+        LinkedList<HashMap<String, String>> rowList = new LinkedList<>();
+        try {
+            statement = conn.prepareStatement(selectSql);
+            resultSet = statement.executeQuery();
+            while (resultSet.next()) {
+                HashMap<String, String> row = new HashMap<>();
+                int columnCount = resultSet.getMetaData().getColumnCount();
+                for (int i = 1; i <= columnCount; i++) {
+                    String columnName = resultSet.getMetaData().getColumnName(i);
+                    String columnValue = resultSet.getString(columnName);
+                    row.put(columnName, columnValue);
+                }
+                rowList.add(row);
+            }
+        } finally {
+            closeStatement(statement);
+            closeResultSet(resultSet);
+        }
+        return rowList;
+    }
+
+    public static List<String> getTableColumnListByCache(Connection conn, String sessionID, String schema, String table)
+            throws SQLException {
+        Map<String, Map<String, List<String>>> tableColMap =
+                Db2PluginGrpcServer.sessionMap.get(sessionID).getSchemaTableColumnMap();
+        Map<String, List<String>> tableMap = tableColMap.get(schema);
+        List<String> colList;
+        if (tableMap == null) {
+            colList = getTableColumnList(conn, schema, table);
+            tableMap = new HashMap<>(1000);
+            tableMap.put(table, colList);
+            tableColMap.put(schema, tableMap);
+        } else if (tableMap.get(table) == null) {
+            colList = getTableColumnList(conn, schema, table);
+            tableMap.put(table, colList);
+        }
+        return tableMap.get(table);
+    }
+
+    private static List<String> getTableColumnList(Connection conn, String schema, String tableName)
+            throws SQLException {
+        PreparedStatement statement = null;
+        ResultSet resultSet = null;
+        try {
+            LinkedList<String> columnList = new LinkedList<>();
+            String sql = "SELECT COLNAME FROM SYSCAT.COLUMNS WHERE TABSCHEMA = ? AND TABNAME = ?";
+            statement = conn.prepareStatement(sql);
+            statement.setString(1, schema);
+            statement.setString(2, tableName);
+            resultSet = statement.executeQuery();
+            while (resultSet.next()) {
+                columnList.add(resultSet.getString("COLNAME"));
+            }
+            return columnList;
+        } finally {
+            closeResultSet(resultSet);
+            closeStatement(statement);
+        }
+    }
+
+    public static class SqlNotSupportException extends RuntimeException {
+        public SqlNotSupportException(String s) {
+            super(s);
+        }
     }
 
     public static String getSqlddl(Connection conn, String tableSchema, String tableName) throws SQLException {

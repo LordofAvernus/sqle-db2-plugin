@@ -3,8 +3,10 @@ package com.actiontech.db2plugin.util;
 import com.actiontech.db2plugin.antlr4.DB2Parser;
 import com.actiontech.db2plugin.antlr4.DB2ParserBaseListener;
 import com.actiontech.db2plugin.antlr4.DB2ParserBaseVisitor;
+import com.actiontech.db2plugin.bean.PluginCache;
 import com.actiontech.db2plugin.bean.SqlParserResult;
 import com.actiontech.db2plugin.constants.RuleConstant;
+import com.actiontech.db2plugin.context.*;
 import com.actiontech.db2plugin.enums.JdbcSqlTypeEnum;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
@@ -31,7 +33,9 @@ import org.apache.commons.lang.exception.ExceptionUtils;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 /***
  * sql工具类
@@ -178,6 +182,63 @@ public class SqlParserUtil {
                 Db2PluginGrpcServer.pool.releaseParser(parser);
             }
         }
+    }
+
+    /**
+     * 处理sql上下文，包括：库，表，索引
+     *
+     * @param sessionId 会话id
+     * @param sql       sql语句
+     */
+    public static void handleSqlContext(String sessionId, String sql) {
+        DB2Parser parser = null;
+        Context context = null;
+        try {
+            PluginCache ruleCache = Db2PluginGrpcServer.sessionMap.get(sessionId);
+            if (ruleCache != null && ruleCache.getContext() != null) {
+                context = ruleCache.getContext().get();
+            }
+            parser = Db2PluginGrpcServer.pool.borrowParser(sql.trim(), 5, TimeUnit.SECONDS);
+            ParseTreeWalker walker = new ParseTreeWalker();
+            SqlContextListener listener = new SqlContextListener(context);
+            walker.walk(listener, parser.sqlStatement());
+        } catch (Throwable e) {
+            log.warn("sql上下文校验库表索引异常:{}", ExceptionUtils.getFullStackTrace(e));
+        } finally {
+            if (parser != null) {
+                Db2PluginGrpcServer.pool.releaseParser(parser);
+            }
+        }
+    }
+
+    /**
+     * 校验基础对象，包括：库，表，索引
+     *
+     * @param sessionId 会话id
+     * @param sql       sql语句
+     */
+    public static ContextResponse validateBasicObject(String sessionId, String sql) {
+        ContextResponse contextResponse = new ContextResponse(1, "校验基础对象成功");
+        DB2Parser parser = null;
+        Context context = null;
+        try {
+            PluginCache ruleCache = Db2PluginGrpcServer.sessionMap.get(sessionId);
+            if (ruleCache != null && ruleCache.getContext() != null) {
+                context = ruleCache.getContext().get();
+            }
+            parser = Db2PluginGrpcServer.pool.borrowParser(sql.trim(), 5, TimeUnit.SECONDS);
+            ParseTreeWalker walker = new ParseTreeWalker();
+            ValidateBasicObjectListener listener = new ValidateBasicObjectListener(context);
+            walker.walk(listener, parser.sqlStatement());
+            return listener.contextResponse;
+        } catch (Throwable e) {
+            log.warn("sql上下文校验库表索引异常:{}", ExceptionUtils.getFullStackTrace(e));
+        } finally {
+            if (parser != null) {
+                Db2PluginGrpcServer.pool.releaseParser(parser);
+            }
+        }
+        return contextResponse;
     }
 
     @Data
@@ -582,29 +643,22 @@ public class SqlParserUtil {
         public void enterRenameStatement(DB2Parser.RenameStatementContext ctx) {
             sqlTypeEnum = SqlTypeEnum.DDL;
         }
-    }
 
-    @Data
-    @EqualsAndHashCode(callSuper = false)
-    private static class Antlr4SqlSplittingVisitor extends DB2ParserBaseVisitor<String> {
-
-        private List<String> sqlStatements = new ArrayList<>();
-        private StringBuilder currentStatement = new StringBuilder();
-
-        public List<String> getSqlStatements() {
-            return sqlStatements;
+        @Override
+        public void enterAlterTableOptionList(DB2Parser.AlterTableOptionListContext ctx) {
+            if (sqlTypeEnum.compareTo(SqlTypeEnum.UNKNOWN) == 0) {
+                sqlTypeEnum = SqlTypeEnum.DDL;
+            }
         }
 
         @Override
-        public String visitTerminal(TerminalNode node) {
-            String text = node.getText();
-            if (text.equals(";")) {
-                sqlStatements.add(currentStatement.toString().trim());
-                currentStatement.setLength(0);
-            } else {
-                currentStatement.append(text).append(" ");
-            }
-            return null;
+        public void enterCreateSchemaStatement(DB2Parser.CreateSchemaStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
+        }
+
+        @Override
+        public void enterDropSchemaClause(DB2Parser.DropSchemaClauseContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.DDL;
         }
     }
 
@@ -724,4 +778,708 @@ public class SqlParserUtil {
         }
     }
 
+    /**
+     * sql上下文Listener
+     */
+    public static class SqlContextListener extends DB2ParserBaseListener {
+        private Context context;
+        public SqlContextListener(Context context) {
+            this.context = context;
+        }
+
+        @Override
+        public void enterCreateSchemaStatement(DB2Parser.CreateSchemaStatementContext ctx) {
+            String schema = ctx.schemaName().getText().trim().toUpperCase();
+            Boolean existSchema = context.isExistSchema(schema);
+            if (!existSchema) {
+                SchemaInfo schemaInfo = new SchemaInfo();
+                schemaInfo.setSchemaName(schema);
+                schemaInfo.setIsLoadFromDb(false);
+                context.getSchemas().put(schema, schemaInfo);
+            }
+        }
+
+        @Override
+        public void enterDropSchemaClause(DB2Parser.DropSchemaClauseContext ctx) {
+            String schema = ctx.schemaName().getText().trim().toUpperCase();
+            Boolean existSchema = context.isExistSchema(schema);
+            if (existSchema) {
+                context.getSchemas().remove(schema);
+            }
+        }
+
+        @Override
+        public void enterCreateTableColumnDefinition(DB2Parser.CreateTableColumnDefinitionContext ctx) {
+            boolean isExistTable = false;
+            String schemaName = "";
+            String tableName = ctx.getParent().getChild(2).getText();
+            List<String> schemaAndTableName = getSchemaAndTableName(tableName);
+            if (CollectionUtils.isEmpty(schemaAndTableName)) {
+                return;
+            }
+            schemaName = schemaAndTableName.get(0).trim().toUpperCase();
+            tableName = schemaAndTableName.get(1).trim().toUpperCase();
+            TableInfo tableInfo = null;
+            if (!this.context.isExistTable(schemaName, tableName)) {
+                tableInfo = new TableInfo();
+                tableInfo.setTableName(tableName);
+                tableInfo.setOwnerName(schemaName);
+                tableInfo.setIsLoadFromDb(false);
+            } else {
+                isExistTable = true;
+                String finalTableName = tableName;
+                List<TableInfo> tableInfoList = this.context.getSchemas().get(schemaName).getTableInfoList().stream()
+                        .filter(q -> q.getTableName().equalsIgnoreCase(finalTableName)).collect(Collectors.toList());
+                if (CollectionUtils.isNotEmpty(tableInfoList)) {
+                    tableInfo = tableInfoList.get(0);
+                    if (tableInfo.getColumnInfoList().stream()
+                            .anyMatch(q -> q.getColumnName().equals(ctx.columnName().getText()))) {
+                        return;
+                    }
+                }
+            }
+
+            // 将列添加到context中
+            ColumnInfo columnInfo = new ColumnInfo();
+            columnInfo.setColumnName(ctx.columnName().getText().trim().toUpperCase());
+            columnInfo.setColumnType(ctx.dataType().getText());
+            columnInfo.setTableName(tableName);
+            columnInfo.setOwnerName(schemaName);
+            columnInfo.setIsLoadFromDb(false);
+            columnInfo.setIsPrimayColumn(ctx.PRIMARY() != null);
+            if (ctx.createTableColumnConstraint() != null && ctx.createTableColumnConstraint().UNIQUE() != null) {
+                columnInfo.setIsUnique(true);
+            }
+
+            columnInfo.setDefaultValue(ctx.defaultClause() != null ? ctx.defaultClause().getChild(1).getText() : "");
+            tableInfo.getColumnInfoList().add(columnInfo);
+
+            if (!this.context.getSchemas().containsKey(schemaName)) {
+                SchemaInfo schemaInfo = new SchemaInfo();
+                this.context.getSchemas().put(schemaName, schemaInfo);
+            }
+            // 添加表到context中
+            List<TableInfo> tableInfoList = this.context.getSchemas().get(schemaName).getTableInfoList();
+            String finalTableName = tableName;
+            if (isExistTable) {
+                tableInfoList = tableInfoList.stream().filter(q->!q.getTableName().equalsIgnoreCase(finalTableName))
+                        .collect(Collectors.toList());
+                if (CollectionUtils.isEmpty(tableInfoList)) {
+                    tableInfoList = new CopyOnWriteArrayList<>();
+                }
+            }
+            tableInfoList.add(tableInfo);
+            this.context.getSchemas().get(schemaName).setTableInfoList(tableInfoList);
+        }
+
+        @Override
+        public void enterAlterTableOptionList(DB2Parser.AlterTableOptionListContext ctx) {
+            if (ctx.ADD() == null && ctx.RENAME() == null && ctx.DROP() == null) {
+                return;
+            }
+            String schemaName = "";
+            String tableName = ctx.getParent().getChild(2).getText().trim().toUpperCase();
+            List<String> schemaAndTableName = getSchemaAndTableName(tableName);
+            schemaName = schemaAndTableName.get(0);
+            tableName = schemaAndTableName.get(1);
+            if (CollectionUtils.isEmpty(schemaAndTableName)) {
+                return;
+            }
+
+            TableInfo tableInfo;
+            if (!this.context.isExistTable(schemaName, tableName)) {
+                return;
+            }
+
+            String finalTableName = tableName;
+            tableInfo = this.context.getSchemas().get(schemaName).getTableInfoList().stream()
+                    .filter(q -> q.getTableName().equals(finalTableName)).collect(Collectors.toList()).get(0);
+
+            // 将列添加到context中
+            ColumnInfo columnInfo;
+            switch (ctx.getChild(0).getText().toUpperCase()) {
+                case "ADD":
+                    String columnName = ctx.alterTableColumnDefinition().columnName().getText().trim().toUpperCase();
+                    if (StringUtils.isEmpty(columnName)) {
+                        return;
+                    }
+
+                    String finalColumnName = columnName;
+                    // 列不存在，才插入该列
+                    if (tableInfo.getColumnInfoList()
+                            .stream().noneMatch(q -> q.getColumnName().equalsIgnoreCase(finalColumnName))) {
+                        columnInfo = new ColumnInfo();
+                        columnInfo.setColumnName(finalColumnName);
+                        columnInfo.setColumnType(ctx.alterTableColumnDefinition().builtInType().getText());
+                        columnInfo.setTableName(tableName);
+                        columnInfo.setOwnerName(schemaName);
+                        columnInfo.setIsLoadFromDb(false);
+                        tableInfo.getColumnInfoList().add(columnInfo);
+                    }
+                    break;
+                case "DROP":
+                    String columnNameDrop = ctx.columnName().getText().trim().toUpperCase();
+                    if (StringUtils.isEmpty(columnNameDrop)) {
+                        return;
+                    }
+
+                    String finalColumnNameDrop = columnNameDrop;
+                    // 列不存在，才插入该列
+                    if (tableInfo.getColumnInfoList()
+                            .stream().anyMatch(q -> q.getColumnName().equalsIgnoreCase(finalColumnNameDrop))) {
+                        List<ColumnInfo> columnInfoList = tableInfo.getColumnInfoList().stream()
+                                .filter(q -> !q.getColumnName().equalsIgnoreCase(finalColumnNameDrop))
+                                .collect(Collectors.toList());
+                        tableInfo.setColumnInfoList(columnInfoList);
+                    }
+                    break;
+                case "RENAME":
+                    String sourceColumnName = ctx.sourceColumnName().getText().trim().toUpperCase();
+                    String targetColumnName = ctx.targetColumnName().getText().trim().toUpperCase();
+                    // 列存在，才修改该列
+                    if (tableInfo.getColumnInfoList()
+                            .stream().anyMatch(q -> q.getColumnName().equalsIgnoreCase(sourceColumnName))
+                            && tableInfo.getColumnInfoList()
+                            .stream().noneMatch(q -> q.getColumnName().equalsIgnoreCase(targetColumnName))) {
+                        List<ColumnInfo> columnInfoList = tableInfo.getColumnInfoList()
+                                .stream().filter(q -> q.getColumnName().equalsIgnoreCase(sourceColumnName))
+                                .collect(Collectors.toList());
+                        columnInfo = columnInfoList.get(0);
+                        tableInfo.getColumnInfoList().remove(columnInfoList.get(0));
+                        columnInfo.setColumnName(targetColumnName);
+                        columnInfo.setIsLoadFromDb(false);
+                        tableInfo.getColumnInfoList().add(columnInfo);
+                    }
+                    break;
+                default:
+                    break;
+            }
+
+            // 添加表到context中
+            List<TableInfo> tableInfoList = this.context.getSchemas().get(schemaName).getTableInfoList();
+            // 先删除该表，后面重新加入修改后的表
+            tableInfoList = tableInfoList.stream()
+                    .filter(q -> !q.getTableName().equals(finalTableName)).collect(Collectors.toList());
+            tableInfoList.add(tableInfo);
+            this.context.getSchemas().get(schemaName).setTableInfoList(tableInfoList);
+        }
+
+        @Override
+        public void enterDropTableClause(DB2Parser.DropTableClauseContext ctx) {
+            String schemaName;
+            DB2Parser.TableNameContext tableNameContext = ctx.tableName();
+            if (tableNameContext != null) {
+                if (tableNameContext.schemaName() == null) {
+                    schemaName = this.context.getCurrentSchema().get();
+                } else {
+                    schemaName = tableNameContext.schemaName().getText().trim().toUpperCase();
+                }
+                String tableName = tableNameContext.getText()
+                        .replaceAll(schemaName, "")
+                        .replaceAll("\\.", "").trim().toUpperCase();
+                Boolean existTable = this.context.isExistTable(schemaName, tableName);
+                if (existTable) {
+                    this.context.deleteTable(schemaName, tableName);
+                }
+            }
+        }
+
+        @Override
+        public void enterCreateIndexStatement(DB2Parser.CreateIndexStatementContext ctx) {
+            String schemaName;
+            String tableName;
+            String indexName = ctx.indexName().getText();
+            List<String> columnList = new CopyOnWriteArrayList<>();
+            DB2Parser.TableNameContext tableNameContext = ctx.tableName();
+            if (tableNameContext.schemaName() == null) {
+                schemaName = this.context.getCurrentSchema().get();
+            } else {
+                schemaName = tableNameContext.schemaName().getText();
+            }
+
+            // 校验表是否存在
+            tableName = tableNameContext.getText()
+                    .replaceAll(schemaName, "")
+                    .replaceAll("\\.", "").trim().toUpperCase();
+            schemaName = schemaName.trim().toUpperCase();
+            if (!this.context.isExistTable(schemaName, tableName)) {
+                return;
+            }
+
+            indexName = indexName.trim().toUpperCase();
+            // 校验索引是否存在
+            Boolean existIndex = this.context.isExistIndex(schemaName, tableName, indexName);
+            if (existIndex) {
+                return;
+            }
+
+            // 校验列是否存在
+            List<DB2Parser.ColumnNameContext> columnNameContexts = ctx.columnName();
+            boolean isColumnExist = true;
+            for (DB2Parser.ColumnNameContext columnNameContext : columnNameContexts) {
+                String columnName = columnNameContext.getText().trim().toUpperCase();
+                if (!this.context.isExistColumn(schemaName, tableName, columnName)) {
+                    isColumnExist = false;
+                    break;
+                }
+                columnList.add(columnNameContext.getText().trim().toUpperCase());
+            }
+            if (!isColumnExist) {
+                return;
+            }
+
+            // 添加索引到context
+            IndexInfo indexInfo = new IndexInfo();
+            indexInfo.setIndexName(indexName);
+            indexInfo.setOwnerName(schemaName);
+            indexInfo.setTableName(tableName);
+            indexInfo.getColumnList().addAll(columnList);
+            indexInfo.setIsLoadFromDb(false);
+            this.context.getSchemas().get(schemaName).getIndexInfoList().add(indexInfo);
+        }
+
+        @Override
+        public void enterRenameStatement(DB2Parser.RenameStatementContext ctx) {
+            String schemaName;
+            String tableNameOld;
+            String tableNameNew;
+            String indexNameOld = "";
+            String indexNameNew = "";
+            List<DB2Parser.TableNameContext> tableNameContexts = ctx.tableName();
+            if (CollectionUtils.isNotEmpty(tableNameContexts)) {
+                DB2Parser.TableNameContext tableNameContextOld = tableNameContexts.get(0);
+                DB2Parser.TableNameContext tableNameContextNew = tableNameContexts.get(1);
+                if (tableNameContextOld.schemaName() == null) {
+                    schemaName = this.context.getCurrentSchema().get();
+                } else {
+                    schemaName = tableNameContextOld.schemaName().getText().trim().toUpperCase();
+                }
+                tableNameOld = tableNameContextOld.getText();
+                if (!this.context.isExistTable(schemaName, tableNameOld.trim().toUpperCase())) {
+                    return;
+                }
+                if (tableNameContextNew.schemaName() == null) {
+                    schemaName = this.context.getCurrentSchema().get();
+                } else {
+                    schemaName = tableNameContextNew.schemaName().getText().trim().toUpperCase();
+                }
+                tableNameNew = tableNameContextNew.getText();
+                if (this.context.isExistTable(schemaName, tableNameNew.trim().toUpperCase())) {
+                    return;
+                }
+
+                String finalTableNameOld = tableNameOld;
+                String finalTableNameNew = tableNameNew;
+                this.context.getSchemas().get(schemaName).getTableInfoList().stream().forEach(tableInfo -> {
+                    if (finalTableNameOld.equalsIgnoreCase(tableInfo.getTableName())) {
+                        tableInfo.setTableName(finalTableNameNew.trim().toUpperCase());
+                    }
+                });
+            }
+
+            // 索引名修改的处理
+            List<DB2Parser.IndexNameContext> indexNameContexts = ctx.indexName();
+            if (CollectionUtils.isNotEmpty(indexNameContexts)) {
+                DB2Parser.IndexNameContext indexNameContextOld = indexNameContexts.get(0);
+                DB2Parser.IndexNameContext indexNameContextNew = indexNameContexts.get(1);
+                if (indexNameContextOld.schemaName() == null) {
+                    schemaName = this.context.getCurrentSchema().get();
+                } else {
+                    schemaName = indexNameContextOld.schemaName().getText().trim().toUpperCase();
+                }
+                indexNameOld = indexNameContextOld.getText();
+                String finalIndexNameOld = indexNameOld;
+                List<IndexInfo> indexInfoList = this.context.getSchemas().get(schemaName).getIndexInfoList()
+                        .stream().filter(q -> q.getIndexName().equalsIgnoreCase(finalIndexNameOld))
+                        .collect(Collectors.toList());
+                if (CollectionUtils.isEmpty(indexInfoList)) {
+                    return;
+                }
+
+                if (indexNameContextNew.schemaName() == null) {
+                    schemaName = this.context.getCurrentSchema().get();
+                } else {
+                    schemaName = indexNameContextNew.schemaName().getText().trim().toUpperCase();
+                }
+                String finalIndexNameNew = indexNameNew;
+                indexInfoList = this.context.getSchemas().get(schemaName).getIndexInfoList()
+                        .stream().filter(q -> q.getIndexName().equalsIgnoreCase(finalIndexNameNew))
+                        .collect(Collectors.toList());
+                if (CollectionUtils.isNotEmpty(indexInfoList)) {
+                    return;
+                }
+
+                String finalIndexOld = indexNameOld;
+                String finalIndexNew = indexNameNew;
+                this.context.getSchemas().get(schemaName).getIndexInfoList().stream().forEach(indexInfo -> {
+                    if (finalIndexOld.equalsIgnoreCase(indexInfo.getIndexName())) {
+                        indexInfo.setIndexName(finalIndexNew);
+                    }
+                });
+            }
+        }
+
+        @Override
+        public void enterDropIndexClause(DB2Parser.DropIndexClauseContext ctx) {
+            String schemaName;
+            String indexName;
+            DB2Parser.IndexNameContext indexNameContext = ctx.indexName();
+            if (indexNameContext.schemaName() == null) {
+                schemaName = this.context.getCurrentSchema().get();
+            } else {
+                schemaName = indexNameContext.schemaName().getText().trim().toUpperCase();
+            }
+            indexName = indexNameContext.getText().trim().toUpperCase();
+            if (this.context.getSchemas().get(schemaName) == null) {
+                return;
+            }
+            List<IndexInfo> indexInfoList = this.context.getSchemas().get(schemaName).getIndexInfoList()
+                    .stream().filter(q -> q.getIndexName().equalsIgnoreCase(indexName)).collect(Collectors.toList());
+            if (CollectionUtils.isNotEmpty(indexInfoList)) {
+                for (IndexInfo indexInfo : indexInfoList) {
+                    this.context.deleteIndex(schemaName, indexInfo.getTableName(), indexName);
+                }
+            }
+        }
+
+        /**
+         * 获取schema和tableName
+         * @param tableName 表名
+         * @return schema和tableName的列表
+         */
+        private List<String> getSchemaAndTableName(String tableName) {
+            List<String> result = new ArrayList<>();
+            String[] tableNameSplit = StringUtils.split(tableName, ".");
+            if (tableNameSplit.length == 1) {
+                result.add(this.context.getCurrentSchema().get());
+                result.add(tableNameSplit[0].trim().toUpperCase());
+            }
+            if (tableNameSplit.length == 2) {
+                result.add(tableNameSplit[0].trim().toUpperCase());
+                result.add(tableNameSplit[1].trim().toUpperCase());
+            }
+            return result;
+        }
+    }
+
+    /**
+     * 校验基础对象Listener
+     */
+    public static class ValidateBasicObjectListener extends DB2ParserBaseListener {
+        private Context context;
+        private ContextResponse contextResponse = new ContextResponse(1, "");
+        public ValidateBasicObjectListener(Context context) {
+            this.context = context;
+        }
+
+        @Override
+        public void enterCreateSchemaStatement(DB2Parser.CreateSchemaStatementContext ctx) {
+            String schema = ctx.schemaName().getText().trim().toUpperCase();
+            Boolean existSchema = context.isExistSchema(schema);
+            if (existSchema) {
+                contextResponse.setCode(0);
+                contextResponse.setMessage(String.format("schema:%s已存在", schema));
+            }
+        }
+
+        @Override
+        public void enterDropSchemaClause(DB2Parser.DropSchemaClauseContext ctx) {
+            String schema = ctx.schemaName().getText().trim().toUpperCase();
+            Boolean existSchema = context.isExistSchema(schema);
+            if (!existSchema) {
+                contextResponse.setCode(0);
+                contextResponse.setMessage(String.format("schema:%s不存在", schema));
+            }
+        }
+
+        @Override
+        public void enterCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
+            String schemaName = "";
+            String tableName = ctx.tableName(0).getText();
+            List<String> schemaAndTableName = getSchemaAndTableName(tableName);
+            schemaName = schemaAndTableName.get(0);
+            tableName = schemaAndTableName.get(1);
+            Boolean existTable = context.isExistTable(schemaName, tableName);
+            if (existTable) {
+                contextResponse.setCode(0);
+                contextResponse.setMessage(String.format("表名:%s已存在", tableName));
+            }
+        }
+
+        @Override
+        public void enterCreateTableColumnDefinition(DB2Parser.CreateTableColumnDefinitionContext ctx) {
+            String schemaName = "";
+            String tableName = ctx.getParent().getChild(2).getText();
+            List<String> schemaAndTableName = getSchemaAndTableName(tableName);
+            schemaName = schemaAndTableName.get(0);
+            tableName = schemaAndTableName.get(1);
+
+            TableInfo tableInfo;
+            String finalTableName = tableName;
+            if (!this.context.getSchemas().containsKey(schemaName.trim().toUpperCase())) {
+                SchemaInfo schemaInfo = new SchemaInfo();
+                this.context.getSchemas().put(schemaName.trim().toUpperCase(), schemaInfo);
+            }
+            List<TableInfo> tableInfoList = this.context.getSchemas().get(schemaName).getTableInfoList().stream()
+                    .filter(q -> q.getTableName().equalsIgnoreCase(finalTableName)).collect(Collectors.toList());
+            if (CollectionUtils.isNotEmpty(tableInfoList)) {
+                tableInfo = tableInfoList.get(0);
+                if (tableInfo.getColumnInfoList().stream()
+                        .anyMatch(q -> q.getColumnName().equals(ctx.columnName().getText()))) {
+                    contextResponse.setCode(0);
+                    contextResponse.setMessage(String.format("列:%s已存在", tableName));
+                }
+            }
+        }
+
+        @Override
+        public void enterAlterTableStatement(DB2Parser.AlterTableStatementContext ctx) {
+            String schemaName = "";
+            String tableName = ctx.alterTableName().getText();
+            List<String> schemaAndTableName = getSchemaAndTableName(tableName);
+            schemaName = schemaAndTableName.get(0);
+            tableName = schemaAndTableName.get(1);
+            Boolean existTable = context.isExistTable(schemaName, tableName);
+            if (!existTable) {
+                contextResponse.setCode(0);
+                contextResponse.setMessage(String.format("表名:%s不存在", ctx.alterTableName().getText()));
+            }
+        }
+
+        @Override
+        public void enterAlterTableOptionList(DB2Parser.AlterTableOptionListContext ctx) {
+            String schemaName = "";
+            String tableName = ctx.getParent().getChild(2).getText();
+            List<String> schemaAndTableName = getSchemaAndTableName(tableName);
+            schemaName = schemaAndTableName.get(0);
+            tableName = schemaAndTableName.get(1);
+            TableInfo tableInfo;
+            if (!this.context.isExistTable(schemaName, tableName)) {
+                contextResponse.setCode(0);
+                contextResponse.setMessage(String.format("表名:%s不存在", tableName));
+                return;
+            }
+
+            String finalTableName = tableName;
+            tableInfo = this.context.getSchemas().get(schemaName).getTableInfoList().stream()
+                    .filter(q -> q.getTableName().equals(finalTableName)).collect(Collectors.toList()).get(0);
+
+            switch (ctx.getChild(0).getText().toUpperCase()) {
+                case "ADD":
+                    String columnName = "";
+                    if (ctx.columnAlteration() != null && ctx.columnAlteration().columnName() != null) {
+                        columnName = ctx.columnAlteration().columnName().getText().trim().toUpperCase();
+                    }
+
+                    String finalColumnName = columnName;
+                    // 列已存在，不能新增
+                    if (tableInfo.getColumnInfoList()
+                            .stream().anyMatch(q -> q.getColumnName().equalsIgnoreCase(finalColumnName))) {
+                        contextResponse.setCode(0);
+                        contextResponse.setMessage(String.format("列名:%s已存在",
+                                ctx.columnAlteration().columnName().getText()));
+                        return;
+                    }
+                    break;
+                case "RENAME":
+                    String sourceColumnName = ctx.sourceColumnName().getText().trim().toUpperCase();
+                    String targetColumnName = ctx.targetColumnName().getText().trim().toUpperCase();
+                    // 源列不存在
+                    if (tableInfo.getColumnInfoList()
+                            .stream().noneMatch(q -> q.getColumnName().equalsIgnoreCase(sourceColumnName))) {
+                        contextResponse.setCode(0);
+                        contextResponse.setMessage(String.format("列名:%s不存在", ctx.sourceColumnName().getText()));
+                        return;
+                    }
+                    // 目标列存在
+                    if (tableInfo.getColumnInfoList()
+                            .stream().anyMatch(q -> q.getColumnName().equalsIgnoreCase(targetColumnName))) {
+                        contextResponse.setCode(0);
+                        contextResponse.setMessage(String.format("列名:%s已存在", ctx.targetColumnName().getText()));
+                        return;
+                    }
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        @Override
+        public void enterDropTableClause(DB2Parser.DropTableClauseContext ctx) {
+            String schemaName;
+            DB2Parser.TableNameContext tableNameContext = ctx.tableName();
+            if (tableNameContext != null) {
+                if (tableNameContext.schemaName() == null) {
+                    schemaName = this.context.getCurrentSchema().get();
+                } else {
+                    schemaName = tableNameContext.schemaName().getText().trim().toUpperCase();
+                }
+                String tableName = tableNameContext.getText()
+                        .replaceAll(schemaName, "")
+                        .replaceAll("\\.", "").trim().toUpperCase();
+                Boolean existTable = this.context.isExistTable(schemaName, tableName);
+                if (!existTable) {
+                    contextResponse.setCode(0);
+                    contextResponse.setMessage(String.format("表名:%s不存在", tableNameContext.getText()));
+                }
+            }
+        }
+
+        @Override
+        public void enterCreateIndexStatement(DB2Parser.CreateIndexStatementContext ctx) {
+            String schemaName;
+            String tableName;
+            String indexName = ctx.indexName().getText();
+            DB2Parser.TableNameContext tableNameContext = ctx.tableName();
+            if (tableNameContext.schemaName() == null) {
+                schemaName = this.context.getCurrentSchema().get();
+            } else {
+                schemaName = tableNameContext.schemaName().getText();
+            }
+
+            // 校验表是否存在
+            tableName = tableNameContext.getText()
+                    .replaceAll(schemaName, "")
+                    .replaceAll("\\.", "").trim().toUpperCase();
+            if (!this.context.isExistTable(schemaName, tableName)) {
+                contextResponse.setCode(0);
+                contextResponse.setMessage(String.format("表名:%s不存在", tableNameContext.getText()));
+                return;
+            }
+
+            // 校验索引是否存在
+            Boolean existIndex = this.context.isExistIndex(schemaName, tableName, indexName);
+            if (existIndex) {
+                contextResponse.setCode(0);
+                contextResponse.setMessage(String.format("索引:%s已存在", indexName));
+                return;
+            }
+
+            // 校验列是否存在
+            List<DB2Parser.ColumnNameContext> columnNameContexts = ctx.columnName();
+            for (DB2Parser.ColumnNameContext columnNameContext : columnNameContexts) {
+                String columnName = columnNameContext.getText().trim().toUpperCase();
+                if (!this.context.isExistColumn(schemaName, tableName, columnName)) {
+                    contextResponse.setCode(0);
+                    contextResponse.setMessage(String.format("列:%s不存在", columnNameContext.getText()));
+                    return;
+                }
+            }
+        }
+
+        @Override
+        public void enterRenameStatement(DB2Parser.RenameStatementContext ctx) {
+            String schemaName;
+            String tableNameOld;
+            String tableNameNew;
+            String indexNameOld = "";
+            String indexNameNew = "";
+            List<DB2Parser.TableNameContext> tableNameContexts = ctx.tableName();
+            if (CollectionUtils.isNotEmpty(tableNameContexts)) {
+                DB2Parser.TableNameContext tableNameContextOld = tableNameContexts.get(0);
+                DB2Parser.TableNameContext tableNameContextNew = tableNameContexts.get(0);
+                if (tableNameContextOld.schemaName() == null) {
+                    schemaName = this.context.getCurrentSchema().get();
+                } else {
+                    schemaName = tableNameContextOld.schemaName().getText().trim().toUpperCase();
+                }
+                tableNameOld = tableNameContextOld.getText();
+                if (!this.context.isExistTable(schemaName, tableNameOld)) {
+                    contextResponse.setCode(0);
+                    contextResponse.setMessage(String.format("表:%s不存在", tableNameOld));
+                    return;
+                }
+                if (tableNameContextNew.schemaName() == null) {
+                    schemaName = this.context.getCurrentSchema().get();
+                } else {
+                    schemaName = tableNameContextNew.schemaName().getText().trim().toUpperCase();
+                }
+                tableNameNew = tableNameContextNew.getText();
+                if (this.context.isExistTable(schemaName, tableNameNew)) {
+                    contextResponse.setCode(0);
+                    contextResponse.setMessage(String.format("表:%s已存在", tableNameNew));
+                    return;
+                }
+            }
+
+            // 索引名修改的处理
+            List<DB2Parser.IndexNameContext> indexNameContexts = ctx.indexName();
+            if (CollectionUtils.isNotEmpty(indexNameContexts)) {
+                DB2Parser.IndexNameContext indexNameContextOld = indexNameContexts.get(0);
+                DB2Parser.IndexNameContext indexNameContextNew = indexNameContexts.get(1);
+                if (indexNameContextOld.schemaName() == null) {
+                    schemaName = this.context.getCurrentSchema().get();
+                } else {
+                    schemaName = indexNameContextOld.schemaName().getText().trim().toUpperCase();
+                }
+                indexNameOld = indexNameContextOld.getText();
+                String finalIndexNameOld = indexNameOld;
+                List<IndexInfo> indexInfoList = this.context.getSchemas().get(schemaName).getIndexInfoList()
+                        .stream().filter(q -> q.getIndexName().equalsIgnoreCase(finalIndexNameOld))
+                        .collect(Collectors.toList());
+                if (CollectionUtils.isEmpty(indexInfoList)) {
+                    contextResponse.setCode(0);
+                    contextResponse.setMessage(String.format("索引:%s不存在", indexNameOld));
+                    return;
+                }
+
+                if (indexNameContextNew.schemaName() == null) {
+                    schemaName = this.context.getCurrentSchema().get();
+                } else {
+                    schemaName = indexNameContextNew.schemaName().getText().trim().toUpperCase();
+                }
+                String finalIndexNameNew = indexNameNew;
+                indexInfoList = this.context.getSchemas().get(schemaName).getIndexInfoList()
+                        .stream().filter(q -> q.getIndexName().equalsIgnoreCase(finalIndexNameNew))
+                        .collect(Collectors.toList());
+                if (CollectionUtils.isNotEmpty(indexInfoList)) {
+                    contextResponse.setCode(0);
+                    contextResponse.setMessage(String.format("索引:%s已存在", indexNameNew));
+                }
+            }
+        }
+
+        @Override
+        public void enterDropIndexClause(DB2Parser.DropIndexClauseContext ctx) {
+            String schemaName;
+            String indexName;
+            DB2Parser.IndexNameContext indexNameContext = ctx.indexName();
+            if (indexNameContext.schemaName() == null) {
+                schemaName = this.context.getCurrentSchema().get().trim().toUpperCase();
+            } else {
+                schemaName = indexNameContext.schemaName().getText().trim().toUpperCase();
+            }
+            indexName = indexNameContext.getText().trim().toUpperCase();
+            if (this.context.getSchemas().get(schemaName) == null) {
+                this.context.getSchemas().put(schemaName, new SchemaInfo());
+                contextResponse.setCode(1);
+                return;
+            }
+            boolean isExist = this.context.getSchemas().get(schemaName).getIndexInfoList()
+                    .stream().anyMatch(q -> q.getIndexName().equalsIgnoreCase(indexName));
+            if (!isExist) {
+                contextResponse.setCode(0);
+                contextResponse.setMessage(String.format("Drop索引:%s不存在", indexNameContext.getText()));
+            }
+        }
+
+        /**
+         * 获取schema和tableName
+         * @param tableName 表名
+         * @return schema和tableName的列表
+         */
+        private List<String> getSchemaAndTableName(String tableName) {
+            List<String> result = new ArrayList<>();
+            String[] tableNameSplit = StringUtils.split(tableName, ".");
+            if (tableNameSplit.length == 1) {
+                result.add(this.context.getCurrentSchema().get());
+                result.add(tableNameSplit[0].trim().toUpperCase());
+            }
+            if (tableNameSplit.length == 2) {
+                result.add(tableNameSplit[0].trim().toUpperCase());
+                result.add(tableNameSplit[1].trim().toUpperCase());
+            }
+            return result;
+        }
+    }
 }
