@@ -252,7 +252,8 @@ public class GenRollbackSqlTest {
                 // 配置mock索引
                 rs = mock(ResultSet.class);
                 // 模拟 getIndexInfo() 方法
-                when(metaData.getIndexInfo(null, "T1", "t1", false, false)).thenReturn(rs);
+                when(metaData.getIndexInfo(null, "T1", "t1", false, false))
+                        .thenReturn(rs);
                 // 模拟 indexRs的行为
                 when(rs.next()).thenReturn(true).thenReturn(false);
                 when(rs.getString("TABNAME")).thenReturn("t1");
@@ -262,8 +263,10 @@ public class GenRollbackSqlTest {
                 doNothing().when(rs).close();
 
                 // 模拟索引查询
-                String indexQuerySql = "SELECT T.TABNAME, I.COLNAMES, I.UNIQUERULE FROM SYSCAT.TABLES T JOIN SYSCAT.INDEXES I" +
-                        " ON T.TABSCHEMA = I.TABSCHEMA AND T.TABNAME = I.TABNAME WHERE T.TABSCHEMA = ? AND I.INDNAME = ?";
+                String indexQuerySql = "SELECT T.TABNAME, I.COLNAMES, I.UNIQUERULE " +
+                        " FROM SYSCAT.TABLES T JOIN SYSCAT.INDEXES I" +
+                        " ON T.TABSCHEMA = I.TABSCHEMA AND T.TABNAME = I.TABNAME " +
+                        " WHERE T.TABSCHEMA = ? AND I.INDNAME = ?";
                 pstmt = mock(PreparedStatement.class);
                 rs = mock(ResultSet.class);
                 ResultSetMetaData rsIndexMetaData = mock(ResultSetMetaData.class);
@@ -288,7 +291,8 @@ public class GenRollbackSqlTest {
                 // 配置mock unique索引
                 rs = mock(ResultSet.class);
                 // 模拟 getIndexInfo() 方法
-                when(metaData.getIndexInfo(null, "T1", "t1", true, false)).thenReturn(rs);
+                when(metaData.getIndexInfo(null, "T1", "t1", true, false))
+                        .thenReturn(rs);
                 // 模拟 indexRs的行为
                 when(rs.next()).thenReturn(true).thenReturn(false);
                 when(rs.getString("TABNAME")).thenReturn("t1");
@@ -298,8 +302,10 @@ public class GenRollbackSqlTest {
                 doNothing().when(rs).close();
 
                 // 模拟unique索引查询
-                indexQuerySql = "SELECT T.TABNAME, I.COLNAMES, I.UNIQUERULE FROM SYSCAT.TABLES T JOIN SYSCAT.INDEXES I" +
-                        " ON T.TABSCHEMA = I.TABSCHEMA AND T.TABNAME = I.TABNAME WHERE T.TABSCHEMA = ? AND I.INDNAME = ?";
+                indexQuerySql = "SELECT T.TABNAME, I.COLNAMES, I.UNIQUERULE " +
+                        " FROM SYSCAT.TABLES T JOIN SYSCAT.INDEXES I" +
+                        " ON T.TABSCHEMA = I.TABSCHEMA AND T.TABNAME = I.TABNAME " +
+                        " WHERE T.TABSCHEMA = ? AND I.INDNAME = ?";
                 pstmt = mock(PreparedStatement.class);
                 rs = mock(ResultSet.class);
                 rsIndexMetaData = mock(ResultSetMetaData.class);

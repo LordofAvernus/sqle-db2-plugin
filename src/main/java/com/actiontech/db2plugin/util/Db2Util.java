@@ -1012,8 +1012,9 @@ public class Db2Util {
             schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getCurrentSchema().get();
         }
         String sql = "SELECT T.TABNAME, I.COLNAMES, I.UNIQUERULE " +
-                "FROM SYSCAT.TABLES T JOIN SYSCAT.INDEXES I ON T.TABSCHEMA = I.TABSCHEMA AND T.TABNAME = I.TABNAME " +
-                "WHERE T.TABSCHEMA = ? AND I.INDNAME = ?";
+                " FROM SYSCAT.TABLES T JOIN SYSCAT.INDEXES I" +
+                " ON T.TABSCHEMA = I.TABSCHEMA AND T.TABNAME = I.TABNAME " +
+                " WHERE T.TABSCHEMA = ? AND I.INDNAME = ?";
         PreparedStatement preparedStatement = conn.prepareStatement(sql);
         preparedStatement.setString(1, schema.trim().toUpperCase());
         preparedStatement.setString(2, index.trim().toUpperCase());
