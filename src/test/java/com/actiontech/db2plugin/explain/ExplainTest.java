@@ -1,9 +1,11 @@
 package com.actiontech.db2plugin.explain;
 
 import com.actiontech.db2plugin.bean.PluginCache;
+import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.context.Context;
 import com.actiontech.db2plugin.grpc.*;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
+import com.actiontech.db2plugin.util.Db2Util;
 import com.alibaba.druid.support.json.JSONUtils;
 import io.grpc.testing.GrpcServerRule;
 import lombok.extern.slf4j.Slf4j;
@@ -22,7 +24,8 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.concurrent.ConcurrentHashMap;
 
-import static org.junit.Assert.*;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
@@ -88,7 +91,22 @@ public class ExplainTest {
     public void testExplain() {
         DriverGrpc.DriverBlockingStub driverBlockingStub;
         StringBuilder realResultBuilder = new StringBuilder(500);
-        try (Connection mockConn = mockData(inputSql)) {
+        try {
+            // Connection mockConn = mockData(inputSql);
+            Connection mockConn = Db2Util.newConn(DSN.newBuilder()
+                    .setHost("10.186.64.107")
+                    .setPort("50000")
+                    .setUser("db2inst1")
+                    .setPassword("123456")
+                    .setDatabase("db2inst1")
+                    .addAdditionalParams(Param.newBuilder()
+                            .setKey(RuleConstant.DATABASE_NAME)
+                            .setValue("testdb")
+                            .setDesc(RuleConstant.DATABASE_DESC)
+                            .setType(RuleConstant.DATABASE_TYPE)
+                            .build())
+                    .build());
+
             grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
             driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
             Context context = Context.init(mockConn);
@@ -101,6 +119,7 @@ public class ExplainTest {
             pluginCache.setSchemaTableDDLMap(new ConcurrentHashMap<>());
             pluginCache.setSchemaIndexDDLMap(new ConcurrentHashMap<>());
             pluginCache.setExplainMap(new ConcurrentHashMap<>());
+
             pluginCache.setConn(mockConn);
             pluginCache.getContext().set(context);
             String sessionId = "123e4567-e89b-12d3-a456-426614174000";
@@ -124,8 +143,10 @@ public class ExplainTest {
      * @throws SQLException sql异常
      */
     private static Connection mockData(String inputSql) throws SQLException {
+        // 创建 mock 的 Connection 对象和 Statement 对象
         Connection conn = mock(Connection.class);
         Statement mockStatement = mock(Statement.class);
+
         int stmtNo = 123456;
         String explainSql = String.format("EXPLAIN PLAN SET QUERYNO = %d FOR %s", stmtNo, inputSql);
         when(conn.createStatement()).thenReturn(mockStatement);
