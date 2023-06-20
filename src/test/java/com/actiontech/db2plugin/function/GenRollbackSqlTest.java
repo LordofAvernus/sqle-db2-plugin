@@ -177,7 +177,7 @@ public class GenRollbackSqlTest {
         when(rs.getString(1)).thenReturn("1");
         when(rs.getString(2)).thenReturn("zhang");
         when(rs.getString(3)).thenReturn("30");
-        doNothing().when(pstmt).close();
+        doNothing().when(stmt).close();
         doNothing().when(rs).close();
 
         // 模拟一个 PreparedStatement 对象
