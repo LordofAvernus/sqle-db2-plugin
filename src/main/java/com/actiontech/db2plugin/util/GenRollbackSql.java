@@ -126,7 +126,7 @@ public class GenRollbackSql {
     private static String getAlterTableDropConstraintStmtRollbackSql(String schema, String table,
             SQLAlterTableDropConstraint alterTableDropConstraint) throws Throwable {
         String constraintName = alterTableDropConstraint.getConstraintName().getSimpleName();
-        return Db2Util.getIndexDDLByCache(connection, sessionId, schema, table, constraintName);
+        return Db2Util.getIndexDDLByCache(connection, sessionId, schema, constraintName);
     }
 
     private String getCreateUserStmtRollbackSql(SQLCreateUserStatement createUserStmt) {
@@ -354,9 +354,17 @@ public class GenRollbackSql {
 
     private static String getDropIndexRollbackSql(SQLDropIndexStatement stmt) throws Throwable {
         String indexName = stmt.getIndexName().getSimpleName();
-        String schema = stmt.getTableName().getSchema();
-        String table = stmt.getTableName().getTableName();
-        return Db2Util.getIndexDDLByCache(connection, sessionId, schema, table, indexName);
+        String schema = "";
+        String[] indexSplit = StringUtils.split(indexName, ".");
+        if (indexSplit.length == 1) {
+            schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getCurrentSchema().get();
+            indexName = indexSplit[0].trim().toUpperCase();
+        }
+        if (indexSplit.length == 2) {
+            schema = indexSplit[0].trim().toUpperCase();
+            indexName = indexSplit[1].trim().toUpperCase();
+        }
+        return Db2Util.getIndexDDLByCache(connection, sessionId, schema, indexName);
     }
 
     private static String getCreateIndexStmtRollbackSql(SQLCreateIndexStatement stmt) {
