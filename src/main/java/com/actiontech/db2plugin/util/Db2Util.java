@@ -4,11 +4,9 @@ import com.actiontech.db2plugin.bean.ExplainRecord;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.context.ColumnInfo;
 import com.actiontech.db2plugin.context.IndexInfo;
+import com.actiontech.db2plugin.exception.SqlNotSupportException;
 import com.actiontech.db2plugin.explain.*;
 import com.actiontech.db2plugin.grpc.*;
-import com.actiontech.db2plugin.exception.SqlNotSupportException;
-import com.actiontech.db2plugin.grpc.DSN;
-import com.actiontech.db2plugin.grpc.Param;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLExpr;
@@ -44,8 +42,91 @@ public class Db2Util {
 
     public static List<ExplainRecord> explainPlan(String rawSql, Connection conn) throws Throwable {
         List<ExplainRecord> resultList = new ArrayList<>();
+        PreparedStatement preparedStatement = null;
+        Set<String> schemaTables;
+        try {
+            // 创建执行计划并发控制表explain_concurrency_control
+            schemaTables = Db2Util.getSchemaTables(conn, conn.getSchema().trim().toUpperCase());
+            if (CollectionUtils.isEmpty(schemaTables) || schemaTables.stream()
+                    .noneMatch(q->q.equalsIgnoreCase(RuleConstant.EXPLAIN_LOCK))) {
+                String createSql = String.format("CREATE TABLE %s(SCHEMA_NAME VARCHAR(100), " +
+                        "LOCK_TIME TIMESTAMP(6))", RuleConstant.EXPLAIN_LOCK);
+                preparedStatement = conn.prepareStatement(createSql);
+                preparedStatement.executeUpdate();
+                String createIndex = String.format("CREATE INDEX %s_INDEX_SCHEMA ON %s(SCHEMA_NAME)",
+                        RuleConstant.EXPLAIN_LOCK, RuleConstant.EXPLAIN_LOCK);
+                preparedStatement = conn.prepareStatement(createIndex);
+                preparedStatement.executeUpdate();
+            }
+        } finally {
+            closeStatement(preparedStatement);
+        }
+
+        boolean isLock = lockExplain(conn);
+        if (!isLock) {
+            throw new RuntimeException("其他用户正在操作执行计划，请稍后再试！");
+        }
+
+        try {
+            // 创建执行计划表
+            createExplainTables(conn, schemaTables);
+
+            ExplainAnalyser analyser = new ExplainAnalyser(rawSql, conn.getSchema().trim());
+            analyser.explain(conn);
+            ExplainStatement explainStatement = analyser.getExplainStatement();
+            if (explainStatement == null) {
+                return resultList;
+            }
+            ExplainNode rootNode = explainStatement.getRootNode();
+            List<ExplainNode> list = new ArrayList<>();
+            List<ExplainNode> planNodes = getPlanNodes(rootNode, list);
+            planNodes.stream().forEach(x -> {
+                ExplainRecord explainRecord = new ExplainRecord();
+                if (x instanceof ExplainOperator) {
+                    ExplainOperator planOperator = (ExplainOperator) x;
+                    explainRecord.operator = planOperator.getOperatorType() != null ?
+                            planOperator.getOperatorType().toString() : "";
+                    explainRecord.name = "";
+                    explainRecord.id = planOperator.getOperatorId() != null ?
+                            String.valueOf(planOperator.getOperatorId()) : "";
+                    explainRecord.estCardinality = planOperator.getEstimatedCardinality() != null ?
+                            planOperator.getEstimatedCardinality() : "";
+                    explainRecord.totalCost = planOperator.getTotalCost() != null ?
+                            String.valueOf(planOperator.getTotalCost()) : "";
+                } else if (x instanceof ExplainObject) {
+                    ExplainObject planObject = (ExplainObject) x;
+                    explainRecord.operator = "-";
+                    explainRecord.name = planObject.getDisplayName() != null ? planObject.getDisplayName() : "";
+                    explainRecord.id = "-";
+                    explainRecord.estCardinality = planObject.getEstimatedCardinality() != null ?
+                            planObject.getEstimatedCardinality() : "";
+                    explainRecord.totalCost = "-";
+                }
+                resultList.add(explainRecord);
+            });
+        } catch (Throwable e) {
+            throw e;
+        } finally {
+            if (isLock) {
+                try {
+                    // 删除执行计划表及lock表
+                    deleteExplainTables(conn);
+                } catch (Throwable e) {
+                    throw e;
+                }
+            }
+        }
+        return resultList;
+    }
+
+    /**
+     * 创建执行计划表
+     * @param conn db2连接
+     * @param schemaTables 数据库中所有表
+     * @throws Throwable
+     */
+    private static void createExplainTables(Connection conn, Set<String> schemaTables) throws Throwable {
         // 判断explain表和function是否存在，不存在则创建，否则不创建
-        Set<String> schemaTables = getSchemaTables(conn, conn.getSchema());
         Set<String> inDbTableNameSet = new HashSet<>();
         for (String tableName : explainTableList) {
             if (CollectionUtils.isNotEmpty(schemaTables) &&
@@ -86,6 +167,16 @@ public class Db2Util {
             }
         }
 
+        // 调用执行计划存储过程创建执行计划表、索引、自定义函数
+        callExplainProcedure(conn);
+    }
+
+    /**
+     * 执行计划存储过程创建执行计划表、索引、自定义函数
+     * @param conn db数据库连接
+     * @throws SQLException
+     */
+    private static void callExplainProcedure(Connection conn) throws SQLException {
         // 创建执行计划表
         CallableStatement callableStatement = null;
         try {
@@ -105,41 +196,50 @@ public class Db2Util {
                 }
             }
         }
+    }
 
-        ExplainAnalyser analyser = new ExplainAnalyser(rawSql, conn.getSchema().trim());
-        analyser.explain(conn);
-        ExplainStatement explainStatement = analyser.getExplainStatement();
-        if (explainStatement == null) {
-            return resultList;
-        }
-        ExplainNode rootNode = explainStatement.getRootNode();
-        List<ExplainNode> list = new ArrayList<>();
-        List<ExplainNode> planNodes = getPlanNodes(rootNode, list);
-        planNodes.stream().forEach(x -> {
-            ExplainRecord explainRecord = new ExplainRecord();
-            if (x instanceof ExplainOperator) {
-                ExplainOperator planOperator = (ExplainOperator) x;
-                explainRecord.operator = planOperator.getOperatorType() != null ?
-                        planOperator.getOperatorType().toString() : "";
-                explainRecord.name = "";
-                explainRecord.id = planOperator.getOperatorId() != null ?
-                        String.valueOf(planOperator.getOperatorId()) : "";
-                explainRecord.estCardinality = planOperator.getEstimatedCardinality() != null ?
-                        planOperator.getEstimatedCardinality() : "";
-                explainRecord.totalCost = planOperator.getTotalCost() != null ?
-                        String.valueOf(planOperator.getTotalCost()) : "";
-            } else if (x instanceof ExplainObject) {
-                ExplainObject planObject = (ExplainObject) x;
-                explainRecord.operator = "-";
-                explainRecord.name = planObject.getDisplayName() != null ? planObject.getDisplayName() : "";
-                explainRecord.id = "-";
-                explainRecord.estCardinality = planObject.getEstimatedCardinality() != null ?
-                        planObject.getEstimatedCardinality() : "";
-                explainRecord.totalCost = "-";
+    /**
+     * 删除执行计划表和function
+     * @param conn db数据库连接
+     * @throws Throwable
+     */
+    private static void deleteExplainTables(Connection conn) throws Throwable {
+        Statement stmt = null;
+        try {
+            stmt = conn.createStatement();
+            // 删除执行计划表及function
+            List<String> explainTableList = Arrays.asList("ADVISE_INDEX", "ADVISE_INSTANCE", "ADVISE_MQT",
+                    "ADVISE_PARTITION", "ADVISE_TABLE", "ADVISE_WORKLOAD", "EXPLAIN_ACTUALS",
+                    "EXPLAIN_ARGUMENT", "EXPLAIN_DIAGNOSTIC", "EXPLAIN_DIAGNOSTIC_DATA", "EXPLAIN_INSTANCE",
+                    "EXPLAIN_OBJECT", "EXPLAIN_OPERATOR", "EXPLAIN_PREDICATE", "EXPLAIN_STATEMENT",
+                    "EXPLAIN_STREAM", "OBJECT_METRICS");
+            String explainFunctionName = "EXPLAIN_GET_MSGS";
+            String schema = conn.getSchema().trim().toUpperCase();
+            // 先获取当前schema下所有表名
+            Set<String> schemaTables = Db2Util.getSchemaTables(conn, schema);
+            // 校验当前schema下EXPLAIN_GET_MSGS是否存在
+            boolean existExplainFunction = Db2Util.isExistExplainFunction(conn, explainFunctionName);
+            for (String tableName : explainTableList) {
+                if (CollectionUtils.isNotEmpty(schemaTables)
+                        && schemaTables.stream().noneMatch(q->q.equalsIgnoreCase(tableName))) {
+                    continue;
+                }
+                String sql = String.format("DROP TABLE %s.%s", schema, tableName);
+                stmt.addBatch(sql);
             }
-            resultList.add(explainRecord);
-        });
-        return resultList;
+            if (existExplainFunction) {
+                stmt.addBatch(String.format("DROP FUNCTION %s.%s", schema, explainFunctionName));
+            }
+            // 删除执行计划lock表
+            String deleteTableSql = String.format("DROP TABLE %s.%s", schema, RuleConstant.EXPLAIN_LOCK);
+            stmt.addBatch(deleteTableSql);
+            // 批量提交
+            stmt.executeBatch();
+        } catch (Throwable e) {
+            throw e;
+        } finally {
+            closeStatement(stmt);
+        }
     }
 
     /**
@@ -153,7 +253,7 @@ public class Db2Util {
         ResultSet rs = null;
         boolean isLock = false;
         try {
-            String sql = String.format("SELECT LOCK_TIME FROM %s WHERE SCHEMA_NAME='%s'", RuleConstant.EXPLAIN_CONTROL,
+            String sql = String.format("SELECT LOCK_TIME FROM %s WHERE SCHEMA_NAME='%s'", RuleConstant.EXPLAIN_LOCK,
                     conn.getSchema().trim().toUpperCase());
             statement = conn.prepareStatement(sql);
             rs = statement.executeQuery();
@@ -174,7 +274,7 @@ public class Db2Util {
             if (isNeedInsertDb) {
                 // 没有加锁，直接插入一条加锁数据
                 statement = conn.prepareStatement(String.format("INSERT INTO %s(SCHEMA_NAME,LOCK_TIME) VALUES(?,?)",
-                        RuleConstant.EXPLAIN_CONTROL));
+                        RuleConstant.EXPLAIN_LOCK));
                 statement.setString(1, conn.getSchema().trim().toUpperCase());
                 statement.setTimestamp(2, java.sql.Timestamp.valueOf(LocalDateTime.now()));
                 statement.executeUpdate();
@@ -187,26 +287,6 @@ public class Db2Util {
             closeResultSet(rs);
         }
         return isLock;
-    }
-
-    /**
-     * 执行计划解锁
-     * @param conn db数据库连接
-     * @return true：解锁成功；false：解锁失败
-     * @throws SQLException 异常
-     */
-    public static boolean unlockExplain(Connection conn) throws Throwable {
-        PreparedStatement statement = null;
-        try {
-            statement = conn.prepareStatement(String.format("DELETE FROM %s WHERE SCHEMA_NAME = '%s'",
-                    RuleConstant.EXPLAIN_CONTROL, conn.getSchema().trim().toUpperCase()));
-            statement.executeUpdate();
-            return true;
-        } catch (Throwable e) {
-            throw e;
-        } finally {
-            closeStatement(statement);
-        }
     }
 
     /***
