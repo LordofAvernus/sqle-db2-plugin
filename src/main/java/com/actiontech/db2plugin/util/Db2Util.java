@@ -1032,9 +1032,9 @@ public class Db2Util {
                 indexDdl.append(String.format("CREATE INDEX %s.%s ON %s.%s(", schema, index, schema, tableName));
             }
             indexDdl.append(StringUtils.removeStart(columnName,"+").replaceAll("\\+", ", "));
+            // 拼接结束语句
+            indexDdl.append(");");
         }
-        // 拼接结束语句
-        indexDdl.append(");");
         return indexDdl.toString();
     }
 
