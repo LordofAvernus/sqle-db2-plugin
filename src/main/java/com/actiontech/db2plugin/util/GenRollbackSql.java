@@ -1,6 +1,7 @@
 package com.actiontech.db2plugin.util;
 
 import com.actiontech.db2plugin.constants.RuleConstant;
+import com.actiontech.db2plugin.exception.SqlNotSupportException;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLExpr;
@@ -11,6 +12,7 @@ import com.alibaba.druid.sql.ast.expr.SQLPropertyExpr;
 import com.alibaba.druid.sql.ast.statement.*;
 import com.alibaba.druid.sql.dialect.db2.ast.stmt.DB2CreateTableStatement;
 import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang.exception.ExceptionUtils;
 import org.apache.logging.log4j.util.Strings;
 
 import java.sql.Connection;
@@ -33,64 +35,72 @@ public class GenRollbackSql {
         GenRollbackSql.sessionId = sessionId;
     }
 
-    public String getRollbackSql(String sql) throws Throwable {
+    public String getRollbackSql(String sql) throws SqlNotSupportException {
         List<SQLStatement> sqlStatementList = SQLUtils.parseStatements(sql, RuleConstant.DB_TYPE);
         SQLStatement stmt = sqlStatementList.get(0);
-        if (stmt instanceof SQLCreateStatement) {
-            if (stmt instanceof DB2CreateTableStatement) {
-                return getCreateTableStmtRollbackSql((DB2CreateTableStatement) stmt);
-            } else if (stmt instanceof SQLCreateUserStatement) {
-                return getCreateUserStmtRollbackSql((SQLCreateUserStatement) stmt);
-            } else if (stmt instanceof SQLCreateIndexStatement) {
-                return getCreateIndexStmtRollbackSql((SQLCreateIndexStatement) stmt);
-            } else {
-                throw new Db2Util.SqlNotSupportException("目前还不支持生成该CREATE类型的回滚语句");
+        try {
+            if (stmt instanceof SQLSelectStatement) {
+                return "";
             }
-        } else if (stmt instanceof SQLDropStatement) {
-            if (stmt instanceof SQLDropIndexStatement) {
-                return getDropIndexRollbackSql((SQLDropIndexStatement) stmt);
-            } else if (stmt instanceof SQLDropTableStatement) {
-                return getDropTableStmtRollbackSql((SQLDropTableStatement) stmt);
-            } else {
-                throw new Db2Util.SqlNotSupportException("目前还不支持生成该DROP类型的回滚语句");
-            }
-        } else if (stmt instanceof SQLAlterStatement) {
-            if (stmt instanceof SQLAlterTableStatement) {
-                SQLAlterTableStatement alterTableStmt = (SQLAlterTableStatement) stmt;
-                String table = alterTableStmt.getTableName();
-                String schema = alterTableStmt.getSchema();
-                if (StringUtils.isEmpty(schema)) {
-                    schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getCurrentSchema().get();
-                }
-                SQLAlterTableItem alterTableItem = alterTableStmt.getItems().get(0);
-                if (alterTableItem instanceof SQLAlterTableAddConstraint) {
-                    return getAlterTableAddConstraintStmtRollbackSql(table, schema,
-                            (SQLAlterTableAddConstraint) alterTableItem);
-                } else if (alterTableItem instanceof SQLAlterTableDropConstraint) {
-                    throw new Db2Util.SqlNotSupportException("目前还不支持生成该drop Constraint类型的回滚语句");
-                } else if (alterTableItem instanceof SQLAlterTableAddColumn) {
-                    return getAlterTableAddColumnStmtRollbackSql(table, schema,
-                            (SQLAlterTableAddColumn) alterTableItem);
-                } else if (alterTableItem instanceof SQLAlterTableDropColumnItem) {
-                    return getAlterTableDropColStmtRollbackSql(table, schema,
-                            (SQLAlterTableDropColumnItem) alterTableItem);
-                } else if (alterTableItem instanceof SQLAlterTableRenameColumn) {
-                    return getAlterTableRenameColStmtRollbackSql(table, schema,
-                            (SQLAlterTableRenameColumn) alterTableItem);
+            if (stmt instanceof SQLCreateStatement) {
+                if (stmt instanceof DB2CreateTableStatement) {
+                    return getCreateTableStmtRollbackSql((DB2CreateTableStatement) stmt);
+                } else if (stmt instanceof SQLCreateUserStatement) {
+                    return getCreateUserStmtRollbackSql((SQLCreateUserStatement) stmt);
+                } else if (stmt instanceof SQLCreateIndexStatement) {
+                    return getCreateIndexStmtRollbackSql((SQLCreateIndexStatement) stmt);
                 } else {
-                    throw new Db2Util.SqlNotSupportException("目前还不支持生成该ALTER类型的回滚语句");
+                    throw new SqlNotSupportException("目前还不支持生成该CREATE类型的回滚语句");
                 }
+            } else if (stmt instanceof SQLDropStatement) {
+                if (stmt instanceof SQLDropIndexStatement) {
+                    return getDropIndexRollbackSql((SQLDropIndexStatement) stmt);
+                } else if (stmt instanceof SQLDropTableStatement) {
+                    return getDropTableStmtRollbackSql((SQLDropTableStatement) stmt);
+                } else {
+                    throw new SqlNotSupportException("目前还不支持生成该DROP类型的回滚语句");
+                }
+            } else if (stmt instanceof SQLAlterStatement) {
+                if (stmt instanceof SQLAlterTableStatement) {
+                    SQLAlterTableStatement alterTableStmt = (SQLAlterTableStatement) stmt;
+                    String table = alterTableStmt.getTableName();
+                    String schema = alterTableStmt.getSchema();
+                    if (StringUtils.isEmpty(schema)) {
+                        schema = Db2PluginGrpcServer.sessionMap.get(sessionId)
+                                .getContext().get().getCurrentSchema().get();
+                    }
+                    SQLAlterTableItem alterTableItem = alterTableStmt.getItems().get(0);
+                    if (alterTableItem instanceof SQLAlterTableAddConstraint) {
+                        return getAlterTableAddConstraintStmtRollbackSql(table, schema,
+                                (SQLAlterTableAddConstraint) alterTableItem);
+                    } else if (alterTableItem instanceof SQLAlterTableDropConstraint) {
+                        throw new SqlNotSupportException("目前还不支持生成该drop Constraint类型的回滚语句");
+                    } else if (alterTableItem instanceof SQLAlterTableAddColumn) {
+                        return getAlterTableAddColumnStmtRollbackSql(table, schema,
+                                (SQLAlterTableAddColumn) alterTableItem);
+                    } else if (alterTableItem instanceof SQLAlterTableDropColumnItem) {
+                        return getAlterTableDropColStmtRollbackSql(table, schema,
+                                (SQLAlterTableDropColumnItem) alterTableItem);
+                    } else if (alterTableItem instanceof SQLAlterTableRenameColumn) {
+                        return getAlterTableRenameColStmtRollbackSql(table, schema,
+                                (SQLAlterTableRenameColumn) alterTableItem);
+                    } else {
+                        throw new SqlNotSupportException("目前还不支持生成该ALTER类型的回滚语句");
+                    }
+                } else {
+                    throw new SqlNotSupportException("目前还不支持生成该ALTER类型的回滚语句");
+                }
+            } else if (stmt instanceof SQLInsertStatement) {
+                return getInsertStmtRollbackSql((SQLInsertStatement) stmt);
+            } else if (stmt instanceof SQLUpdateStatement) {
+                return getUpdateStmtRollbackSql((SQLUpdateStatement) stmt);
+            } else if (stmt instanceof SQLDeleteStatement) {
+                return getDeleteStmtRollbackSql((SQLDeleteStatement) stmt);
             } else {
-                throw new Db2Util.SqlNotSupportException("目前还不支持生成该ALTER类型的回滚语句");
+                throw new SqlNotSupportException("目前还不支持生成该类型的回滚语句");
             }
-        } else if (stmt instanceof SQLInsertStatement) {
-            return getInsertStmtRollbackSql((SQLInsertStatement) stmt);
-        } else if (stmt instanceof SQLUpdateStatement) {
-            return getUpdateStmtRollbackSql((SQLUpdateStatement) stmt);
-        } else if (stmt instanceof SQLDeleteStatement) {
-            return getDeleteStmtRollbackSql((SQLDeleteStatement) stmt);
-        } else {
-            throw new Db2Util.SqlNotSupportException("目前还不支持生成该类型的回滚语句");
+        } catch (Throwable e) {
+            throw new SqlNotSupportException(ExceptionUtils.getFullStackTrace(e));
         }
     }
 
