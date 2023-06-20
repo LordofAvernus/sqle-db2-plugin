@@ -59,7 +59,7 @@ public class Rule38 extends AbstractRuleHandler {
     public Response handle(String sql, List<String> sqlList) throws Throwable {
         Response response = new Response();
         response.setMessage(desc);
-        String idxValue = CommonUtil.getRuleValue(params, RuleConstant.CONSTANT_UNIQUE, "idx_");
+        String idxValue = CommonUtil.getRuleValue(params, RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME, "idx_");
         DB2Parser parser = null;
         try {
             parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
