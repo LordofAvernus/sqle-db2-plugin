@@ -64,10 +64,7 @@ public class Context {
                 return context;
             }
             context.getConnection().set(connection);
-            if (StringUtils.isEmpty(connection.getSchema())) {
-                return context;
-            }
-            if (StringUtils.isEmpty(connection.getSchema().trim().toUpperCase())) {
+            if (StringUtils.isEmpty(connection.getSchema()) || StringUtils.isEmpty(connection.getSchema().trim())) {
                 return context;
             }
             context.getCurrentSchema().set(connection.getSchema().trim().toUpperCase());
