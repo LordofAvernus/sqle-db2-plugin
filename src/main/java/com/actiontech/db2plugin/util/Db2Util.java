@@ -6,6 +6,9 @@ import com.actiontech.db2plugin.context.ColumnInfo;
 import com.actiontech.db2plugin.context.IndexInfo;
 import com.actiontech.db2plugin.explain.*;
 import com.actiontech.db2plugin.grpc.*;
+import com.actiontech.db2plugin.exception.SqlNotSupportException;
+import com.actiontech.db2plugin.grpc.DSN;
+import com.actiontech.db2plugin.grpc.Param;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLExpr;
@@ -313,7 +316,7 @@ public class Db2Util {
         return values.size();
     }
 
-    public static Integer estimateUpdateStmtAffectRows(Connection conn, SQLUpdateStatement stmt) throws Throwable {
+    public static Integer estimateUpdateStmtAffectRows(Connection conn, SQLUpdateStatement stmt) throws SQLException, SqlNotSupportException {
         SQLSelect s = new SQLSelect();
         DB2SelectQueryBlock q = new DB2SelectQueryBlock();
         q.addSelectItem("count(*)", null);
@@ -343,7 +346,7 @@ public class Db2Util {
         throw new SqlNotSupportException("unknown delete stmt");
     }
 
-    public static Integer estimateSelectStmtAffectRows(Connection conn, SQLSelect stmt) throws Throwable {
+    public static Integer estimateSelectStmtAffectRows(Connection conn, SQLSelect stmt) throws SQLException, SqlNotSupportException {
         SQLSelect s = new SQLSelect();
         DB2SelectQueryBlock q = new DB2SelectQueryBlock();
         q.addSelectItem("count(*)", null);
@@ -926,7 +929,7 @@ public class Db2Util {
         return false;
     }
 
-    private static Integer getCount(Connection conn, String sql) throws Throwable {
+    private static Integer getCount(Connection conn, String sql) {
         Statement statement = null;
         ResultSet resultSet = null;
         int count = 0;
@@ -937,8 +940,9 @@ public class Db2Util {
                 count = resultSet.getInt(1);
                 return count;
             }
-        } catch (Throwable e) {
-            throw e;
+        } catch (SQLException e) {
+            log.error("getCount错误：{}", ExceptionUtils.getFullStackTrace(e));
+            return count;
         } finally {
             closeStatement(statement);
             closeResultSet(resultSet);
@@ -1071,18 +1075,18 @@ public class Db2Util {
         return pkMap.get(table);
     }
 
-    public static String getIndexDDLByCache(Connection conn, String sessionID, String schema, String table,
-                                            String index) throws Throwable {
+    public static String getIndexDDLByCache(Connection conn, String sessionID, String schema, String index)
+            throws Throwable {
         Map<String, Map<String, String>> schemaIndexDDLMap =
                 Db2PluginGrpcServer.sessionMap.get(sessionID).getSchemaIndexDDLMap();
         Map<String, String> indexMap = schemaIndexDDLMap.get(schema);
         if (indexMap == null) {
-            String indexDDL = getIndexDDL(conn, sessionID, schema, table, index);
+            String indexDDL = getIndexDDL(conn, sessionID, schema, index);
             indexMap = new HashMap<>();
             indexMap.put(index, indexDDL);
             schemaIndexDDLMap.put(schema, indexMap);
         } else if (indexMap.get(index) == null) {
-            String indexDDL = getIndexDDL(conn, sessionID, schema, table, index);
+            String indexDDL = getIndexDDL(conn, sessionID, schema, index);
             indexMap.put(index, indexDDL);
         }
         return indexMap.get(index);
@@ -1181,44 +1185,33 @@ public class Db2Util {
         return tableDdl.toString();
     }
 
-    private static String getIndexDDL(Connection conn, String sessionId, String schema, String table, String index)
-            throws Throwable {
+    private static String getIndexDDL(Connection conn, String sessionId, String schema, String index) throws Throwable {
         // 构造创建索引语句
         StringBuilder indexDdl = new StringBuilder();
         if (StringUtils.isEmpty(schema)) {
             schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getCurrentSchema().get();
         }
-        // 获取指定表的元数据
-        DatabaseMetaData metaData = conn.getMetaData();
-        indexDdl.append(String.format("CREATE INDEX %s.%s ON %s.%s( ", schema, index, schema, table));
-        List<String> columns = new ArrayList<>();
-        // 获取该表的索引信息
-        try (ResultSet indexRs = metaData.getIndexInfo(null, schema, table, false, false)) {
-            while (indexRs.next()) {
-                String indexName = indexRs.getString("INDEX_NAME");
-                if (!indexName.equalsIgnoreCase(index)) {
-                    continue;
-                }
-                String columnName = indexRs.getString("COLUMN_NAME");
-                int ordinalPosition = indexRs.getShort("ORDINAL_POSITION");
-                if (ordinalPosition == 1) {
-                    // 索引的第一列
-                    columns.add(columnName);
-                }
+        String sql = "SELECT T.TABNAME, I.COLNAMES, I.UNIQUERULE " +
+                " FROM SYSCAT.TABLES T JOIN SYSCAT.INDEXES I" +
+                " ON T.TABSCHEMA = I.TABSCHEMA AND T.TABNAME = I.TABNAME " +
+                " WHERE T.TABSCHEMA = ? AND I.INDNAME = ?";
+        PreparedStatement preparedStatement = conn.prepareStatement(sql);
+        preparedStatement.setString(1, schema.trim().toUpperCase());
+        preparedStatement.setString(2, index.trim().toUpperCase());
+        ResultSet resultSet = preparedStatement.executeQuery();
+        if (resultSet.next()) {
+            String tableName = resultSet.getString("TABNAME");
+            String columnName = resultSet.getString("COLNAMES");
+            String isUniqueIndex = resultSet.getString("UNIQUERULE");
+            if ("U".equalsIgnoreCase(isUniqueIndex)) {
+                indexDdl.append(String.format("CREATE UNIQUE INDEX %s.%s ON %s.%s(", schema, index, schema, tableName));
+            } else {
+                indexDdl.append(String.format("CREATE INDEX %s.%s ON %s.%s(", schema, index, schema, tableName));
             }
+            indexDdl.append(StringUtils.removeStart(columnName,"+").replaceAll("\\+", ", "));
+            // 拼接结束语句
+            indexDdl.append(");");
         }
-        if (CollectionUtils.isEmpty(columns)) {
-            return "";
-        }
-        // 拼接索引的列
-        for (int i = 0; i < columns.size(); i++) {
-            indexDdl.append(columns.get(i));
-            if (i != columns.size() - 1) {
-                indexDdl.append(", ");
-            }
-        }
-        // 拼接结束语句
-        indexDdl.append(");");
         return indexDdl.toString();
     }
 
@@ -1305,12 +1298,6 @@ public class Db2Util {
         } finally {
             closeResultSet(resultSet);
             closeStatement(statement);
-        }
-    }
-
-    public static class SqlNotSupportException extends RuntimeException {
-        public SqlNotSupportException(String s) {
-            super(s);
         }
     }
 

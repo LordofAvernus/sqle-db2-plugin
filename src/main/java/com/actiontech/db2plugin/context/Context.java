@@ -64,10 +64,10 @@ public class Context {
                 return context;
             }
             context.getConnection().set(connection);
-            if (StringUtils.isEmpty(connection.getSchema())) {
+            if (StringUtils.isEmpty(connection.getSchema()) || StringUtils.isEmpty(connection.getSchema().trim())) {
                 return context;
             }
-            context.getCurrentSchema().set(connection.getSchema());
+            context.getCurrentSchema().set(connection.getSchema().trim().toUpperCase());
             fillContextData(context,null);
         } catch (Throwable e) {
             log.warn("context init failed:{}", ExceptionUtils.getFullStackTrace(e));
