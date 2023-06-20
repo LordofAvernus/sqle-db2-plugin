@@ -12,7 +12,6 @@ import com.alibaba.druid.sql.ast.expr.SQLPropertyExpr;
 import com.alibaba.druid.sql.ast.statement.*;
 import com.alibaba.druid.sql.dialect.db2.ast.stmt.DB2CreateTableStatement;
 import org.apache.commons.lang.StringUtils;
-import org.apache.commons.lang.exception.ExceptionUtils;
 import org.apache.logging.log4j.util.Strings;
 
 import java.sql.Connection;
@@ -100,7 +99,7 @@ public class GenRollbackSql {
                 throw new SqlNotSupportException("目前还不支持生成该类型的回滚语句");
             }
         } catch (Throwable e) {
-            throw new SqlNotSupportException(ExceptionUtils.getFullStackTrace(e));
+            throw new SqlNotSupportException(e.getMessage());
         }
     }
 
@@ -148,8 +147,12 @@ public class GenRollbackSql {
         int maxRollbackRowNum = Db2PluginGrpcServer.sessionMap.get(sessionId).getMaxRollbackRowNum();
         Integer affectRowNum = Db2Util.estimateSqlAffectRows(connection, deleteStmt.toString());
         if (maxRollbackRowNum != -1 && affectRowNum > maxRollbackRowNum) {
-            throw new Db2Util.SqlNotSupportException(String.format("当受影响的行数超过了预设的最大值%d时,系统将不生成回滚语句",
+            throw new SqlNotSupportException(String.format("当受影响的行数超过了预设的最大值%d时,系统将不生成回滚语句",
                     maxRollbackRowNum));
+        }
+        // 记录数为0，不生成回滚语句
+        if (affectRowNum == 0) {
+            throw new SqlNotSupportException("表不存在或没有数据，不生成回滚语句");
         }
         String table = deleteStmt.getTableName().getSimpleName();
         String schema = deleteStmt.getExprTableSource().getSchema();
@@ -190,13 +193,13 @@ public class GenRollbackSql {
             }
             return String.join("\n", rollbackSqlList);
         }
-        throw new Db2Util.SqlNotSupportException("目前还不支持生成该DELETE类型的回滚语句");
+        throw new SqlNotSupportException("目前还不支持生成该DELETE类型的回滚语句");
     }
 
     private static String getInsertStmtRollbackSql(SQLInsertStatement stmt) throws Throwable {
         boolean hasSelect = null != stmt.getQuery();
         if (hasSelect) {
-            throw new Db2Util.SqlNotSupportException("目前还不支持为包含SELECT查询的INSERT语句类型生成回滚操作");
+            throw new SqlNotSupportException("目前还不支持为包含SELECT查询的INSERT语句类型生成回滚操作");
         }
         String table = stmt.getTableName().getSimpleName();
         String schema = stmt.getTableSource().getSchema();
@@ -205,7 +208,7 @@ public class GenRollbackSql {
         }
         List<String> pkList = Db2Util.getPkListByCache(table, schema, connection, sessionId);
         if (pkList.isEmpty()) {
-            throw new Db2Util.SqlNotSupportException("在没有主键的表中，不支持生成回滚语句来撤销INSERT语句所做的更改");
+            throw new SqlNotSupportException("在没有主键的表中，不支持生成回滚语句来撤销INSERT语句所做的更改");
         }
         List<SQLExpr> columnList = stmt.getColumns();
         List<SQLInsertStatement.ValuesClause> valueList = stmt.getValuesList();
@@ -231,7 +234,7 @@ public class GenRollbackSql {
             }
         }
         if (pkList.size() != whereList.size()) {
-            throw new Db2Util.SqlNotSupportException("在没有主键的表中，不支持生成回滚语句来撤销INSERT语句所做的更改");
+            throw new SqlNotSupportException("在没有主键的表中，不支持生成回滚语句来撤销INSERT语句所做的更改");
         }
         String whereCondition = String.join(" AND ", whereList);
         return String.format("DELETE FROM %s.%s WHERE %s;", schema, table, whereCondition);
@@ -246,7 +249,7 @@ public class GenRollbackSql {
         }
         List<String> pkList = Db2Util.getPkListByCache(table, schema, connection, sessionId);
         if (pkList.isEmpty()) {
-            throw new Db2Util.SqlNotSupportException("在没有主键的表中，不支持生成回滚语句来撤销UPDATE语句所做的更改");
+            throw new SqlNotSupportException("在没有主键的表中，不支持生成回滚语句来撤销UPDATE语句所做的更改");
         }
         HashMap<String, Boolean> pkListMap = new HashMap<>(20);
         for (String pk : pkList) {
@@ -255,7 +258,7 @@ public class GenRollbackSql {
         int affectRowNum = Db2Util.estimateSqlAffectRows(connection, stmt.toString());
         int maxRollbackRowNum = Db2PluginGrpcServer.sessionMap.get(sessionId).getMaxRollbackRowNum();
         if (maxRollbackRowNum != -1 && affectRowNum > maxRollbackRowNum) {
-            throw new Db2Util.SqlNotSupportException(String.format("当受影响的行数超过了预设的最大值%d时,系统将不生成回滚语句",
+            throw new SqlNotSupportException(String.format("当受影响的行数超过了预设的最大值%d时,系统将不生成回滚语句",
                     maxRollbackRowNum));
         }
         String tableAlias = tableSource.getAlias();
