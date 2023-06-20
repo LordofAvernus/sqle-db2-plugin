@@ -245,8 +245,6 @@ public class GenRollbackSqlTest {
             case "insert into T1.t1 (ID,NAME) values (1, 'a')":
             case "update t1 set age = 12 where age = 11":
             case "update T1.t1 set ID = 3 where id = 1":
-            case "delete from T1.t1 where age = 11":
-            case "delete from t1 where id = 1":
                 return conn;
             case "drop index idx_t1":
                 // 配置mock索引
@@ -325,7 +323,42 @@ public class GenRollbackSqlTest {
                 doNothing().when(pstmt).setString(2, "IDX_T2");
                 doNothing().when(pstmt).close();
                 doNothing().when(rs).close();
-
+                return conn;
+            case "delete from T1.t1 where age = 11":
+                String queryCountSql = "SELECT count(*)\n" +
+                        "FROM T1.t1\n" +
+                        "WHERE age = 11";
+                // Mock 查询语句和结果集
+                stmt = mock(Statement.class);
+                rs = mock(ResultSet.class);
+                // 设置当 Connection.createStatement() 方法被调用时返回 Mock Statement 对象
+                when(conn.createStatement()).thenReturn(stmt);
+                // 设置当 Statement.executeQuery(sql) 方法被调用时返回 Mock ResultSet 对象
+                when(stmt.executeQuery(queryCountSql)).thenReturn(rs);
+                // 设置当 ResultSet.next() 方法被调用时返回 true 和 false，模拟结果集中的多行行数据
+                when(rs.next()).thenReturn(true, false);
+                // 设置当 ResultSet.getString(columnIndex) 方法被调用时返回指定的列数据，模拟结果集中的多列数据
+                when(rs.getInt(1)).thenReturn(1);
+                doNothing().when(pstmt).close();
+                doNothing().when(rs).close();
+                return conn;
+            case "delete from t1 where id = 1":
+                queryCountSql = "SELECT count(*)\n" +
+                        "FROM t1\n" +
+                        "WHERE id = 1";
+                // Mock 查询语句和结果集
+                stmt = mock(Statement.class);
+                rs = mock(ResultSet.class);
+                // 设置当 Connection.createStatement() 方法被调用时返回 Mock Statement 对象
+                when(conn.createStatement()).thenReturn(stmt);
+                // 设置当 Statement.executeQuery(sql) 方法被调用时返回 Mock ResultSet 对象
+                when(stmt.executeQuery(queryCountSql)).thenReturn(rs);
+                // 设置当 ResultSet.next() 方法被调用时返回 true 和 false，模拟结果集中的多行行数据
+                when(rs.next()).thenReturn(true, false);
+                // 设置当 ResultSet.getString(columnIndex) 方法被调用时返回指定的列数据，模拟结果集中的多列数据
+                when(rs.getInt(1)).thenReturn(1);
+                doNothing().when(pstmt).close();
+                doNothing().when(rs).close();
                 return conn;
             default:
                 return null;
