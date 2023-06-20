@@ -4,6 +4,7 @@ import com.actiontech.db2plugin.bean.ExplainRecord;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.context.ColumnInfo;
 import com.actiontech.db2plugin.context.IndexInfo;
+import com.actiontech.db2plugin.exception.SqlNotSupportException;
 import com.actiontech.db2plugin.grpc.DSN;
 import com.actiontech.db2plugin.grpc.Param;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
@@ -155,7 +156,6 @@ public class Db2Util {
         } else if (statement instanceof SQLUpdateStatement) {
             SQLUpdateStatement updateStmt = (SQLUpdateStatement) statement;
             return estimateUpdateStmtAffectRows(conn, updateStmt);
-
         } else if (statement instanceof SQLDeleteStatement) {
             SQLDeleteStatement deleteStmt = (SQLDeleteStatement) statement;
             return estimateDeleteStmtAffectRows(conn, deleteStmt);
@@ -718,7 +718,7 @@ public class Db2Util {
         return false;
     }
 
-    private static Integer getCount(Connection conn, String sql) throws SQLException {
+    private static Integer getCount(Connection conn, String sql) {
         Statement statement = null;
         ResultSet resultSet = null;
         int count = 0;
@@ -729,6 +729,9 @@ public class Db2Util {
                 count = resultSet.getInt(1);
                 return count;
             }
+        } catch (SQLException e) {
+            log.error("getCount错误：{}", ExceptionUtils.getFullStackTrace(e));
+            return count;
         } finally {
             closeStatement(statement);
             closeResultSet(resultSet);
@@ -1118,12 +1121,6 @@ public class Db2Util {
         } finally {
             closeResultSet(resultSet);
             closeStatement(statement);
-        }
-    }
-
-    public static class SqlNotSupportException extends RuntimeException {
-        public SqlNotSupportException(String s) {
-            super(s);
         }
     }
 }

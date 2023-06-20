@@ -263,6 +263,7 @@ public class Db2PluginGrpcServer {
         public void init(InitRequest request, StreamObserver<InitResponse> responseObserver) {
             InitResponse.Builder resp = InitResponse.newBuilder();
             DSN dsn = request.getDsn();
+            String currentSchema = "";
             if (!Db2Util.isEmpty(dsn)) {
                 PreparedStatement preparedStatement = null;
                 try {
@@ -272,9 +273,10 @@ public class Db2PluginGrpcServer {
                     DriverImpl.dsn.password = dsn.getPassword();
                     DriverImpl.dsn.databaseName = dsn.getDatabase().trim();
                     conn = Db2Util.newConn(dsn);
+                    currentSchema = dsn.getDatabase().trim().toUpperCase();
                     // 切换数据库
                     if (StringUtils.isNotBlank(dsn.getDatabase().trim())) {
-                        preparedStatement = conn.prepareStatement("SET CURRENT SCHEMA = " + dsn.getDatabase().trim());
+                        preparedStatement = conn.prepareStatement("SET CURRENT SCHEMA = " + currentSchema);
                         preparedStatement.executeUpdate();
                     }
                 } catch (Throwable e) {
@@ -304,9 +306,7 @@ public class Db2PluginGrpcServer {
                 ruleList.addAll(addRequestRules(request));
                 pluginCache.setRules(ruleList);
                 pluginCache.setExplainMap(new ConcurrentHashMap<>(20));
-                if (conn != null) {
-                    pluginCache.setCurrentSchema(StringUtils.isNotEmpty(conn.getSchema()) ? conn.getSchema() : "");
-                }
+                pluginCache.setCurrentSchema(currentSchema);
                 pluginCache.setSchemaTableColumnMap(new ConcurrentHashMap<>());
                 pluginCache.setSchemaTablePkIdxMap(new ConcurrentHashMap<>());
                 pluginCache.setSchemaTableDDLMap(new ConcurrentHashMap<>());
@@ -507,14 +507,17 @@ public class Db2PluginGrpcServer {
                 response.onCompleted();
             } catch (SqlNotSupportException e) {
                 rollbackSqlBuilder.setMessage(e.getMessage());
-                resp.setSql(rollbackSqlBuilder);
-                response.onNext(resp.build());
-                response.onCompleted();
             } catch (Throwable e) {
                 log.error("genRollbackSql method exception:{}", ExceptionUtils.getFullStackTrace(e));
-                response.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
-                        .asException());
+                if (e instanceof ParserException) {
+                    rollbackSqlBuilder.setMessage(RuleConstant.NOT_SUPPORT_SQL);
+                } else {
+                    rollbackSqlBuilder.setMessage("");
+                }
             }
+            resp.setSql(rollbackSqlBuilder);
+            response.onNext(resp.build());
+            response.onCompleted();
         }
 
         /***
