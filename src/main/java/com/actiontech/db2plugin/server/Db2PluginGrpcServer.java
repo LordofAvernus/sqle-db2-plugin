@@ -454,6 +454,14 @@ public class Db2PluginGrpcServer {
                         continue;
                     }
 
+                    // 校验基础对象(schema、table、索引)
+                    ContextResponse contextResponse = SqlParserUtil.validateBasicObject(sessionId, sql);
+                    if (contextResponse.getCode() == 0 && StringUtils.isNotEmpty(contextResponse.getMessage())) {
+                        AuditResult auditResult = AuditResult.newBuilder().setLevel(RuleConstant.WARN)
+                                .setMessage(contextResponse.getMessage()).build();
+                        auditResults.addResults(auditResult);
+                    }
+
                     // 遍历匹配所有规则
                     for (AbstractRuleHandler rule : rules) {
                         log.info(String.format("Audit规则：[%s][%s]开始;", rule.getName(), rule.getDesc()));
@@ -595,13 +603,6 @@ public class Db2PluginGrpcServer {
             // 遍历匹配所有规则
             AuditResult auditResult;
             try {
-                // 校验基础对象
-                ContextResponse contextResponse = SqlParserUtil.validateBasicObject(rule.sessionId, sql);
-                if (contextResponse.getCode() == 0 && StringUtils.isNotEmpty(contextResponse.getMessage())) {
-                    auditResult = AuditResult.newBuilder().setLevel(RuleConstant.WARN)
-                            .setMessage(contextResponse.getMessage()).build();
-                    auditResults.addResults(auditResult);
-                }
                 // 规则校验
                 Response response = rule.handle(sql, sqls);
                 if (StringUtils.isNotEmpty(response.getLevel())) {
