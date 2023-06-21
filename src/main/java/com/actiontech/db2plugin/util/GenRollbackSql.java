@@ -360,6 +360,9 @@ public class GenRollbackSql {
                                                               SQLAlterTableDropColumnItem alterTableDropColumnItem)
             throws Throwable {
         String tableDDL = Db2Util.getTableDDLByCache(connection, sessionId, schema, table);
+        if (StringUtils.isEmpty(tableDDL)) {
+            return "";
+        }
         SQLCreateTableStatement createTableStmt
                 = (SQLCreateTableStatement) SQLUtils.parseSingleStatement(tableDDL, RuleConstant.DB_TYPE);
         HashMap<String, SQLColumnDefinition> oldColDefine = new HashMap<>();
