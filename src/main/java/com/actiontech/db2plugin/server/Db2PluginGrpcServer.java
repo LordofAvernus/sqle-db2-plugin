@@ -503,10 +503,9 @@ public class Db2PluginGrpcServer {
                 String sql = StringUtils.trim(request.getSql().getQuery());
                 resp.setSql(RollbackSQL.newBuilder()
                         .setQuery(new GenRollbackSql(connection,sessionId).getRollbackSql(sql)));
-                response.onNext(resp.build());
-                response.onCompleted();
             } catch (SqlNotSupportException e) {
                 rollbackSqlBuilder.setMessage(e.getMessage());
+                resp.setSql(rollbackSqlBuilder);
             } catch (Throwable e) {
                 log.error("genRollbackSql method exception:{}", ExceptionUtils.getFullStackTrace(e));
                 if (e instanceof ParserException) {
@@ -514,8 +513,8 @@ public class Db2PluginGrpcServer {
                 } else {
                     rollbackSqlBuilder.setMessage("");
                 }
+                resp.setSql(rollbackSqlBuilder);
             }
-            resp.setSql(rollbackSqlBuilder);
             response.onNext(resp.build());
             response.onCompleted();
         }
