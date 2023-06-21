@@ -1343,6 +1343,17 @@ public class SqlParserUtil {
                         return;
                     }
                     break;
+                case "DROP":
+                    columnName = ctx.columnName().getText();
+                    finalColumnName = columnName;
+                    // 列不存在，不能删除
+                    if (tableInfo.getColumnInfoList()
+                            .stream().noneMatch(q -> q.getColumnName().equalsIgnoreCase(finalColumnName))) {
+                        contextResponse.setCode(0);
+                        contextResponse.setMessage(String.format("列名:%s不存在",columnName));
+                        return;
+                    }
+                    break;
                 default:
                     break;
             }
