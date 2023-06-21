@@ -428,6 +428,33 @@ public class Db2Util {
     }
 
     /**
+     * 根据索引名获取表名
+     * @param conn db数据库连接
+     * @param schema schema
+     * @param index 索引名
+     * @return 表名
+     * @throws Throwable
+     */
+    public static String getTableNameByIndexName(Connection conn, String schema, String index) {
+        String tableName = "";
+        try {
+            String sql = "SELECT T.TABNAME FROM SYSCAT.TABLES T JOIN SYSCAT.INDEXES I" +
+                    " ON T.TABSCHEMA = I.TABSCHEMA AND T.TABNAME = I.TABNAME " +
+                    " WHERE T.TABSCHEMA = ? AND I.INDNAME = ?";
+            PreparedStatement preparedStatement = conn.prepareStatement(sql);
+            preparedStatement.setString(1, schema.trim().toUpperCase());
+            preparedStatement.setString(2, index.trim().toUpperCase());
+            ResultSet resultSet = preparedStatement.executeQuery();
+            if (resultSet.next()) {
+                tableName = resultSet.getString("TABNAME");
+            }
+        } catch (SQLException e) {
+            log.error("getTableNameByIndexName error:{}", ExceptionUtils.getFullStackTrace(e));
+        }
+        return tableName;
+    }
+
+    /**
      * 获取所有索引
      *
      * @param connection 数据库连接

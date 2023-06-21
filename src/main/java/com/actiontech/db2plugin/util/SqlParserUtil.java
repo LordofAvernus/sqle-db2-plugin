@@ -1175,6 +1175,11 @@ public class SqlParserUtil {
             if (this.context.getSchemas().get(schemaName) == null) {
                 return;
             }
+
+            if (!this.context.isExistIndex(schemaName, "", indexName)) {
+                return;
+            }
+
             List<IndexInfo> indexInfoList = this.context.getSchemas().get(schemaName).getIndexInfoList()
                     .stream().filter(q -> q.getIndexName().equalsIgnoreCase(indexName)).collect(Collectors.toList());
             if (CollectionUtils.isNotEmpty(indexInfoList)) {
@@ -1499,9 +1504,8 @@ public class SqlParserUtil {
                 contextResponse.setCode(1);
                 return;
             }
-            boolean isExist = this.context.getSchemas().get(schemaName).getIndexInfoList()
-                    .stream().anyMatch(q -> q.getIndexName().equalsIgnoreCase(indexName));
-            if (!isExist) {
+
+            if (!this.context.isExistIndex(schemaName, "", indexName)) {
                 contextResponse.setCode(0);
                 contextResponse.setMessage(String.format("Drop索引:%s不存在", indexNameContext.getText()));
             }
