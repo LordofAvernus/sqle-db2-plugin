@@ -855,7 +855,7 @@ public class Db2Util {
                             schName = connection.getSchema();
                         }
                         querySql = String.format("SELECT * FROM syscat.columns WHERE tabschema = '%s' " +
-                                "and tabname = '%s' AND colname = '%s';", schName.toUpperCase(),
+                                        "and tabname = '%s' AND colname = '%s';", schName.toUpperCase(),
                                 mapKey.toUpperCase(), columnName.toUpperCase());
                         rs = st.executeQuery(querySql);
                         while (rs.next()) {
@@ -955,7 +955,7 @@ public class Db2Util {
                         // 拼接字段信息
                         String column = columnName + " " + datatype;
                         if ("DECIMAL".equalsIgnoreCase(datatype) || "NUMERIC".equalsIgnoreCase(datatype)
-                            || "int".equalsIgnoreCase(datatype) || "integer".equalsIgnoreCase(datatype)) {
+                                || "int".equalsIgnoreCase(datatype) || "integer".equalsIgnoreCase(datatype)) {
                             // 如果是数值类型，不设置大小
                             if (!nullable) {
                                 column += " NOT NULL";
@@ -1062,7 +1062,7 @@ public class Db2Util {
     }
 
     public static LinkedList<HashMap<String, String>> getRowRecordList(Connection conn, String schema, String table,
-           String tableSourceAlias, SQLExpr whereCondition) throws SQLException {
+                                                                       String tableSourceAlias, SQLExpr whereCondition) throws SQLException {
         String selectSql = String.format("SELECT * FROM %s.%s", schema, table);
         if (null != tableSourceAlias) {
             selectSql += " " + tableSourceAlias;
@@ -1136,5 +1136,32 @@ public class Db2Util {
         public SqlNotSupportException(String s) {
             super(s);
         }
+    }
+
+
+    public static boolean getFunction(Connection connection, String schemaName, String functionName) {
+        boolean flag = false;
+        Statement st = null;
+        ResultSet rs = null;
+        String querySql;
+        try {
+            if (StringUtils.isEmpty(schemaName)) {
+                schemaName = connection.getSchema();
+            }
+            //是否存在序列
+            querySql = String.format("SELECT * FROM SYSIBM.ROUTINES WHERE ROUTINE_TYPE = 'FUNCTION' AND ROUTINE_SCHEMA" +
+                    " = '%s' AND ROUTINE_NAME = '%s';", schemaName.toUpperCase(), functionName.toUpperCase());
+            st = connection.createStatement();
+            rs = st.executeQuery(querySql);
+            while (rs.next()) {
+                flag = true;
+            }
+        } catch (SQLException e) {
+            log.error(ExceptionUtils.getFullStackTrace(e));
+        } finally {
+            closeStatement(st);
+            closeResultSet(rs);
+        }
+        return flag;
     }
 }
