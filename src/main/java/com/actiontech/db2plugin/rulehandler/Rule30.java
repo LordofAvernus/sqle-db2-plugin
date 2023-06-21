@@ -53,11 +53,9 @@ public class Rule30 extends AbstractRuleHandler {
             parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
             // 解析SQL为语法树
             ParseTree tree = parser.sqlStatement();
-            TableSpaceSqlVisitor visitor = new TableSpaceSqlVisitor();
+            TableSpaceSqlVisitor visitor = new TableSpaceSqlVisitor(response, level);
             visitor.visit(tree);
-            if (visitor.hasTableSpace != null && !visitor.hasTableSpace) {
-                return new Response(level, desc);
-            }
+            return visitor.response;
         } catch (Throwable e) {
             throw e;
         } finally {
@@ -65,35 +63,30 @@ public class Rule30 extends AbstractRuleHandler {
                 Db2PluginGrpcServer.pool.releaseParser(parser);
             }
         }
-        return response;
     }
 
     @Data
     @EqualsAndHashCode(callSuper = false)
     static class TableSpaceSqlVisitor extends DB2ParserBaseVisitor<String> {
-        // 判断是否含有表空间
-        Boolean hasTableSpace = false;
+        private Response response;
+        private String level;
+        public TableSpaceSqlVisitor(Response response, String level) {
+            this.response = response;
+            this.level = level;
+        }
         @Override
         public String visitCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
+            boolean hasTableSpace = false;
             for (DB2Parser.CreateTableOptionsContext createTableOptionsContext : ctx.createTableOptions()) {
                 if (createTableOptionsContext.createTableInClause().tablespaceName() != null) {
                     hasTableSpace = true;
                     break;
                 }
             }
+            if (!hasTableSpace) {
+                this.response.setLevel(this.level);
+            }
             return super.visitCreateTableStatement(ctx);
-        }
-
-        @Override
-        public String visitCreateSchemaStatement(DB2Parser.CreateSchemaStatementContext ctx) {
-            hasTableSpace = null;
-            return super.visitCreateSchemaStatement(ctx);
-        }
-
-        @Override
-        public String visitDropSchemaClause(DB2Parser.DropSchemaClauseContext ctx) {
-            hasTableSpace = null;
-            return super.visitDropSchemaClause(ctx);
         }
     }
 }
