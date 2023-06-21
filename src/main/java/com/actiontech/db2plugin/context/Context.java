@@ -208,6 +208,10 @@ public class Context {
     public Boolean isExistIndex(String owner, String tableName, String indexName) {
         Boolean flag = Boolean.FALSE;
         try {
+            if (StringUtils.isEmpty(tableName)) {
+                tableName = Db2Util.getTableNameByIndexName(connection.get(), owner, indexName);
+            }
+
             if (!isExistTable(owner, tableName.trim().toUpperCase())) {
                 return Boolean.FALSE;
             }
@@ -216,6 +220,7 @@ public class Context {
             if (CollectionUtils.isEmpty(indexInfoList)) {
                 // 查询数据库并将结果写入context
                 indexInfoList = Db2Util.getIndexes(connection.get(), owner, tableName);
+                schemas.get(owner).getIndexInfoList().addAll(indexInfoList);
             }
 
             if (CollectionUtils.isEmpty(indexInfoList)) {
