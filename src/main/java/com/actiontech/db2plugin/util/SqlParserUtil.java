@@ -671,68 +671,78 @@ public class SqlParserUtil {
         @Override
         public void enterCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
             List<DB2Parser.TableNameContext> tableNameContexts = ctx.tableName();
-            for (DB2Parser.TableNameContext nameContext : tableNameContexts) {
-                String name = nameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-                list.add(name);
+            if (CollectionUtils.isNotEmpty(tableNameContexts)) {
+                for (DB2Parser.TableNameContext nameContext : tableNameContexts) {
+                    String name = nameContext.getText();
+                    list.add(name);
+                }
             }
         }
 
         @Override
         public void enterCreateViewStatement(DB2Parser.CreateViewStatementContext ctx) {
             DB2Parser.ViewNameContext viewNameContext = ctx.viewName();
-            String name = viewNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            list.add(name);
+            if (viewNameContext != null) {
+                String name = viewNameContext.getText();
+                list.add(name);
+            }
         }
 
         @Override
         public void enterCreateIndexStatement(DB2Parser.CreateIndexStatementContext ctx) {
             DB2Parser.IndexNameContext indexNameContext = ctx.indexName();
             if (ctx.tableName() != null) {
-                String tabName = ctx.tableName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
+                String tabName = ctx.tableName().getText();
                 list.add(tabName);
             }
-            String name = indexNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            list.add(name);
+            if (indexNameContext != null) {
+                String name = indexNameContext.getText();
+                list.add(name);
+            }
         }
 
         @Override
         public void enterCreateSequenceStatement(DB2Parser.CreateSequenceStatementContext ctx) {
             DB2Parser.SequenceNameContext sequenceNameContext = ctx.sequenceName();
-            String name = sequenceNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            list.add(name);
+            if (sequenceNameContext != null) {
+                String name = sequenceNameContext.getText();
+                list.add(name);
+            }
         }
 
         @Override
         public void enterCreateTriggerStatement(DB2Parser.CreateTriggerStatementContext ctx) {
             DB2Parser.TriggerNameContext triggerNameContext = ctx.triggerName();
             if (ctx.triggerDefinition().tableName() != null) {
-                String tabName = ctx.triggerDefinition().tableName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
+                String tabName = ctx.triggerDefinition().tableName().getText();
                 list.add(tabName);
             }
-            String name = triggerNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            list.add(name);
+            if (triggerNameContext != null) {
+                String name = triggerNameContext.getText();
+                list.add(name);
+            }
         }
 
         @Override
         public void enterCreateFunctionStatement(DB2Parser.CreateFunctionStatementContext ctx) {
             String name = "";
             if (ctx.createFunctionStatementSqlTable() != null) {
-                name = ctx.createFunctionStatementSqlTable().functionName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
+                name = ctx.createFunctionStatementSqlTable().getText();
             }
             if (ctx.createFunctionStatementSourced() != null) {
-                name = ctx.createFunctionStatementSourced().functionName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
+                name = ctx.createFunctionStatementSourced().getText();
             }
             if (ctx.createFunctionStatementExternalScalar() != null) {
-                name = ctx.createFunctionStatementExternalScalar().functionName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
+                name = ctx.createFunctionStatementExternalScalar().getText();
             }
             if (ctx.createFunctionStatementExternalTable() != null) {
-                name = ctx.createFunctionStatementExternalTable().functionName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
+                name = ctx.createFunctionStatementExternalTable().getText();
             }
             if (ctx.createFunctionStatementInlineSqlScalar() != null) {
-                name = ctx.createFunctionStatementInlineSqlScalar().functionName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
+                name = ctx.createFunctionStatementInlineSqlScalar().getText();
             }
             if (ctx.createFunctionStatementCompiledSqlScalar() != null) {
-                name = ctx.createFunctionStatementCompiledSqlScalar().functionName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
+                name = ctx.createFunctionStatementCompiledSqlScalar().getText();
             }
             list.add(name);
         }
@@ -740,15 +750,19 @@ public class SqlParserUtil {
         @Override
         public void enterCreateProcedureSQLPLStatement(DB2Parser.CreateProcedureSQLPLStatementContext ctx) {
             DB2Parser.ProcedureNameContext procedureNameContext = ctx.procedureName();
-            String name = procedureNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            list.add(name);
+            if (procedureNameContext != null) {
+                String name = procedureNameContext.getText();
+                list.add(name);
+            }
         }
 
         @Override
         public void enterCreateTablespaceStatement(DB2Parser.CreateTablespaceStatementContext ctx) {
             DB2Parser.TablespaceNameContext tablespaceNameContext = ctx.tablespaceName();
-            String name = tablespaceNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            list.add(name);
+            if (tablespaceNameContext != null) {
+                String name = tablespaceNameContext.getText();
+                list.add(name);
+            }
         }
 
         @Override
@@ -756,14 +770,14 @@ public class SqlParserUtil {
             List<DB2Parser.TableNameContext> tableNameContexts = ctx.tableName();
             if (CollectionUtils.isNotEmpty(tableNameContexts)) {
                 for (DB2Parser.TableNameContext tableNameContext : tableNameContexts) {
-                    String name = tableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+                    String name = tableNameContext.getText();
                     list.add(name);
                 }
             }
             List<DB2Parser.IndexNameContext> indexNameContexts = ctx.indexName();
             if (CollectionUtils.isNotEmpty(indexNameContexts)) {
                 for (DB2Parser.IndexNameContext indexNameContext : indexNameContexts) {
-                    String name = indexNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+                    String name = indexNameContext.getText();
                     list.add(name);
                 }
             }
@@ -772,7 +786,34 @@ public class SqlParserUtil {
         @Override
         public void enterTableReference(DB2Parser.TableReferenceContext ctx) {
             if (ctx.singleTableReference() != null) {
-                String name = ctx.singleTableReference().tableName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
+                String name = ctx.singleTableReference().getText();
+                list.add(name);
+            }
+        }
+
+        @Override
+        public void enterInsertStatement(DB2Parser.InsertStatementContext ctx) {
+            DB2Parser.TableNameContext tableNameContext = ctx.tableName();
+            if (tableNameContext != null) {
+                String name = tableNameContext.getText();
+                list.add(name);
+            }
+        }
+
+        @Override
+        public void enterSearchedUpdate(DB2Parser.SearchedUpdateContext ctx) {
+            DB2Parser.TableNameContext tableNameContext = ctx.tableName();
+            if (tableNameContext != null) {
+                String name = tableNameContext.getText();
+                list.add(name);
+            }
+        }
+
+        @Override
+        public void enterSearchedDelete(DB2Parser.SearchedDeleteContext ctx) {
+            DB2Parser.TableNameContext tableNameContext = ctx.tableName();
+            if (tableNameContext != null) {
+                String name = tableNameContext.getText();
                 list.add(name);
             }
         }
@@ -783,6 +824,7 @@ public class SqlParserUtil {
      */
     public static class SqlContextListener extends DB2ParserBaseListener {
         private Context context;
+
         public SqlContextListener(Context context) {
             this.context = context;
         }
@@ -862,7 +904,7 @@ public class SqlParserUtil {
             List<TableInfo> tableInfoList = this.context.getSchemas().get(schemaName).getTableInfoList();
             String finalTableName = tableName;
             if (isExistTable) {
-                tableInfoList = tableInfoList.stream().filter(q->!q.getTableName().equalsIgnoreCase(finalTableName))
+                tableInfoList = tableInfoList.stream().filter(q -> !q.getTableName().equalsIgnoreCase(finalTableName))
                         .collect(Collectors.toList());
                 if (CollectionUtils.isEmpty(tableInfoList)) {
                     tableInfoList = new CopyOnWriteArrayList<>();
@@ -1144,6 +1186,7 @@ public class SqlParserUtil {
 
         /**
          * 获取schema和tableName
+         *
          * @param tableName 表名
          * @return schema和tableName的列表
          */
@@ -1168,6 +1211,7 @@ public class SqlParserUtil {
     public static class ValidateBasicObjectListener extends DB2ParserBaseListener {
         private Context context;
         private ContextResponse contextResponse = new ContextResponse(1, "");
+
         public ValidateBasicObjectListener(Context context) {
             this.context = context;
         }
@@ -1465,6 +1509,7 @@ public class SqlParserUtil {
 
         /**
          * 获取schema和tableName
+         *
          * @param tableName 表名
          * @return schema和tableName的列表
          */
