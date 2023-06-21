@@ -375,6 +375,9 @@ public class GenRollbackSql {
         LinkedList<String> rollbackSqlList = new LinkedList<>();
         for (SQLName column : columnList) {
             String columnName = column.getSimpleName().toUpperCase();
+            if (!oldColDefine.containsKey(columnName)) {
+                continue;
+            }
             SQLColumnDefinition colDefine = oldColDefine.get(columnName);
             List<SQLColumnConstraint> constraintList = colDefine.getConstraints();
             LinkedList<String> ConstraintList = new LinkedList<>();
