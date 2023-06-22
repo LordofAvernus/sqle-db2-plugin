@@ -1106,8 +1106,8 @@ public class Db2PluginGrpcServer {
 
                 String currentSchema = "";
                 PluginCache pluginCache = sessionMap.get(request.getSession().getId());
-                if (pluginCache != null && pluginCache.getDsn() != null) {
-                    currentSchema = pluginCache.getDsn().getDatabase();
+                if (pluginCache != null) {
+                    currentSchema = pluginCache.getCurrentSchema();
                 }
                 List<Table> tables = Db2Util.extractTableFromSQL(sql, currentSchema);
                 response.addAllTables(tables);

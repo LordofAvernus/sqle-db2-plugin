@@ -6,7 +6,9 @@ import com.actiontech.db2plugin.context.Context;
 import com.actiontech.db2plugin.grpc.*;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.actiontech.db2plugin.util.Db2Util;
-import com.alibaba.druid.support.json.JSONUtils;
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
+import com.google.protobuf.ProtocolStringList;
 import io.grpc.testing.GrpcServerRule;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.exception.ExceptionUtils;
@@ -22,6 +24,7 @@ import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static org.junit.Assert.assertEquals;
@@ -62,7 +65,7 @@ public class ExplainTest {
     public static Collection<Object[]> data() {
         return Arrays.asList(new Object[][]{
         // 查询table1
-        {"select * from table1;", "{\"classicResult\":{\"data\":{\"columns\":[{\"name\":\"operator\",\"desc\":\"Operator\"},{\"name\":\"name\",\"desc\":\"Name\"},{\"name\":\"id\",\"desc\":\"Id\"},{\"name\":\"est_cardinality\",\"desc\":\"Est. Cardinality\"},{\"name\":\"total_cost\",\"desc\":\"Total Cost\"}],\"rows\":[{\"items\":[\"Return\",\"\",\"1\",\"0.000\",\"6.770\"]},{\"items\":[\"Table Scan\",\"\",\"2\",\"0.000\",\"6.770\"]},{\"items\":[\"-\",\"TA: DB2INST1.TABLE1\",\"-\",\"0.000\",\"-\"]}]}}}"}
+        {"select * from table1;", "{\"classicResult\":{\"data\":{\"columns\":[{\"name\":\"operator\",\"desc\":\"Operator\"},{\"name\":\"name\",\"desc\":\"Name\"},{\"name\":\"id\",\"desc\":\"Id\"},{\"name\":\"est_cardinality\",\"desc\":\"Est. Cardinality\"},{\"name\":\"total_cost\",\"desc\":\"Total Cost\"}],\"rows\":[{\"items\":[\"Return\",\"\",\"1\",\"0.000\",\"0.004\"]},{\"items\":[\"Index scan\",\"\",\"2\",\"0.000\",\"0.004\"]},{\"items\":[\"-\",\"IX: DB2INST1.INDEX_NAME_1\",\"-\",\"0.000\",\"-\"]}]}}}"}
         });
     }
 
@@ -127,12 +130,42 @@ public class ExplainTest {
             Session session = Session.newBuilder().setId(sessionId).build();
             ExplainResponse explainResponse = driverBlockingStub.explain(ExplainRequest.newBuilder()
                             .setSession(session).setSql(ExplainSQL.newBuilder().setQuery(inputSql).build()).build());
+            JSONObject root = new JSONObject();
             if (explainResponse.getClassicResult() != null) {
-                realResultBuilder.append(JSONUtils.toJSONString(explainResponse.getClassicResult()));
+                JSONObject classicResult = new JSONObject();
+                JSONObject data = new JSONObject();
+
+                // columns
+                JSONArray columnsArray = new JSONArray();
+                List<TabularDataHead> columnsList = explainResponse.getClassicResult().getData().getColumnsList();
+                for (TabularDataHead tabularDataHead : columnsList) {
+                    JSONObject nameAndDesc = new JSONObject();
+                    nameAndDesc.put("name", tabularDataHead.getName());
+                    nameAndDesc.put("desc", tabularDataHead.getDesc());
+                    columnsArray.add(nameAndDesc);
+                }
+                data.put("columns", columnsArray);
+
+                // rows
+                JSONArray rowsArray = new JSONArray();
+                List<TabularDataRows> rowsList = explainResponse.getClassicResult().getData().getRowsList();
+                JSONObject items;
+                for (TabularDataRows tabularDataRows : rowsList) {
+                    items = new JSONObject();
+                    JSONArray itemArray = new JSONArray();
+                    ProtocolStringList itemsList = tabularDataRows.getItemsList();
+                    itemArray.addAll(itemsList);
+                    items.put("items",itemArray);
+                    rowsArray.add(items);
+                }
+                data.put("rows", rowsArray);
+                classicResult.put("data", data);
+                root.put("classicResult", classicResult);
             }
-            assertEquals(expectedResult, realResultBuilder);
+            realResultBuilder.append(root.toJSONString());
+            assertEquals(expectedResult, realResultBuilder.toString());
         } catch (Throwable e) {
-            fail(String.format("%s测试sql:%s\n目标:%s\n实际：%s",
+            fail(String.format("%s测试sql:%s\n目标:%s\n实际:%s",
                     ExceptionUtils.getFullStackTrace(e), inputSql, expectedResult, realResultBuilder));
         }
     }
