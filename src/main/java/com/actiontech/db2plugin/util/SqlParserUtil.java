@@ -790,33 +790,6 @@ public class SqlParserUtil {
                 list.add(name);
             }
         }
-
-        @Override
-        public void enterInsertStatement(DB2Parser.InsertStatementContext ctx) {
-            DB2Parser.TableNameContext tableNameContext = ctx.tableName();
-            if (tableNameContext != null) {
-                String name = tableNameContext.getText();
-                list.add(name);
-            }
-        }
-
-        @Override
-        public void enterSearchedUpdate(DB2Parser.SearchedUpdateContext ctx) {
-            DB2Parser.TableNameContext tableNameContext = ctx.tableName();
-            if (tableNameContext != null) {
-                String name = tableNameContext.getText();
-                list.add(name);
-            }
-        }
-
-        @Override
-        public void enterSearchedDelete(DB2Parser.SearchedDeleteContext ctx) {
-            DB2Parser.TableNameContext tableNameContext = ctx.tableName();
-            if (tableNameContext != null) {
-                String name = tableNameContext.getText();
-                list.add(name);
-            }
-        }
     }
 
     /**
