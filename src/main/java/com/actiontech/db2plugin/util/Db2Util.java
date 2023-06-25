@@ -1205,4 +1205,31 @@ public class Db2Util {
             closeStatement(statement);
         }
     }
+
+    public static boolean getFunction(Connection connection, String schemaName, String functionName) {
+        boolean flag = false;
+        Statement st = null;
+        ResultSet rs = null;
+        String querySql;
+        try {
+            if (StringUtils.isEmpty(schemaName)) {
+                schemaName = connection.getSchema();
+            }
+            //是否存在序列
+            querySql = String.format("SELECT * FROM SYSIBM.ROUTINES WHERE ROUTINE_TYPE = 'FUNCTION' " +
+                            " AND ROUTINE_SCHEMA = '%s' AND ROUTINE_NAME = '%s';", schemaName.trim().toUpperCase(),
+                    functionName.trim().toUpperCase());
+            st = connection.createStatement();
+            rs = st.executeQuery(querySql);
+            while (rs.next()) {
+                flag = true;
+            }
+        } catch (SQLException e) {
+            log.error(ExceptionUtils.getFullStackTrace(e));
+        } finally {
+            closeStatement(st);
+            closeResultSet(rs);
+        }
+        return flag;
+    }
 }
