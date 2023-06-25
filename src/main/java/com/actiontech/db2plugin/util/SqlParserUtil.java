@@ -1175,6 +1175,11 @@ public class SqlParserUtil {
             if (this.context.getSchemas().get(schemaName) == null) {
                 return;
             }
+
+            if (!this.context.isExistIndex(schemaName, "", indexName)) {
+                return;
+            }
+
             List<IndexInfo> indexInfoList = this.context.getSchemas().get(schemaName).getIndexInfoList()
                     .stream().filter(q -> q.getIndexName().equalsIgnoreCase(indexName)).collect(Collectors.toList());
             if (CollectionUtils.isNotEmpty(indexInfoList)) {
@@ -1343,6 +1348,17 @@ public class SqlParserUtil {
                         return;
                     }
                     break;
+                case "DROP":
+                    columnName = ctx.columnName().getText();
+                    finalColumnName = columnName;
+                    // 列不存在，不能删除
+                    if (tableInfo.getColumnInfoList()
+                            .stream().noneMatch(q -> q.getColumnName().equalsIgnoreCase(finalColumnName))) {
+                        contextResponse.setCode(0);
+                        contextResponse.setMessage(String.format("列名:%s不存在",columnName));
+                        return;
+                    }
+                    break;
                 default:
                     break;
             }
@@ -1499,9 +1515,8 @@ public class SqlParserUtil {
                 contextResponse.setCode(1);
                 return;
             }
-            boolean isExist = this.context.getSchemas().get(schemaName).getIndexInfoList()
-                    .stream().anyMatch(q -> q.getIndexName().equalsIgnoreCase(indexName));
-            if (!isExist) {
+
+            if (!this.context.isExistIndex(schemaName, "", indexName)) {
                 contextResponse.setCode(0);
                 contextResponse.setMessage(String.format("Drop索引:%s不存在", indexNameContext.getText()));
             }

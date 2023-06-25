@@ -62,9 +62,21 @@ public class GenRollbackSqlTest {
                 {"drop table t1", "CREATE TABLE T1.t1 (ID int NOT NULL, NAME varchar(255) NOT NULL, AGE int, CONSTRAINT con_unique PRIMARY KEY (id, name));"},
                 {"drop table T1.t1", "CREATE TABLE T1.t1 (ID int NOT NULL, NAME varchar(255) NOT NULL, AGE int, CONSTRAINT con_unique PRIMARY KEY (id, name));"},
 
-                // add constraint
-                {"alter table t1 add constraint pk_t1 primary key (a)", "ALTER TABLE T1.t1 DROP CONSTRAINT pk_t1;"},
-                {"alter table t13.t1 add constraint pk_t1 primary key (a)", "ALTER TABLE t13.t1 DROP CONSTRAINT pk_t1;"},
+                // add primary key constraint
+                {"alter table t1 add constraint pk_t1 primary key (a)", "ALTER TABLE T1.t1 DROP PRIMARY KEY;"},
+                {"alter table t13.t1 add constraint pk_t1 primary key (a)", "ALTER TABLE t13.t1 DROP PRIMARY KEY;"},
+
+                // add unique constraint
+                {"alter table t1 add constraint uk_t1 unique(a)", "ALTER TABLE T1.t1 DROP CONSTRAINT uk_t1;"},
+                {"alter table t13.t1 add constraint uk_t1 unique(a)", "ALTER TABLE t13.t1 DROP CONSTRAINT uk_t1;"},
+
+                // add foreign key constraint
+                {"alter table t1 add constraint fk_t1 FOREIGN KEY(a) REFERENCES t2(a)", "ALTER TABLE T1.t1 DROP CONSTRAINT fk_t1;"},
+                {"alter table t13.t1 add constraint fk_t1 FOREIGN KEY(a) REFERENCES t2(a)", "ALTER TABLE t13.t1 DROP CONSTRAINT fk_t1;"},
+
+                // add check constraint
+                {"alter table t1 add constraint ck_t1 CHECK(a >= 18)", "ALTER TABLE T1.t1 DROP CONSTRAINT ck_t1;"},
+                {"alter table t13.t1 add constraint ck_t1 CHECK(a >= 18)", "ALTER TABLE t13.t1 DROP CONSTRAINT ck_t1;"},
 
                 // add column
                 {"alter table t1 add column b int", "ALTER TABLE T1.t1 DROP COLUMN b;"},

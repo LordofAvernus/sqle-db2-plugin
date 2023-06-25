@@ -428,6 +428,33 @@ public class Db2Util {
     }
 
     /**
+     * 根据索引名获取表名
+     * @param conn db数据库连接
+     * @param schema schema
+     * @param index 索引名
+     * @return 表名
+     * @throws Throwable
+     */
+    public static String getTableNameByIndexName(Connection conn, String schema, String index) {
+        String tableName = "";
+        try {
+            String sql = "SELECT T.TABNAME FROM SYSCAT.TABLES T JOIN SYSCAT.INDEXES I" +
+                    " ON T.TABSCHEMA = I.TABSCHEMA AND T.TABNAME = I.TABNAME " +
+                    " WHERE T.TABSCHEMA = ? AND I.INDNAME = ?";
+            PreparedStatement preparedStatement = conn.prepareStatement(sql);
+            preparedStatement.setString(1, schema.trim().toUpperCase());
+            preparedStatement.setString(2, index.trim().toUpperCase());
+            ResultSet resultSet = preparedStatement.executeQuery();
+            if (resultSet.next()) {
+                tableName = resultSet.getString("TABNAME");
+            }
+        } catch (SQLException e) {
+            log.error("getTableNameByIndexName error:{}", ExceptionUtils.getFullStackTrace(e));
+        }
+        return tableName;
+    }
+
+    /**
      * 获取所有索引
      *
      * @param connection 数据库连接
@@ -974,14 +1001,18 @@ public class Db2Util {
         Map<String, String> tableMap = tableDDLMap.get(schema);
         if (tableMap == null) {
             String indexDDL = getTableDDL(conn, sessionID, schema, table);
-            tableMap = new HashMap<>(100);
-            tableMap.put(table, indexDDL);
-            tableDDLMap.put(schema, tableMap);
+            if (StringUtils.isNotEmpty(indexDDL)) {
+                tableMap = new HashMap<>(100);
+                tableMap.put(table, indexDDL);
+                tableDDLMap.put(schema, tableMap);
+            }
         } else if (tableMap.get(table) == null) {
             String indexDDL = getTableDDL(conn, sessionID, schema, table);
-            tableMap.put(table, indexDDL);
+            if (StringUtils.isNotEmpty(indexDDL)) {
+                tableMap.put(table, indexDDL);
+            }
         }
-        return tableMap.get(table);
+        return tableMap == null ? "" : tableMap.get(table);
     }
 
     public static String getTableDDL(Connection conn, String sessionId, String schema, String table)

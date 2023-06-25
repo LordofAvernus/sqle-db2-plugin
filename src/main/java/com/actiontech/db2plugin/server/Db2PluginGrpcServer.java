@@ -454,6 +454,14 @@ public class Db2PluginGrpcServer {
                         continue;
                     }
 
+                    // 校验基础对象(schema、table、索引)
+                    ContextResponse contextResponse = SqlParserUtil.validateBasicObject(sessionId, sql);
+                    if (contextResponse.getCode() == 0 && StringUtils.isNotEmpty(contextResponse.getMessage())) {
+                        AuditResult auditResult = AuditResult.newBuilder().setLevel(RuleConstant.WARN)
+                                .setMessage(contextResponse.getMessage()).build();
+                        auditResults.addResults(auditResult);
+                    }
+
                     // 遍历匹配所有规则
                     for (AbstractRuleHandler rule : rules) {
                         log.info(String.format("Audit规则：[%s][%s]开始;", rule.getName(), rule.getDesc()));
@@ -503,10 +511,9 @@ public class Db2PluginGrpcServer {
                 String sql = StringUtils.trim(request.getSql().getQuery());
                 resp.setSql(RollbackSQL.newBuilder()
                         .setQuery(new GenRollbackSql(connection,sessionId).getRollbackSql(sql)));
-                response.onNext(resp.build());
-                response.onCompleted();
             } catch (SqlNotSupportException e) {
                 rollbackSqlBuilder.setMessage(e.getMessage());
+                resp.setSql(rollbackSqlBuilder);
             } catch (Throwable e) {
                 log.error("genRollbackSql method exception:{}", ExceptionUtils.getFullStackTrace(e));
                 if (e instanceof ParserException) {
@@ -514,8 +521,8 @@ public class Db2PluginGrpcServer {
                 } else {
                     rollbackSqlBuilder.setMessage("");
                 }
+                resp.setSql(rollbackSqlBuilder);
             }
-            resp.setSql(rollbackSqlBuilder);
             response.onNext(resp.build());
             response.onCompleted();
         }
@@ -596,13 +603,6 @@ public class Db2PluginGrpcServer {
             // 遍历匹配所有规则
             AuditResult auditResult;
             try {
-                // 校验基础对象
-                ContextResponse contextResponse = SqlParserUtil.validateBasicObject(rule.sessionId, sql);
-                if (contextResponse.getCode() == 0 && StringUtils.isNotEmpty(contextResponse.getMessage())) {
-                    auditResult = AuditResult.newBuilder().setLevel(RuleConstant.WARN)
-                            .setMessage(contextResponse.getMessage()).build();
-                    auditResults.addResults(auditResult);
-                }
                 // 规则校验
                 Response response = rule.handle(sql, sqls);
                 if (StringUtils.isNotEmpty(response.getLevel())) {

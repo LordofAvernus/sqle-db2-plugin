@@ -53,11 +53,9 @@ public class Rule7 extends AbstractRuleHandler {
             parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
             // 解析SQL为语法树
             ParseTree tree = parser.sqlStatement();
-            PrimaryKeySqlVisitor visitor = new PrimaryKeySqlVisitor();
+            PrimaryKeySqlVisitor visitor = new PrimaryKeySqlVisitor(response, level);
             visitor.visit(tree);
-            if (visitor.hasPrimaryKey != null && !visitor.hasPrimaryKey) {
-                return new Response(level, desc);
-            }
+            return visitor.response;
         } catch (Throwable e) {
             throw e;
         } finally {
@@ -65,35 +63,30 @@ public class Rule7 extends AbstractRuleHandler {
                 Db2PluginGrpcServer.pool.releaseParser(parser);
             }
         }
-        return response;
     }
 
     @Data
     @EqualsAndHashCode(callSuper = false)
     static class PrimaryKeySqlVisitor extends DB2ParserBaseVisitor<String> {
-        // 判断是否含有主键
-        Boolean hasPrimaryKey = false;
+        private Response response;
+        private String level;
+        public PrimaryKeySqlVisitor(Response response, String level) {
+            this.response = response;
+            this.level = level;
+        }
         @Override
         public String visitCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
-            for (DB2Parser.CreateTableColumnDefinitionContext columnDefinitionContext : ctx.createTableColumnDefinition()) {
-                if (columnDefinitionContext.PRIMARY() != null) {
+            boolean hasPrimaryKey = false;
+            for (DB2Parser.CreateTableColumnDefinitionContext context : ctx.createTableColumnDefinition()) {
+                if (context.PRIMARY() != null) {
                     hasPrimaryKey = true;
                     break;
                 }
             }
+            if (!hasPrimaryKey) {
+                this.response.setLevel(this.level);
+            }
             return super.visitCreateTableStatement(ctx);
-        }
-
-        @Override
-        public String visitCreateSchemaStatement(DB2Parser.CreateSchemaStatementContext ctx) {
-            hasPrimaryKey = null;
-            return super.visitCreateSchemaStatement(ctx);
-        }
-
-        @Override
-        public String visitDropSchemaClause(DB2Parser.DropSchemaClauseContext ctx) {
-            hasPrimaryKey = null;
-            return super.visitDropSchemaClause(ctx);
         }
     }
 }

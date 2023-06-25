@@ -1,5 +1,7 @@
 package com.actiontech.db2plugin.util;
 
+import com.actiontech.db2plugin.antlr4.DB2Parser;
+import com.actiontech.db2plugin.antlr4.DB2ParserBaseListener;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.exception.SqlNotSupportException;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
@@ -11,6 +13,8 @@ import com.alibaba.druid.sql.ast.expr.SQLIdentifierExpr;
 import com.alibaba.druid.sql.ast.expr.SQLPropertyExpr;
 import com.alibaba.druid.sql.ast.statement.*;
 import com.alibaba.druid.sql.dialect.db2.ast.stmt.DB2CreateTableStatement;
+import com.alibaba.druid.sql.parser.ParserException;
+import org.antlr.v4.runtime.tree.ParseTreeWalker;
 import org.apache.commons.lang.StringUtils;
 import org.apache.logging.log4j.util.Strings;
 
@@ -19,6 +23,7 @@ import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 生成回滚sql类
@@ -35,9 +40,9 @@ public class GenRollbackSql {
     }
 
     public String getRollbackSql(String sql) throws SqlNotSupportException {
-        List<SQLStatement> sqlStatementList = SQLUtils.parseStatements(sql, RuleConstant.DB_TYPE);
-        SQLStatement stmt = sqlStatementList.get(0);
         try {
+            List<SQLStatement> sqlStatementList = SQLUtils.parseStatements(sql, RuleConstant.DB_TYPE);
+            SQLStatement stmt = sqlStatementList.get(0);
             if (stmt instanceof SQLSelectStatement) {
                 return "";
             }
@@ -57,7 +62,7 @@ public class GenRollbackSql {
                 } else if (stmt instanceof SQLDropTableStatement) {
                     return getDropTableStmtRollbackSql((SQLDropTableStatement) stmt);
                 } else {
-                    throw new SqlNotSupportException("目前还不支持生成该DROP类型的回滚语句");
+                    return generateSchemaRollbackSql(sql,"目前还不支持生成该DROP类型的回滚语句");
                 }
             } else if (stmt instanceof SQLAlterStatement) {
                 if (stmt instanceof SQLAlterTableStatement) {
@@ -98,8 +103,41 @@ public class GenRollbackSql {
             } else {
                 throw new SqlNotSupportException("目前还不支持生成该类型的回滚语句");
             }
+        } catch (ParserException e) {
+            // 使用antlr生成创建和删除schema的回滚SQL
+            return generateSchemaRollbackSql(sql, "目前还不支持生成该类型的回滚语句");
         } catch (Throwable e) {
             throw new SqlNotSupportException(e.getMessage());
+        }
+    }
+
+    /**
+     * antlr生成schema的回滚sql
+     * @param sql sql语句
+     * @param errorMsg 错误信息
+     * @return 回滚sql
+     * @throws SqlNotSupportException
+     */
+    private static String generateSchemaRollbackSql(String sql, String errorMsg) throws SqlNotSupportException {
+        // 使用antlr生成创建和删除schema的回滚SQL
+        DB2Parser parser = null;
+        try {
+            parser = Db2PluginGrpcServer.pool.borrowParser(sql.trim(), 5, TimeUnit.SECONDS);
+            ParseTreeWalker walker = new ParseTreeWalker();
+            RollbackSqlListener listener = new RollbackSqlListener();
+            walker.walk(listener, parser.sqlStatement());
+            if (listener.rollbackSql.length() == 0) {
+                throw new RuntimeException(errorMsg);
+            } else {
+                return listener.rollbackSql.toString();
+            }
+        } catch (Throwable ex) {
+            // 返回空字符串
+            return "";
+        } finally {
+            if (parser != null) {
+                Db2PluginGrpcServer.pool.releaseParser(parser);
+            }
         }
     }
 
@@ -128,8 +166,15 @@ public class GenRollbackSql {
 
     private static String getAlterTableAddConstraintStmtRollbackSql(String table, String schema,
             SQLAlterTableAddConstraint alterTableAddConstraint) {
-        String constraintName = alterTableAddConstraint.getConstraint().getName().getSimpleName();
-        return String.format("ALTER TABLE %s.%s DROP CONSTRAINT %s;", schema, table, constraintName);
+        String rollbackSql;
+        SQLConstraint sqlConstraint = alterTableAddConstraint.getConstraint();
+        if (sqlConstraint instanceof SQLPrimaryKeyImpl) {
+            rollbackSql = String.format("ALTER TABLE %s.%s DROP PRIMARY KEY;", schema, table);
+        } else {
+            String constraintName = alterTableAddConstraint.getConstraint().getName().getSimpleName();
+            rollbackSql = String.format("ALTER TABLE %s.%s DROP CONSTRAINT %s;", schema, table, constraintName);
+        }
+        return rollbackSql;
     }
 
     private static String getAlterTableDropConstraintStmtRollbackSql(String schema, String table,
@@ -322,6 +367,9 @@ public class GenRollbackSql {
                                                               SQLAlterTableDropColumnItem alterTableDropColumnItem)
             throws Throwable {
         String tableDDL = Db2Util.getTableDDLByCache(connection, sessionId, schema, table);
+        if (StringUtils.isEmpty(tableDDL)) {
+            return "";
+        }
         SQLCreateTableStatement createTableStmt
                 = (SQLCreateTableStatement) SQLUtils.parseSingleStatement(tableDDL, RuleConstant.DB_TYPE);
         HashMap<String, SQLColumnDefinition> oldColDefine = new HashMap<>();
@@ -337,6 +385,9 @@ public class GenRollbackSql {
         LinkedList<String> rollbackSqlList = new LinkedList<>();
         for (SQLName column : columnList) {
             String columnName = column.getSimpleName().toUpperCase();
+            if (!oldColDefine.containsKey(columnName)) {
+                continue;
+            }
             SQLColumnDefinition colDefine = oldColDefine.get(columnName);
             List<SQLColumnConstraint> constraintList = colDefine.getConstraints();
             LinkedList<String> ConstraintList = new LinkedList<>();
@@ -396,6 +447,22 @@ public class GenRollbackSql {
         }
         String table = stmt.getTableName();
         return String.format("DROP TABLE %s.%s;", schema, table);
+    }
+
+    private static class RollbackSqlListener extends DB2ParserBaseListener {
+        private StringBuilder rollbackSql = new StringBuilder(100);
+
+        @Override
+        public void enterCreateSchemaStatement(DB2Parser.CreateSchemaStatementContext ctx) {
+            String schema = ctx.schemaName().getText().trim().toUpperCase();
+            rollbackSql.append("DROP SCHEMA ").append(schema);
+        }
+
+        @Override
+        public void enterDropSchemaClause(DB2Parser.DropSchemaClauseContext ctx) {
+            String schema = ctx.schemaName().getText().trim().toUpperCase();
+            rollbackSql.append("CREATE SCHEMA ").append(schema);
+        }
     }
 }
 
