@@ -40,7 +40,7 @@ public class Db2Util {
             "EXPLAIN_STREAM", "OBJECT_METRICS");
     private static final String explainFunction = "EXPLAIN_GET_MSGS";
 
-    public static List<ExplainRecord> explainPlan(String rawSql, Connection conn) throws Throwable {
+    public static List<ExplainRecord> explainPlan(String sessionId, String rawSql, Connection conn) throws Throwable {
         List<ExplainRecord> resultList = new ArrayList<>();
         PreparedStatement preparedStatement = null;
         Set<String> schemaTables;
@@ -113,6 +113,12 @@ public class Db2Util {
                     deleteExplainTables(conn);
                 } catch (Throwable e) {
                     throw e;
+                }
+            } else {
+                Map<String, List<ExplainRecord>> explainMap
+                        = Db2PluginGrpcServer.sessionMap.get(sessionId).getExplainMap();
+                if (explainMap.containsKey(rawSql)) {
+                    explainMap.remove(rawSql);
                 }
             }
         }
@@ -306,7 +312,7 @@ public class Db2Util {
         }
         if (explainPlanRecords == null) {
             Connection conn = Db2PluginGrpcServer.sessionMap.get(sessionId).getConn();
-            explainPlanRecords = explainPlan(sql, conn);
+            explainPlanRecords = explainPlan(sessionId, sql, conn);
         }
         if (CollectionUtils.isNotEmpty(explainPlanRecords)) {
             // 将查询执行计划结果值放入当前会话的缓存中
@@ -1082,14 +1088,15 @@ public class Db2Util {
     /**
      * 是否全表扫描(通过执行计划)
      *
+     * @param sessionId  会话id
      * @param conn  数据库连接
      * @param query sql
      * @return true：是；false:否
      */
-    public static boolean isFullTableScanByExplain(Connection conn, String query) {
+    public static boolean isFullTableScanByExplain(String sessionId, Connection conn, String query) {
         boolean result = false;
         try {
-            List<ExplainRecord> explainRecords = explainPlan(query, conn);
+            List<ExplainRecord> explainRecords = explainPlan(sessionId, query, conn);
             for (ExplainRecord ex : explainRecords) {
                 if (RuleConstant.TBSCAN.contains(ex.operator)) {
                     result = true;

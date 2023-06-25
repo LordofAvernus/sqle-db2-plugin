@@ -67,7 +67,7 @@ public class Rule42 extends AbstractRuleHandler {
         try {
             parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
             ParseTreeWalker walker = new ParseTreeWalker();
-            Rule42Listener listener = new Rule42Listener(connection, sql);
+            Rule42Listener listener = new Rule42Listener(sessionId, connection, sql);
             walker.walk(listener, parser.sqlStatement());
             List<String> list = listener.tableSpaceSize;
             if (CollectionUtils.isNotEmpty(list)) {
@@ -96,10 +96,12 @@ public class Rule42 extends AbstractRuleHandler {
     @Data
     private static class Rule42Listener extends DB2ParserBaseListener {
         private List<String> tableSpaceSize = new ArrayList<>();
+        private String sessionId;
         Connection connection;
         String query = "";
 
-        public Rule42Listener(Connection connection, String query) {
+        public Rule42Listener(String sessionId, Connection connection, String query) {
+            this.sessionId = sessionId;
             this.connection = connection;
             this.query = query;
         }
@@ -113,7 +115,7 @@ public class Rule42 extends AbstractRuleHandler {
             if (tableNameContext.schemaName() != null) {
                 schemaName = tableNameContext.schemaName().getText();
             }
-            boolean result = isFullTableScan(connection, query);
+            boolean result = isFullTableScan(sessionId, connection, query);
             computerTableSpaceSize(schemaName, tableName, result);
         }
 
@@ -126,7 +128,7 @@ public class Rule42 extends AbstractRuleHandler {
             if (tableNameContext.schemaName() != null) {
                 schemaName = tableNameContext.schemaName().getText();
             }
-            boolean result = isFullTableScan(connection, query);
+            boolean result = isFullTableScan(sessionId, connection, query);
             computerTableSpaceSize(schemaName, tableName, result);
         }
 
@@ -138,7 +140,7 @@ public class Rule42 extends AbstractRuleHandler {
             if (tableNameContext.schemaName() != null) {
                 schemaName = tableNameContext.schemaName().getText();
             }
-            boolean result = isFullTableScan(connection, query);
+            boolean result = isFullTableScan(sessionId, connection, query);
             computerTableSpaceSize(schemaName, tableName, result);
         }
 
@@ -150,19 +152,20 @@ public class Rule42 extends AbstractRuleHandler {
             if (tableNameContext.schemaName() != null) {
                 schemaName = tableNameContext.schemaName().getText();
             }
-            boolean result = isFullTableScan(connection, query);
+            boolean result = isFullTableScan(sessionId, connection, query);
             computerTableSpaceSize(schemaName, tableName, result);
         }
 
         /**
          * 是否全表扫描
          *
+         * @param sessionId 会话id
          * @param connection 数据库连接
          * @param query      sql
          * @return true：是全表；false：不是全表
          */
-        private boolean isFullTableScan(Connection connection, String query) {
-            return Db2Util.isFullTableScanByExplain(connection, query);
+        private boolean isFullTableScan(String sessionId, Connection connection, String query) {
+            return Db2Util.isFullTableScanByExplain(sessionId, connection, query);
         }
 
         /**
