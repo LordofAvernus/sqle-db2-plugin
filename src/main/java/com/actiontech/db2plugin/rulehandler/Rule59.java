@@ -7,7 +7,6 @@ import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
-import com.actiontech.db2plugin.util.Db2Util;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
@@ -35,9 +34,9 @@ public class Rule59 extends AbstractRuleHandler {
     /**
      * 支持的SQL类型列表
      */
-    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DDL, SqlTypeEnum.DCL, SqlTypeEnum.DML);
+    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DDL);
     String name = "Db2_059";
-    String desc = "禁止使用自定义函数";
+    String desc = "禁止创建自定义函数";
     String annotation = "自定义函数，维护成本较高";
     String category = RuleConstant.RULE_TYPE_USAGE_SUGGESTION;
     String level = RuleConstant.ERROR;
@@ -80,70 +79,6 @@ public class Rule59 extends AbstractRuleHandler {
         @Override
         public void enterCreateFunctionStatement(DB2Parser.CreateFunctionStatementContext ctx) {
             flag = true;
-        }
-
-        @Override
-        public void enterAlterFunctionStatement(DB2Parser.AlterFunctionStatementContext ctx) {
-            String schemaName = "";
-            String functionName = "";
-            DB2Parser.AlterFunctionStatementExternalContext externalContext = ctx.alterFunctionStatementExternal();
-            if (externalContext != null && externalContext.functionDesignator1() != null) {
-                DB2Parser.FunctionNameContext functionContext = externalContext.functionDesignator1().functionName();
-                if (functionContext.identifier() != null) {
-                    functionName = functionContext.identifier().getText();
-                }
-                boolean function = Db2Util.getFunction(connection, schemaName, functionName);
-                if (!function) {
-                    flag = true;
-                }
-            }
-        }
-
-        @Override
-        public void enterDropFunctionClause(DB2Parser.DropFunctionClauseContext ctx) {
-            String schemaName = "";
-            String functionName = "";
-            DB2Parser.FunctionNameContext functionNameContext = ctx.functionName();
-            if (functionNameContext != null) {
-                if (functionNameContext.schemaName() != null) {
-                    schemaName = functionNameContext.schemaName().getText();
-                }
-                if (functionNameContext.identifier() != null) {
-                    functionName = functionNameContext.identifier().getText();
-                }
-                boolean function = Db2Util.getFunction(connection, schemaName, functionName);
-                if (!function) {
-                    flag = true;
-                }
-            }
-        }
-
-        @Override
-        public void enterExternalFunctionInvocation(DB2Parser.ExternalFunctionInvocationContext ctx) {
-            String schemaName = "";
-            String functionName = "";
-            DB2Parser.SqlidentifierContext sqlidentifier = ctx.sqlidentifier();
-            if (sqlidentifier != null) {
-                functionName = sqlidentifier.getText();
-            }
-            boolean function = Db2Util.getFunction(connection, schemaName, functionName);
-            if (!function) {
-                flag = true;
-            }
-        }
-
-        @Override
-        public void enterAggregateFunctionInvocation(DB2Parser.AggregateFunctionInvocationContext ctx) {
-            String schemaName = "";
-            String functionName = "";
-            DB2Parser.AggregateFunctionContext aggregateFunction = ctx.aggregateFunction();
-            if (aggregateFunction != null) {
-                functionName = aggregateFunction.getText();
-            }
-            boolean function = Db2Util.getFunction(connection, schemaName, functionName);
-            if (!function) {
-                flag = true;
-            }
         }
     }
 }
