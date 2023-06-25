@@ -4683,9 +4683,11 @@ aggregateFunctionInvocation
 	| percentileDiscFunction
 	| percentRankFunction
 	| xmlaggFunction
-	| ((schemaName DOT)? aggregateFunction LPAREN DISTINCT? (expression | SPLAT) RPAREN)
+	| ((schemaName DOT)? aggregateFunction LPAREN DISTINCT? (expr (',' expr)*)? RPAREN)
 	)
 	;
+
+expr : expression | SPLAT ;
 
 regressionFunctionInvocation
 	: ((schemaName DOT)? regressionFunction

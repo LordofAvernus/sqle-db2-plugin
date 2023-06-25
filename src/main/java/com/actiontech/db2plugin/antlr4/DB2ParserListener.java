@@ -5608,6 +5608,16 @@ public interface DB2ParserListener extends ParseTreeListener {
 	 */
 	void exitAggregateFunctionInvocation(DB2Parser.AggregateFunctionInvocationContext ctx);
 	/**
+	 * Enter a parse tree produced by {@link DB2Parser#expr}.
+	 * @param ctx the parse tree
+	 */
+	void enterExpr(DB2Parser.ExprContext ctx);
+	/**
+	 * Exit a parse tree produced by {@link DB2Parser#expr}.
+	 * @param ctx the parse tree
+	 */
+	void exitExpr(DB2Parser.ExprContext ctx);
+	/**
 	 * Enter a parse tree produced by {@link DB2Parser#regressionFunctionInvocation}.
 	 * @param ctx the parse tree
 	 */
