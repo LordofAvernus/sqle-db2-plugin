@@ -21,7 +21,6 @@ import org.apache.commons.lang.exception.ExceptionUtils;
 import java.sql.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.stream.Collectors;
 
 /**
  * 获取数据库链接类
@@ -913,7 +912,7 @@ public class Db2Util {
                     }
                 }
             }
-            if (objectList.size() > 0) {
+            if (CollectionUtils.isEmpty(objectList)) {
                 flag = true;
             }
         } catch (SQLException e) {
