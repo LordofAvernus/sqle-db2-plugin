@@ -15,7 +15,6 @@ import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
 import org.apache.commons.collections4.CollectionUtils;
-import org.apache.commons.lang.StringUtils;
 
 import java.sql.*;
 import java.util.ArrayList;
@@ -69,9 +68,9 @@ public class Rule41 extends AbstractRuleHandler {
             ParseTreeWalker walker = new ParseTreeWalker();
             Rule41Listener listener = new Rule41Listener(connection);
             walker.walk(listener, parser.sqlStatement());
-            int tableSpaceSize = Integer.valueOf(listener.tableSpaceSize);
+            Long tableSpaceSize = Long.valueOf(listener.tableSpaceSize);
             if (tableSpaceSize > 0) {
-                float size = (float)tableSpaceSize / 1024 / 1024;
+                float size = (float) tableSpaceSize / 1024 / 1024;
                 if (size > value) {
                     response.setLevel(level);
                     response.setMessage(desc);
@@ -138,16 +137,12 @@ public class Rule41 extends AbstractRuleHandler {
 
         private void packageSpace(DB2Parser.AlterTableStatementContext ctx, String schemaName) {
             DB2Parser.AlterTableNameContext alterTableNameContext = ctx.alterTableName();
-            String tableName = alterTableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            String tableName = alterTableNameContext.identifier().getText();
             if (alterTableNameContext.schemaName() != null) {
                 schemaName = alterTableNameContext.schemaName().getText();
             }
-            // 通过表名获取当前表对应的表空间名称
-            String tableSpaceName = Db2Util.getTableSpace(connection, schemaName, tableName, 1);
-            if (StringUtils.isNotEmpty(tableSpaceName)) {
-                // 获取表空间大小
-                tableSpaceSize = Db2Util.getTableSpace(connection, schemaName, tableSpaceName, 2);
-            }
+            // 通过表名获取当前表对应的表大小
+            tableSpaceSize = Db2Util.getTableSize(connection, schemaName, tableName);
         }
     }
 }

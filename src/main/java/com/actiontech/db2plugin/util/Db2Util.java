@@ -428,9 +428,10 @@ public class Db2Util {
 
     /**
      * 根据索引名获取表名
-     * @param conn db数据库连接
+     *
+     * @param conn   db数据库连接
      * @param schema schema
-     * @param index 索引名
+     * @param index  索引名
      * @return 表名
      * @throws Throwable
      */
@@ -689,10 +690,9 @@ public class Db2Util {
      * @param connection db连接
      * @param schemaName schema
      * @param tableName  表名
-     * @param type       查询jdbc类型
      * @return 表空间名
      */
-    public static String getTableSpace(Connection connection, String schemaName, String tableName, Integer type) {
+    public static String getTableSize(Connection connection, String schemaName, String tableName) {
         String flag = "";
         Statement st = null;
         ResultSet rs = null;
@@ -701,27 +701,13 @@ public class Db2Util {
             if (StringUtils.isEmpty(schemaName)) {
                 schemaName = connection.getSchema();
             }
-            switch (type) {
-                case 1:
-                    // 获取表的空间名称
-                    querySql = String.format("SELECT TBSPACE FROM SYSCAT.TABLES WHERE  tabschema = '%s' AND tabname = '%s';", schemaName.toUpperCase(), tableName.toUpperCase());
-                    st = connection.createStatement();
-                    rs = st.executeQuery(querySql);
-                    while (rs.next()) {
-                        flag = rs.getString("TBSPACE");
-                    }
-                    break;
-                case 2:
-                    // 获取表的表空间大小
-                    querySql = String.format("SELECT tbsp_total_size_kb from SYSIBMADM.TBSP_UTILIZATION WHERE tbsp_name = '%s';", tableName.toUpperCase());
-                    st = connection.createStatement();
-                    rs = st.executeQuery(querySql);
-                    while (rs.next()) {
-                        flag = rs.getString("tbsp_total_size_kb");
-                    }
-                    break;
-                default:
-                    break;
+            // 获取表大小
+            querySql = String.format("select  NPAGES*4096 AS DATA_SIZE from syscat.tables where TABSCHEMA='%s' " +
+                    "and TABNAME='%s';", schemaName.trim().toUpperCase(), tableName.trim().toUpperCase());
+            st = connection.createStatement();
+            rs = st.executeQuery(querySql);
+            while (rs.next()) {
+                flag = rs.getString("DATA_SIZE");
             }
         } catch (SQLException e) {
             log.error(ExceptionUtils.getFullStackTrace(e));

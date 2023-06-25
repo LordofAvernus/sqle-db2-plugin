@@ -15,7 +15,6 @@ import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
 import org.apache.commons.collections4.CollectionUtils;
-import org.apache.commons.lang.StringUtils;
 
 import java.sql.Connection;
 import java.util.ArrayList;
@@ -72,7 +71,7 @@ public class Rule42 extends AbstractRuleHandler {
             List<String> list = listener.tableSpaceSize;
             if (CollectionUtils.isNotEmpty(list)) {
                 for (String spaceSize : list) {
-                    Integer tableSpaceSize = Integer.valueOf(spaceSize);
+                    Long tableSpaceSize = Long.valueOf(spaceSize);
                     if (tableSpaceSize > 0) {
                         float size = tableSpaceSize.floatValue() / 1024 / 1024;
                         if (size > value) {
@@ -156,9 +155,10 @@ public class Rule42 extends AbstractRuleHandler {
 
         /**
          * 是否全表扫描
+         *
          * @param connection 数据库连接
          * @param schemaName schema
-         * @param query sql
+         * @param query      sql
          * @return true：是全表；false：不是全表
          */
         private boolean isFullTableScan(Connection connection, String schemaName, String query) {
@@ -166,20 +166,17 @@ public class Rule42 extends AbstractRuleHandler {
         }
 
         /**
-         *  计算表空间大小
+         * 计算表空间大小
+         *
          * @param schemaName schema
-         * @param tableName 表名
-         * @param result 是否执行计划
+         * @param tableName  表名
+         * @param result     是否执行计划
          */
         private void computerTableSpaceSize(String schemaName, String tableName, boolean result) {
             if (result) {
-                // 通过表名获取当前表对应的表空间名称
-                String tableSpaceName = Db2Util.getTableSpace(connection, schemaName, tableName, 1);
-                if (StringUtils.isNotEmpty(tableSpaceName)) {
-                    // 获取表空间大小
-                    String tableSpace = Db2Util.getTableSpace(connection, schemaName, tableSpaceName, 2);
-                    tableSpaceSize.add(tableSpace);
-                }
+                // 通过表名获取当前表对应的表大小
+                String tableSize = Db2Util.getTableSize(connection, schemaName, tableName);
+                tableSpaceSize.add(tableSize);
             }
         }
     }
