@@ -3726,7 +3726,7 @@ alterTableOptionList
 	(ADD COLUMN? alterTableColumnDefinition)
 	| (ALTER COLUMN? columnAlteration)
 	| (RENAME COLUMN sourceColumnName TO targetColumnName)
-	| (DROP COLUMN? columnName RESTRICT)
+	| (DROP COLUMN? columnName RESTRICT?)
 	| (ADD periodDefinition)
 	| (ADD (uniqueConstraint | referentialConstraint | checkConstraint))
 	| (referentialConstraint)
@@ -4244,7 +4244,7 @@ columnAlterationOptionList
 	| (SET GENERATED (ALWAYS | (BY DEFAULT)) identityAlteration?)
 	| (identityAlteration)
 	| (SET GENERATED ALWAYS? (asRowTransactionTimestampClause | asRowTransactionStartIDClause))
-	| (DROP DEFAULT)
+	| (DROP (DEFAULT | NOT NULL))
 	)
 	;
 
@@ -5597,6 +5597,7 @@ defaultClauseAllowables
 	| SESSION_USER
 	| USER
 	| CURRENT_SQLID
+	| CURRENT_DATE
 	| NULL
 	)
 	;

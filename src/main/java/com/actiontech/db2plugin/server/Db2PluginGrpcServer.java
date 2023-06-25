@@ -263,6 +263,7 @@ public class Db2PluginGrpcServer {
         public void init(InitRequest request, StreamObserver<InitResponse> responseObserver) {
             InitResponse.Builder resp = InitResponse.newBuilder();
             DSN dsn = request.getDsn();
+            String currentSchema = "";
             if (!Db2Util.isEmpty(dsn)) {
                 PreparedStatement preparedStatement = null;
                 try {
@@ -272,9 +273,10 @@ public class Db2PluginGrpcServer {
                     DriverImpl.dsn.password = dsn.getPassword();
                     DriverImpl.dsn.databaseName = dsn.getDatabase().trim();
                     conn = Db2Util.newConn(dsn);
+                    currentSchema = dsn.getDatabase().trim().toUpperCase();
                     // 切换数据库
                     if (StringUtils.isNotBlank(dsn.getDatabase().trim())) {
-                        preparedStatement = conn.prepareStatement("SET CURRENT SCHEMA = " + dsn.getDatabase().trim());
+                        preparedStatement = conn.prepareStatement("SET CURRENT SCHEMA = " + currentSchema);
                         preparedStatement.executeUpdate();
                     }
                 } catch (Throwable e) {
@@ -304,9 +306,7 @@ public class Db2PluginGrpcServer {
                 ruleList.addAll(addRequestRules(request));
                 pluginCache.setRules(ruleList);
                 pluginCache.setExplainMap(new ConcurrentHashMap<>(20));
-                if (conn != null) {
-                    pluginCache.setCurrentSchema(StringUtils.isNotEmpty(conn.getSchema()) ? conn.getSchema() : "");
-                }
+                pluginCache.setCurrentSchema(currentSchema);
                 pluginCache.setSchemaTableColumnMap(new ConcurrentHashMap<>());
                 pluginCache.setSchemaTablePkIdxMap(new ConcurrentHashMap<>());
                 pluginCache.setSchemaTableDDLMap(new ConcurrentHashMap<>());
@@ -454,6 +454,14 @@ public class Db2PluginGrpcServer {
                         continue;
                     }
 
+                    // 校验基础对象(schema、table、索引)
+                    ContextResponse contextResponse = SqlParserUtil.validateBasicObject(sessionId, sql);
+                    if (contextResponse.getCode() == 0 && StringUtils.isNotEmpty(contextResponse.getMessage())) {
+                        AuditResult auditResult = AuditResult.newBuilder().setLevel(RuleConstant.WARN)
+                                .setMessage(contextResponse.getMessage()).build();
+                        auditResults.addResults(auditResult);
+                    }
+
                     // 遍历匹配所有规则
                     for (AbstractRuleHandler rule : rules) {
                         log.info(String.format("Audit规则：[%s][%s]开始;", rule.getName(), rule.getDesc()));
@@ -503,18 +511,20 @@ public class Db2PluginGrpcServer {
                 String sql = StringUtils.trim(request.getSql().getQuery());
                 resp.setSql(RollbackSQL.newBuilder()
                         .setQuery(new GenRollbackSql(connection,sessionId).getRollbackSql(sql)));
-                response.onNext(resp.build());
-                response.onCompleted();
             } catch (SqlNotSupportException e) {
                 rollbackSqlBuilder.setMessage(e.getMessage());
                 resp.setSql(rollbackSqlBuilder);
-                response.onNext(resp.build());
-                response.onCompleted();
             } catch (Throwable e) {
                 log.error("genRollbackSql method exception:{}", ExceptionUtils.getFullStackTrace(e));
-                response.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
-                        .asException());
+                if (e instanceof ParserException) {
+                    rollbackSqlBuilder.setMessage(RuleConstant.NOT_SUPPORT_SQL);
+                } else {
+                    rollbackSqlBuilder.setMessage("");
+                }
+                resp.setSql(rollbackSqlBuilder);
             }
+            response.onNext(resp.build());
+            response.onCompleted();
         }
 
         /***
@@ -593,13 +603,6 @@ public class Db2PluginGrpcServer {
             // 遍历匹配所有规则
             AuditResult auditResult;
             try {
-                // 校验基础对象
-                ContextResponse contextResponse = SqlParserUtil.validateBasicObject(rule.sessionId, sql);
-                if (contextResponse.getCode() == 0 && StringUtils.isNotEmpty(contextResponse.getMessage())) {
-                    auditResult = AuditResult.newBuilder().setLevel(RuleConstant.WARN)
-                            .setMessage(contextResponse.getMessage()).build();
-                    auditResults.addResults(auditResult);
-                }
                 // 规则校验
                 Response response = rule.handle(sql, sqls);
                 if (StringUtils.isNotEmpty(response.getLevel())) {

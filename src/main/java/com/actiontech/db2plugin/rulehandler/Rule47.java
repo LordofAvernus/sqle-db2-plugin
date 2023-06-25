@@ -76,7 +76,7 @@ public class Rule47 extends AbstractRuleHandler {
                 for (int i = 0; i < split.length; i++) {
                     if (CollectionUtils.isNotEmpty(result)) {
                         for (String type : result) {
-                            if (split[i].toLowerCase().contains(type)) {
+                            if (type.contains(split[i].toLowerCase())) {
                                 response.setLevel(level);
                                 response.setMessage(desc);
                                 return response;
@@ -125,6 +125,13 @@ public class Rule47 extends AbstractRuleHandler {
                         dateType.add(s.alteredDataType().getText().toLowerCase());
                     });
                     result = dateType;
+                }
+            }
+            DB2Parser.AlterTableColumnDefinitionContext definitionContext = ctx.alterTableColumnDefinition();
+            if (definitionContext != null) {
+                DB2Parser.BuiltInTypeContext builtInTypeContext = definitionContext.builtInType();
+                if (builtInTypeContext != null) {
+                    result.add(builtInTypeContext.getText().toLowerCase());
                 }
             }
         }

@@ -59,7 +59,7 @@ public class Rule38 extends AbstractRuleHandler {
     public Response handle(String sql, List<String> sqlList) throws Throwable {
         Response response = new Response();
         response.setMessage(desc);
-        String idxValue = CommonUtil.getRuleValue(params, RuleConstant.CONSTANT_UNIQUE, "idx_");
+        String idxValue = CommonUtil.getRuleValue(params, RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME, "idx_");
         DB2Parser parser = null;
         try {
             parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
@@ -96,7 +96,8 @@ public class Rule38 extends AbstractRuleHandler {
                 if (ctx.indexName() != null) {
                     indexName.add(ctx.indexName().getText().toLowerCase());
                 }
-            }else  if (CollectionUtils.isEmpty(ctx.createIndexOptionList())) {
+            }
+            if (CollectionUtils.isNotEmpty(ctx.createIndexOptionList())) {
                 if (ctx.indexName() != null) {
                     indexName.add(ctx.indexName().getText().toLowerCase());
                 }
@@ -137,7 +138,7 @@ public class Rule38 extends AbstractRuleHandler {
         @Override
         public void enterRenameStatement(DB2Parser.RenameStatementContext ctx) {
             List<DB2Parser.IndexNameContext> indexNameContexts = ctx.indexName();
-            if (CollectionUtils.isNotEmpty(indexNameContexts)){
+            if (CollectionUtils.isNotEmpty(indexNameContexts)) {
                 List<String> strings = new ArrayList<>();
                 indexNameContexts.stream().forEach(x -> {
                     strings.add(x.getText());
