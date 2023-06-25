@@ -1149,8 +1149,9 @@ public class Db2Util {
                 schemaName = connection.getSchema();
             }
             //是否存在序列
-            querySql = String.format("SELECT * FROM SYSIBM.ROUTINES WHERE ROUTINE_TYPE = 'FUNCTION' AND ROUTINE_SCHEMA" +
-                    " = '%s' AND ROUTINE_NAME = '%s';", schemaName.toUpperCase(), functionName.toUpperCase());
+            querySql = String.format("SELECT * FROM SYSIBM.ROUTINES WHERE ROUTINE_TYPE = 'FUNCTION' " +
+                    " AND ROUTINE_SCHEMA = '%s' AND ROUTINE_NAME = '%s';", schemaName.trim().toUpperCase(),
+                    functionName.trim().toUpperCase());
             st = connection.createStatement();
             rs = st.executeQuery(querySql);
             while (rs.next()) {

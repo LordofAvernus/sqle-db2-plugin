@@ -56,8 +56,8 @@ public class Rule59 extends AbstractRuleHandler {
             RuleListener listener = new RuleListener();
             listener.connection = connection;
             walker.walk(listener, parser.sqlStatement());
-            boolean falg = listener.flag;
-            if (falg) {
+            boolean flag = listener.flag;
+            if (flag) {
                 return new Response(level, desc);
             }
         } catch (Throwable e) {
@@ -67,7 +67,6 @@ public class Rule59 extends AbstractRuleHandler {
                 Db2PluginGrpcServer.pool.releaseParser(parser);
             }
         }
-
         return response;
     }
 
