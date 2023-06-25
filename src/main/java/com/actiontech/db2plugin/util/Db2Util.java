@@ -134,17 +134,18 @@ public class Db2Util {
                 inDbTableNameSet.add(tableName);
             }
         }
-        boolean existExplainFunction = isExistExplainFunction(conn, conn.getSchema());
+        boolean existExplainFunction = isExistExplainFunction(conn, conn.getSchema().trim().toUpperCase());
         if (CollectionUtils.isNotEmpty(inDbTableNameSet)) {
             Statement stmt = null;
             try {
                 stmt = conn.createStatement();
                 for (String tableName : inDbTableNameSet) {
-                    String sql = String.format("DROP TABLE %s.%s", conn.getSchema(), tableName);
+                    String sql = String.format("DROP TABLE %s.%s", conn.getSchema().trim().toUpperCase(), tableName);
                     stmt.addBatch(sql);
                 }
                 if (existExplainFunction) {
-                    stmt.addBatch(String.format("DROP FUNCTION %s.%s", conn.getSchema(), explainFunction));
+                    stmt.addBatch(String.format("DROP FUNCTION %s.%s", conn.getSchema().trim().toUpperCase(),
+                            explainFunction));
                 }
                 // 批量提交
                 stmt.executeBatch();
@@ -158,7 +159,8 @@ public class Db2Util {
                 Statement stmt = null;
                 try {
                     stmt = conn.createStatement();
-                    stmt.executeUpdate(String.format("DROP FUNCTION %s.%s", conn.getSchema(), explainFunction));
+                    stmt.executeUpdate(String.format("DROP FUNCTION %s.%s", conn.getSchema().trim().toUpperCase(),
+                            explainFunction));
                 } catch (SQLException e) {
                     throw e;
                 } finally {
@@ -217,8 +219,6 @@ public class Db2Util {
             String schema = conn.getSchema().trim().toUpperCase();
             // 先获取当前schema下所有表名
             Set<String> schemaTables = Db2Util.getSchemaTables(conn, schema);
-            // 校验当前schema下EXPLAIN_GET_MSGS是否存在
-            boolean existExplainFunction = Db2Util.isExistExplainFunction(conn, explainFunctionName);
             for (String tableName : explainTableList) {
                 if (CollectionUtils.isNotEmpty(schemaTables)
                         && schemaTables.stream().noneMatch(q->q.equalsIgnoreCase(tableName))) {
@@ -227,9 +227,8 @@ public class Db2Util {
                 String sql = String.format("DROP TABLE %s.%s", schema, tableName);
                 stmt.addBatch(sql);
             }
-            if (existExplainFunction) {
-                stmt.addBatch(String.format("DROP FUNCTION %s.%s", schema, explainFunctionName));
-            }
+            // 自定义函数功能添加到批处理列表中
+            stmt.addBatch(String.format("DROP FUNCTION %s.%s", schema, explainFunctionName));
             // 删除执行计划lock表
             String deleteTableSql = String.format("DROP TABLE %s.%s", schema, RuleConstant.EXPLAIN_LOCK);
             stmt.addBatch(deleteTableSql);
@@ -783,7 +782,7 @@ public class Db2Util {
                     schema.trim().toUpperCase());
             st = connection.createStatement();
             rs = st.executeQuery(sql);
-            if (rs.next()) {
+            if (rs != null && rs.next()) {
                 result = rs.getInt(1) > 0;
             }
         } catch (Throwable e) {

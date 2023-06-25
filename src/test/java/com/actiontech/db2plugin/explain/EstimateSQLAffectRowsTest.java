@@ -1,11 +1,9 @@
 package com.actiontech.db2plugin.explain;
 
 import com.actiontech.db2plugin.bean.PluginCache;
-import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.context.Context;
 import com.actiontech.db2plugin.grpc.*;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
-import com.actiontech.db2plugin.util.Db2Util;
 import com.alibaba.fastjson.JSONObject;
 import io.grpc.testing.GrpcServerRule;
 import lombok.extern.slf4j.Slf4j;
@@ -91,21 +89,7 @@ public class EstimateSQLAffectRowsTest {
         DriverGrpc.DriverBlockingStub driverBlockingStub;
         StringBuilder realResultBuilder = new StringBuilder(100);
         try {
-            // Connection mockConn = mockData(inputSql);
-            Connection mockConn = Db2Util.newConn(DSN.newBuilder()
-                    .setHost("10.186.64.107")
-                    .setPort("50000")
-                    .setUser("db2inst1")
-                    .setPassword("123456")
-                    .setDatabase("db2inst1")
-                    .addAdditionalParams(Param.newBuilder()
-                            .setKey(RuleConstant.DATABASE_NAME)
-                            .setValue("testdb")
-                            .setDesc(RuleConstant.DATABASE_DESC)
-                            .setType(RuleConstant.DATABASE_TYPE)
-                            .build())
-                    .build());
-
+            Connection mockConn = mockData(inputSql);
             grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
             driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
             Context context = Context.init(mockConn);
@@ -151,6 +135,7 @@ public class EstimateSQLAffectRowsTest {
         // 创建 mock 的 Connection 对象和 Statement 对象
         Connection conn = mock(Connection.class);
         Statement mockStatement = mock(Statement.class);
+        when(conn.getSchema()).thenReturn("T1");
 
         int stmtNo = 123456;
         String explainSql = String.format("EXPLAIN PLAN SET QUERYNO = %d FOR %s", stmtNo, inputSql);
@@ -175,7 +160,7 @@ public class EstimateSQLAffectRowsTest {
         when(mockStatement.executeQuery(anyString())).thenReturn(mockResultSet);
 
         // Mock 查询语句和结果集
-        String sql = "SELECT LOCK_TIME FROM explain_control WHERE SCHEMA_NAME='T1'";
+        String sql = "SELECT LOCK_TIME FROM EXPLAIN_LOCK WHERE SCHEMA_NAME='T1'";
         PreparedStatement pstmt = mock(PreparedStatement.class);
         ResultSet rs = mock(ResultSet.class);
         // 设置当 Connection.createStatement() 方法被调用时返回 Mock Statement 对象
@@ -190,7 +175,7 @@ public class EstimateSQLAffectRowsTest {
         doNothing().when(rs).close();
 
         // 插入一条数据
-        String insertSql = "INSERT INTO explain_control(SCHEMA_NAME,LOCK_TIME) VALUES(?,?)";
+        String insertSql = "INSERT INTO EXPLAIN_LOCK(SCHEMA_NAME,LOCK_TIME) VALUES(?,?)";
         pstmt = mock(PreparedStatement.class);
         when(conn.prepareStatement(insertSql)).thenReturn(pstmt);
         // 执行 PreparedStatement.executeUpdate 方法，返回影响的行数 1

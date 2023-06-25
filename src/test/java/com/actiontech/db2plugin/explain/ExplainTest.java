@@ -1,11 +1,9 @@
 package com.actiontech.db2plugin.explain;
 
 import com.actiontech.db2plugin.bean.PluginCache;
-import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.context.Context;
 import com.actiontech.db2plugin.grpc.*;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
-import com.actiontech.db2plugin.util.Db2Util;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.google.protobuf.ProtocolStringList;
@@ -95,27 +93,12 @@ public class ExplainTest {
         DriverGrpc.DriverBlockingStub driverBlockingStub;
         StringBuilder realResultBuilder = new StringBuilder(500);
         try {
-            // Connection mockConn = mockData(inputSql);
-            Connection mockConn = Db2Util.newConn(DSN.newBuilder()
-                    .setHost("10.186.64.107")
-                    .setPort("50000")
-                    .setUser("db2inst1")
-                    .setPassword("123456")
-                    .setDatabase("db2inst1")
-                    .addAdditionalParams(Param.newBuilder()
-                            .setKey(RuleConstant.DATABASE_NAME)
-                            .setValue("testdb")
-                            .setDesc(RuleConstant.DATABASE_DESC)
-                            .setType(RuleConstant.DATABASE_TYPE)
-                            .build())
-                    .build());
-
+            Connection mockConn = mockData(inputSql);
             grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
             driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
             Context context = Context.init(mockConn);
-            context.getCurrentSchema().set("T1");
             PluginCache pluginCache = new PluginCache();
-            pluginCache.setCurrentSchema("T1");
+            pluginCache.setCurrentSchema(mockConn.getSchema().trim().toUpperCase());
             pluginCache.setMaxRollbackRowNum(1000);
             pluginCache.setSchemaTableColumnMap(new ConcurrentHashMap<>());
             pluginCache.setSchemaTablePkIdxMap(new ConcurrentHashMap<>());
@@ -178,18 +161,21 @@ public class ExplainTest {
     private static Connection mockData(String inputSql) throws SQLException {
         // 创建 mock 的 Connection 对象和 Statement 对象
         Connection conn = mock(Connection.class);
-        Statement mockStatement = mock(Statement.class);
+        Statement stmt = mock(Statement.class);
+        PreparedStatement pstmt = mock(PreparedStatement.class);
+        ResultSet rs;
+        when(conn.getSchema()).thenReturn("T1");
 
         int stmtNo = 123456;
         String explainSql = String.format("EXPLAIN PLAN SET QUERYNO = %d FOR %s", stmtNo, inputSql);
-        when(conn.createStatement()).thenReturn(mockStatement);
-        when(mockStatement.execute(explainSql)).thenReturn(true);
+        when(conn.createStatement()).thenReturn(stmt);
+        when(stmt.execute(explainSql)).thenReturn(true);
         ResultSet mockResultSet = mock(ResultSet.class);
         when(mockResultSet.next()).thenReturn(true);
         when(mockResultSet.getString("STATEMENT_TYPE")).thenReturn("S ");
         when(mockResultSet.getString("EXPLAIN_REQUESTER")).thenReturn("DB2INST1");
-        when(mockResultSet.getTimestamp("EXPLAIN_TIME"))
-                .thenReturn(new Timestamp(System.currentTimeMillis()));
+        when(mockResultSet.getString("EXPLAIN_TIME"))
+                .thenReturn(new Timestamp(System.currentTimeMillis()).toString());
         when(mockResultSet.getString("SOURCE_NAME")).thenReturn("SYSSH200");
         when(mockResultSet.getString("SOURCE_SCHEMA")).thenReturn("NULLID");
         when(mockResultSet.getString("SOURCE_VERSION")).thenReturn("");
@@ -198,14 +184,43 @@ public class ExplainTest {
         when(mockResultSet.getInt("SECTNO")).thenReturn(2);
         when(mockResultSet.getDouble("TOTAL_COST")).thenReturn(0.0037747863680124283d);
         when(mockResultSet.getInt("QUERY_DEGREE")).thenReturn(1);
-        when(mockResultSet.getString("STATEMENT_TEXT")).thenReturn("SELECT Q1.ID AS \"ID\", Q1.NAME AS \"NAME\" FROM DB2INST1.TABLE1 AS Q1");
+        when(mockResultSet.getString("STATEMENT_TEXT")).thenReturn("SELECT Q1.ID AS \"ID\", " +
+                "Q1.NAME AS \"NAME\" FROM DB2INST1.TABLE1 AS Q1");
         // 设置Mock Statement以返回 Mock ResultSet
-        when(mockStatement.executeQuery(anyString())).thenReturn(mockResultSet);
+        when(stmt.executeQuery(anyString())).thenReturn(mockResultSet);
+
+        // 模拟查询explain function
+        String explainFunctionSql = String.format("SELECT count(*) count FROM SYSCAT.ROUTINES WHERE ROUTINETYPE = 'F' " +
+                        "AND ROUTINENAME = 'EXPLAIN_GET_MSGS' AND ROUTINESCHEMA = '%s';", "T1");
+        // Mock 查询语句和结果集
+        stmt = mock(Statement.class);
+        rs = mock(ResultSet.class);
+        // 设置当 Connection.createStatement() 方法被调用时返回 Mock Statement 对象
+        when(conn.createStatement()).thenReturn(stmt);
+        // 设置当 Statement.executeQuery(sql) 方法被调用时返回 Mock ResultSet 对象
+        when(stmt.executeQuery(explainFunctionSql)).thenReturn(rs);
+        // 设置当 ResultSet.next() 方法被调用时返回 true 和 false，模拟结果集中的多行行数据
+        when(rs.next()).thenReturn(true, false);
+        when(rs.getInt(1)).thenReturn(1);
+        doNothing().when(stmt).close();
+        doNothing().when(rs).close();
+
+        // 模拟执行:CREATE TABLE EXPLAIN_LOCK(SCHEMA_NAME VARCHAR(100), LOCK_TIME TIMESTAMP(6))
+        String createExplainLockTableSql = "CREATE TABLE EXPLAIN_LOCK(SCHEMA_NAME VARCHAR(100), LOCK_TIME TIMESTAMP(6))";
+        when(conn.prepareStatement(createExplainLockTableSql)).thenReturn(pstmt);
+        when(pstmt.executeUpdate()).thenReturn(1);
+        doNothing().when(pstmt).close();
+
+        // 模拟执行:CREATE INDEX EXPLAIN_LOCK_INDEX_SCHEMA ON EXPLAIN_LOCK(SCHEMA_NAME)
+        String createIndexSql = "CREATE INDEX EXPLAIN_LOCK_INDEX_SCHEMA ON EXPLAIN_LOCK(SCHEMA_NAME)";
+        when(conn.prepareStatement(createIndexSql)).thenReturn(pstmt);
+        when(pstmt.executeUpdate()).thenReturn(1);
+        doNothing().when(pstmt).close();
 
         // Mock 查询语句和结果集
-        String sql = "SELECT LOCK_TIME FROM explain_control WHERE SCHEMA_NAME='T1'";
-        PreparedStatement pstmt = mock(PreparedStatement.class);
-        ResultSet rs = mock(ResultSet.class);
+        String sql = "SELECT LOCK_TIME FROM EXPLAIN_LOCK WHERE SCHEMA_NAME='T1'";
+        pstmt = mock(PreparedStatement.class);
+        rs = mock(ResultSet.class);
         // 设置当 Connection.createStatement() 方法被调用时返回 Mock Statement 对象
         when(conn.prepareStatement(sql)).thenReturn(pstmt);
         // 设置当 Statement.executeQuery() 方法被调用时返回 Mock ResultSet 对象
@@ -218,7 +233,7 @@ public class ExplainTest {
         doNothing().when(rs).close();
 
         // 插入一条数据
-        String insertSql = "INSERT INTO explain_control(SCHEMA_NAME,LOCK_TIME) VALUES(?,?)";
+        String insertSql = "INSERT INTO EXPLAIN_LOCK(SCHEMA_NAME,LOCK_TIME) VALUES(?,?)";
         pstmt = mock(PreparedStatement.class);
         when(conn.prepareStatement(insertSql)).thenReturn(pstmt);
         // 执行 PreparedStatement.executeUpdate 方法，返回影响的行数 1
@@ -229,10 +244,19 @@ public class ExplainTest {
         // 执行 PreparedStatement.close 方法
         doNothing().when(pstmt).close();
 
+        // 模拟连接和执行存储过程
+        CallableStatement callableStatement = mock(CallableStatement.class);
+        when(conn.prepareCall("{CALL SYSPROC.SYSINSTALLOBJECTS('EXPLAIN', 'C', NULL, ?)}")).thenReturn(callableStatement);
+        doNothing()
+                .doThrow(new RuntimeException()) // 多次调用 doNothing() 方法
+                .when(callableStatement).setString(1, "T1");
+        doNothing().doThrow(new RuntimeException()).when(callableStatement).execute();
+        doNothing().doThrow(new RuntimeException()).when(callableStatement).close();
+
         // 模拟查询
         String querySql = String.format("SELECT TABNAME FROM SYSCAT.TABLES WHERE TABSCHEMA = '%s';", "T1");
         // Mock 查询语句和结果集
-        Statement stmt = mock(Statement.class);
+        stmt = mock(Statement.class);
         rs = mock(ResultSet.class);
         // 设置当 Connection.createStatement() 方法被调用时返回 Mock Statement 对象
         when(conn.createStatement()).thenReturn(stmt);

@@ -1,11 +1,9 @@
 package com.actiontech.db2plugin.explain;
 
 import com.actiontech.db2plugin.bean.PluginCache;
-import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.context.Context;
 import com.actiontech.db2plugin.grpc.*;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
-import com.actiontech.db2plugin.util.Db2Util;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.google.protobuf.ProtocolStringList;
@@ -94,27 +92,13 @@ public class TableMetaTest {
         DriverGrpc.DriverBlockingStub driverBlockingStub;
         StringBuilder realResultBuilder = new StringBuilder(500);
         try {
-            // Connection mockConn = mockData(inputSql);
-            Connection mockConn = Db2Util.newConn(DSN.newBuilder()
-                    .setHost("10.186.64.107")
-                    .setPort("50000")
-                    .setUser("db2inst1")
-                    .setPassword("123456")
-                    .setDatabase("db2inst1")
-                    .addAdditionalParams(Param.newBuilder()
-                            .setKey(RuleConstant.DATABASE_NAME)
-                            .setValue("testdb")
-                            .setDesc(RuleConstant.DATABASE_DESC)
-                            .setType(RuleConstant.DATABASE_TYPE)
-                            .build())
-                    .build());
-
+            Connection mockConn = mockData(inputSql);
             grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
             driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
             Context context = Context.init(mockConn);
-            context.getCurrentSchema().set("DB2INST1");
+            context.getCurrentSchema().set("T1");
             PluginCache pluginCache = new PluginCache();
-            pluginCache.setCurrentSchema("DB2INST1");
+            pluginCache.setCurrentSchema("T1");
             pluginCache.setMaxRollbackRowNum(1000);
             pluginCache.setSchemaTableColumnMap(new ConcurrentHashMap<>());
             pluginCache.setSchemaTablePkIdxMap(new ConcurrentHashMap<>());
@@ -209,6 +193,7 @@ public class TableMetaTest {
         // 创建 mock 的 Connection 对象和 Statement 对象
         Connection conn = mock(Connection.class);
         Statement mockStatement = mock(Statement.class);
+        when(conn.getSchema()).thenReturn("T1");
 
         int stmtNo = 123456;
         String explainSql = String.format("EXPLAIN PLAN SET QUERYNO = %d FOR %s", stmtNo, inputSql);
@@ -233,7 +218,7 @@ public class TableMetaTest {
         when(mockStatement.executeQuery(anyString())).thenReturn(mockResultSet);
 
         // Mock 查询语句和结果集
-        String sql = "SELECT LOCK_TIME FROM explain_control WHERE SCHEMA_NAME='T1'";
+        String sql = "SELECT LOCK_TIME FROM EXPLAIN_LOCK WHERE SCHEMA_NAME='T1'";
         PreparedStatement pstmt = mock(PreparedStatement.class);
         ResultSet rs = mock(ResultSet.class);
         // 设置当 Connection.createStatement() 方法被调用时返回 Mock Statement 对象
@@ -248,7 +233,7 @@ public class TableMetaTest {
         doNothing().when(rs).close();
 
         // 插入一条数据
-        String insertSql = "INSERT INTO explain_control(SCHEMA_NAME,LOCK_TIME) VALUES(?,?)";
+        String insertSql = "INSERT INTO EXPLAIN_LOCK(SCHEMA_NAME,LOCK_TIME) VALUES(?,?)";
         pstmt = mock(PreparedStatement.class);
         when(conn.prepareStatement(insertSql)).thenReturn(pstmt);
         // 执行 PreparedStatement.executeUpdate 方法，返回影响的行数 1
@@ -272,6 +257,22 @@ public class TableMetaTest {
         when(rs.next()).thenReturn(true, false);
         // 设置当 ResultSet.getString(columnIndex) 方法被调用时返回指定的列数据，模拟结果集中的多列数据
         when(rs.getString(1)).thenReturn("table1");
+        doNothing().when(stmt).close();
+        doNothing().when(rs).close();
+
+        String queryColumnsSql =
+                String.format("SELECT * FROM SYSCAT.COLUMNS T WHERE T.TABSCHEMA = '%s' AND T.TABNAME = '%s';",
+                        "T1", "TABLE1");
+        // Mock 查询语句和结果集
+        stmt = mock(Statement.class);
+        rs = mock(ResultSet.class);
+        // 设置当 Connection.createStatement() 方法被调用时返回 Mock Statement 对象
+        when(conn.createStatement()).thenReturn(stmt);
+        // 设置当 Statement.executeQuery(sql) 方法被调用时返回 Mock ResultSet 对象
+        when(stmt.executeQuery(queryColumnsSql)).thenReturn(rs);
+        // 设置当 ResultSet.next() 方法被调用时返回 true 和 false，模拟结果集中的多行行数据
+        when(rs.next()).thenReturn(true, false);
+        when(rs.getString("COLNAME")).thenReturn("ID");
         doNothing().when(stmt).close();
         doNothing().when(rs).close();
 
