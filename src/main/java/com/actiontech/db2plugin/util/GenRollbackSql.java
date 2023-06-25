@@ -166,8 +166,15 @@ public class GenRollbackSql {
 
     private static String getAlterTableAddConstraintStmtRollbackSql(String table, String schema,
             SQLAlterTableAddConstraint alterTableAddConstraint) {
-        String constraintName = alterTableAddConstraint.getConstraint().getName().getSimpleName();
-        return String.format("ALTER TABLE %s.%s DROP CONSTRAINT %s;", schema, table, constraintName);
+        String rollbackSql;
+        SQLConstraint sqlConstraint = alterTableAddConstraint.getConstraint();
+        if (sqlConstraint instanceof SQLPrimaryKeyImpl) {
+            rollbackSql = String.format("ALTER TABLE %s.%s DROP PRIMARY KEY;", schema, table);
+        } else {
+            String constraintName = alterTableAddConstraint.getConstraint().getName().getSimpleName();
+            rollbackSql = String.format("ALTER TABLE %s.%s DROP CONSTRAINT %s;", schema, table, constraintName);
+        }
+        return rollbackSql;
     }
 
     private static String getAlterTableDropConstraintStmtRollbackSql(String schema, String table,
