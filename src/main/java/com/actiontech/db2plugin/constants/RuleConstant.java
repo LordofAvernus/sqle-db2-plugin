@@ -126,6 +126,7 @@ public class RuleConstant {
      * 整型常量
      */
     public static final int CONST_1 = 1;
+    public static final int CONST_2 = 2;
     public static final int CONST_3 = 3;
     public static final int DB2_DEFAULT_PORT = 50000;
 
@@ -172,5 +173,10 @@ public class RuleConstant {
     public static final String LIMIT_ROW_COUNT = "limit_row_count";
 
     public static final String NAMING_REGULAREXPRESSION = "^[a-zA-Z][a-zA-Z0-9_]*$";
+
+    public static final String HIDE_STRING = "VARGRAPHIC|VARCHAR|CLOB|LONG VARCHAR|LONG VARGRAPHIC";
+    public static final String HIDE_TIME = "DATE|TIME|TIMESTAMP";
+    public static final String HIDE_FLOAT = "DECFLOAT|DOUBLE|REAL|DECIMAL";
+    public static final String HIDE_INTEGER = "INTEGER|SMALLINT";
 
 }
