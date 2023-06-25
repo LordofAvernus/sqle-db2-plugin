@@ -131,5 +131,20 @@ public class Rule59 extends AbstractRuleHandler {
                 flag = true;
             }
         }
+
+        @Override
+        public void enterAggregateFunctionInvocation(DB2Parser.AggregateFunctionInvocationContext ctx) {
+            String schemaName = "";
+            String functionName = "";
+            DB2Parser.AggregateFunctionContext aggregateFunction = ctx.aggregateFunction();
+            if (aggregateFunction != null) {
+                functionName = aggregateFunction.getText();
+            }
+            boolean function = Db2Util.getFunction(connection, schemaName, functionName);
+            if (!function) {
+                flag = true;
+            }
+
+        }
     }
 }

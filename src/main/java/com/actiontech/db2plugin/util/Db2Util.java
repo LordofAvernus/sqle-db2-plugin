@@ -1138,7 +1138,6 @@ public class Db2Util {
         }
     }
 
-
     public static boolean getFunction(Connection connection, String schemaName, String functionName) {
         boolean flag = false;
         Statement st = null;
@@ -1150,7 +1149,7 @@ public class Db2Util {
             }
             //是否存在序列
             querySql = String.format("SELECT * FROM SYSIBM.ROUTINES WHERE ROUTINE_TYPE = 'FUNCTION' " +
-                    " AND ROUTINE_SCHEMA = '%s' AND ROUTINE_NAME = '%s';", schemaName.trim().toUpperCase(),
+                            " AND ROUTINE_SCHEMA = '%s' AND ROUTINE_NAME = '%s';", schemaName.trim().toUpperCase(),
                     functionName.trim().toUpperCase());
             st = connection.createStatement();
             rs = st.executeQuery(querySql);
