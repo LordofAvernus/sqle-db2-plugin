@@ -144,7 +144,6 @@ public class Rule59 extends AbstractRuleHandler {
             if (!function) {
                 flag = true;
             }
-
         }
     }
 }
