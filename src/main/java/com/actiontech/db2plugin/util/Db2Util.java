@@ -21,7 +21,6 @@ import org.apache.commons.lang.exception.ExceptionUtils;
 import java.sql.*;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.stream.Collectors;
 
 /**
  * 获取数据库链接类
@@ -871,38 +870,90 @@ public class Db2Util {
         Statement st = null;
         ResultSet rs = null;
         String querySql;
+        ArrayList<Boolean> objectList = new ArrayList<>();
         try {
             st = connection.createStatement();
             for (Map<String, String> stringMap : mapList) {
-                List<String> stringList = new ArrayList<>();
+                List<String> list = new ArrayList<>();
+                String typeName = "";
                 for (String key : stringMap.keySet()) {
                     String columnName = stringMap.get(key);
                     Map<String, String> newMap = map.get(key);
                     String schName;
-                    for (String mapKey : newMap.keySet()) {
-                        schName = newMap.get(mapKey);
-                        if (StringUtils.isEmpty(schName)) {
-                            schName = connection.getSchema();
+                    if (newMap != null) {
+                        for (String mapKey : newMap.keySet()) {
+                            schName = newMap.get(mapKey);
+                            if (StringUtils.isEmpty(schName)) {
+                                schName = connection.getSchema();
+                            }
+                            querySql = String.format("SELECT * FROM syscat.columns WHERE tabschema = '%s' " +
+                                            "and tabname = '%s' AND colname = '%s';", schName.toUpperCase(),
+                                    mapKey.toUpperCase(), columnName.toUpperCase());
+                            rs = st.executeQuery(querySql);
+                            while (rs.next()) {
+                                list.add(rs.getString("TYPENAME"));
+                            }
                         }
-                        querySql = String.format("SELECT * FROM syscat.columns WHERE tabschema = '%s' " +
-                                "and tabname = '%s' AND colname = '%s';", schName.toUpperCase(),
-                                mapKey.toUpperCase(), columnName.toUpperCase());
-                        rs = st.executeQuery(querySql);
-                        while (rs.next()) {
-                            stringList.add(rs.getString("TYPENAME"));
-                        }
+                    } else {
+                        typeName = columnName.toUpperCase();
                     }
                 }
-                List<String> stringList1 = stringList.stream().distinct().collect(Collectors.toList());
-                if (stringList.size() == stringList1.size()) {
-                    flag = true;
+                if (StringUtils.isNotEmpty(typeName)) {
+                    for (String name : list) {
+                        if (!typeName.contains(name.toUpperCase())) {
+                            flag = true;
+                        }
+                    }
+                } else {
+                    // 本身字段类型的校验 和 隐式类型转换后的校验
+                    Boolean objects = implicitType(list, flag);
+                    if (objects) {
+                        objectList.add(objects);
+                    }
                 }
+            }
+            if (CollectionUtils.isEmpty(objectList)) {
+                flag = true;
             }
         } catch (SQLException e) {
             log.error(ExceptionUtils.getFullStackTrace(e));
         } finally {
             closeResultSet(rs);
             closeStatement(st);
+        }
+        return flag;
+    }
+
+    private static Boolean implicitType(List<String> list, boolean flag) {
+        List<String> stringList = new ArrayList<>();
+        List<String> timeList = new ArrayList<>();
+        List<String> floatList = new ArrayList<>();
+        List<String> integerList = new ArrayList<>();
+        for (String columnType : list) {
+            // 字符串数据类型
+            boolean stringType = columnType.matches(RuleConstant.HIDE_STRING);
+            if (stringType) {
+                stringList.add(columnType);
+            }
+            //日期数据类型
+            boolean timeType = columnType.matches(RuleConstant.HIDE_TIME);
+            if (timeType) {
+                timeList.add(columnType);
+            }
+            //浮点数类型
+            boolean floatType = columnType.matches(RuleConstant.HIDE_FLOAT);
+            if (floatType) {
+                floatList.add(columnType);
+            }
+            //整数数据类型
+            boolean integerType = columnType.matches(RuleConstant.HIDE_INTEGER);
+            if (integerType) {
+                integerList.add(columnType);
+            }
+        }
+        if (stringList.size() != RuleConstant.CONST_2 && timeList.size() != RuleConstant.CONST_2 &&
+                floatList.size() != RuleConstant.CONST_2 && integerList.size() != RuleConstant.CONST_2) {
+            flag = true;
         }
         return flag;
     }
@@ -989,7 +1040,7 @@ public class Db2Util {
                         // 拼接字段信息
                         String column = columnName + " " + datatype;
                         if ("DECIMAL".equalsIgnoreCase(datatype) || "NUMERIC".equalsIgnoreCase(datatype)
-                            || "int".equalsIgnoreCase(datatype) || "integer".equalsIgnoreCase(datatype)) {
+                                || "int".equalsIgnoreCase(datatype) || "integer".equalsIgnoreCase(datatype)) {
                             // 如果是数值类型，不设置大小
                             if (!nullable) {
                                 column += " NOT NULL";
@@ -1062,7 +1113,7 @@ public class Db2Util {
             } else {
                 indexDdl.append(String.format("CREATE INDEX %s.%s ON %s.%s(", schema, index, schema, tableName));
             }
-            indexDdl.append(StringUtils.removeStart(columnName,"+").replaceAll("\\+", ", "));
+            indexDdl.append(StringUtils.removeStart(columnName, "+").replaceAll("\\+", ", "));
             // 拼接结束语句
             indexDdl.append(");");
         }
@@ -1085,7 +1136,7 @@ public class Db2Util {
     }
 
     public static LinkedList<HashMap<String, String>> getRowRecordList(Connection conn, String schema, String table,
-           String tableSourceAlias, SQLExpr whereCondition) throws SQLException {
+                                                                       String tableSourceAlias, SQLExpr whereCondition) throws SQLException {
         String selectSql = String.format("SELECT * FROM %s.%s", schema, table);
         if (null != tableSourceAlias) {
             selectSql += " " + tableSourceAlias;
