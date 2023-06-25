@@ -912,7 +912,7 @@ public class Db2Util {
                     }
                 }
             }
-            if (CollectionUtils.isEmpty(objectList)) {
+            if (CollectionUtils.isNotEmpty(objectList)) {
                 flag = true;
             }
         } catch (SQLException e) {
