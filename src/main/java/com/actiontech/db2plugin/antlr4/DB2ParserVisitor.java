@@ -3371,6 +3371,12 @@ public interface DB2ParserVisitor<T> extends ParseTreeVisitor<T> {
 	 */
 	T visitAggregateFunctionInvocation(DB2Parser.AggregateFunctionInvocationContext ctx);
 	/**
+	 * Visit a parse tree produced by {@link DB2Parser#expr}.
+	 * @param ctx the parse tree
+	 * @return the visitor result
+	 */
+	T visitExpr(DB2Parser.ExprContext ctx);
+	/**
 	 * Visit a parse tree produced by {@link DB2Parser#regressionFunctionInvocation}.
 	 * @param ctx the parse tree
 	 * @return the visitor result
