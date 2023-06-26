@@ -702,8 +702,16 @@ public class Db2Util {
                 schemaName = connection.getSchema();
             }
             // 获取表大小
-            querySql = String.format("select  NPAGES*4096 AS DATA_SIZE from syscat.tables where TABSCHEMA='%s' " +
-                    "and TABNAME='%s';", schemaName.trim().toUpperCase(), tableName.trim().toUpperCase());
+            querySql = String.format(" SELECT COALESCE(DATA_OBJECT_L_PAGES,0)*st1.PAGESIZE + " +
+                            "COALESCE(INDEX_OBJECT_L_PAGES,0)*st2.PAGESIZE + " +
+                            "(COALESCE(LOB_OBJECT_L_PAGES,0)+COALESCE(LONG_OBJECT_L_PAGES,0)" +
+                            "+COALESCE(XDA_OBJECT_L_PAGES,0))*st3.PAGESIZE AS DATA_SIZE\n" +
+                            " FROM TABLE(MON_GET_TABLE('%s','%s',-2)) as mt \n" +
+                            " left join syscat.tablespaces as st1 on mt.TBSP_ID=st1.TBSPACEID \n" +
+                            " left join syscat.tablespaces as st2 on mt.INDEX_TBSP_ID=st2.TBSPACEID \n" +
+                            " left join syscat.tablespaces as st3 on mt.LONG_TBSP_ID=st3.TBSPACEID \n" +
+                            " where TABSCHEMA = '%s' AND  TABNAME='%s' ;", schemaName.trim().toUpperCase(),
+                    tableName.trim().toUpperCase(), schemaName.trim().toUpperCase(), tableName.trim().toUpperCase());
             st = connection.createStatement();
             rs = st.executeQuery(querySql);
             while (rs.next()) {

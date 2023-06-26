@@ -68,13 +68,13 @@ public class Rule42 extends AbstractRuleHandler {
             ParseTreeWalker walker = new ParseTreeWalker();
             Rule42Listener listener = new Rule42Listener(connection, sql);
             walker.walk(listener, parser.sqlStatement());
-            List<String> list = listener.tableSpaceSize;
+            List<String> list = listener.tableSize;
             if (CollectionUtils.isNotEmpty(list)) {
-                for (String spaceSize : list) {
-                    Long tableSpaceSize = Long.valueOf(spaceSize);
-                    if (tableSpaceSize > 0) {
-                        float size = tableSpaceSize.floatValue() / 1024 / 1024;
-                        if (size > value) {
+                for (String size : list) {
+                    Long tableSize = Long.valueOf(size);
+                    if (tableSize > 0) {
+                        value = value * 1024 * 1024 * 1024;
+                        if (tableSize > value) {
                             response.setLevel(level);
                             response.setMessage(desc);
                             return response;
@@ -94,7 +94,7 @@ public class Rule42 extends AbstractRuleHandler {
 
     @Data
     private static class Rule42Listener extends DB2ParserBaseListener {
-        private List<String> tableSpaceSize = new ArrayList<>();
+        private List<String> tableSize = new ArrayList<>();
         Connection connection;
         String query = "";
 
@@ -175,8 +175,8 @@ public class Rule42 extends AbstractRuleHandler {
         private void computerTableSpaceSize(String schemaName, String tableName, boolean result) {
             if (result) {
                 // 通过表名获取当前表对应的表大小
-                String tableSize = Db2Util.getTableSize(connection, schemaName, tableName);
-                tableSpaceSize.add(tableSize);
+                String dateSize = Db2Util.getTableSize(connection, schemaName, tableName);
+                tableSize.add(dateSize);
             }
         }
     }
