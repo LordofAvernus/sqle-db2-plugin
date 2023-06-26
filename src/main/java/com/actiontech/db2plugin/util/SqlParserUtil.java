@@ -1410,7 +1410,7 @@ public class SqlParserUtil {
             List<DB2Parser.TableNameContext> tableNameContexts = ctx.tableName();
             if (CollectionUtils.isNotEmpty(tableNameContexts)) {
                 DB2Parser.TableNameContext tableNameContextOld = tableNameContexts.get(0);
-                DB2Parser.TableNameContext tableNameContextNew = tableNameContexts.get(0);
+                DB2Parser.TableNameContext tableNameContextNew = tableNameContexts.get(1);
                 if (tableNameContextOld.schemaName() == null) {
                     schemaName = this.context.getCurrentSchema().get();
                 } else {
