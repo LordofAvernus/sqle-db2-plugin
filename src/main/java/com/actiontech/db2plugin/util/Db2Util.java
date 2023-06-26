@@ -1021,7 +1021,7 @@ public class Db2Util {
         StringBuilder tableDdl = new StringBuilder();
         try {
             if (StringUtils.isEmpty(schema)) {
-                schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getCurrentSchema().get();
+                schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getCurrentSchema();
             }
             // 获取指定表的元数据
             DatabaseMetaData metaData = conn.getMetaData();
@@ -1076,8 +1076,10 @@ public class Db2Util {
                         pkName = first.get();
                     }
                     String pkColumn = StringUtils.removeEnd(pkColumnBuilder.toString(), ", ");
-                    String pkConstraint = String.format(", " + "CONSTRAINT %s PRIMARY KEY (%s)", pkName, pkColumn);
-                    tableDdl.append(pkConstraint);
+                    if (StringUtils.isNotEmpty(pkColumn)) {
+                        String pkConstraint = String.format(", " + "CONSTRAINT %s PRIMARY KEY (%s)", pkName, pkColumn);
+                        tableDdl.append(pkConstraint);
+                    }
                 }
                 // 拼接结束语句
                 tableDdl.append(");");
@@ -1094,7 +1096,7 @@ public class Db2Util {
         // 构造创建索引语句
         StringBuilder indexDdl = new StringBuilder();
         if (StringUtils.isEmpty(schema)) {
-            schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getCurrentSchema().get();
+            schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getCurrentSchema();
         }
         String sql = "SELECT T.TABNAME, I.COLNAMES, I.UNIQUERULE " +
                 " FROM SYSCAT.TABLES T JOIN SYSCAT.INDEXES I" +

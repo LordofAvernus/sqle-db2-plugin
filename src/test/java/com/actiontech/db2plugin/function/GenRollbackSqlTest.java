@@ -43,64 +43,64 @@ public class GenRollbackSqlTest {
     public static Collection<Object[]> data() {
         return Arrays.asList(new Object[][]{
                 // create table
-                {"create table t1 (a int)", "DROP TABLE T1.t1;"},
-                {"create table T13.t1 (a int);", "DROP TABLE T13.t1;"},
+                {"create table T1 (a int)", "DROP TABLE T1.T1;"},
+                {"create table T13.T1 (a int);", "DROP TABLE T13.T1;"},
 
                 // create user
                 {"create user t1 identified by t1", "DROP USER t1;"},
 
                 // create index
-                {"create index idx_01 on T10.t1(a)", "DROP INDEX T10.idx_01;"},
-                {"create index idx_t1 on t1(a)", "DROP INDEX T1.idx_t1;"},
+                {"create index idx_01 on T10.T1(a)", "DROP INDEX T10.idx_01;"},
+                {"create index idx_t1 on T1(a)", "DROP INDEX T1.idx_t1;"},
 
                 // drop index
-                {"drop index idx_t1", "CREATE INDEX T1.IDX_T1 ON T1.t1(a);"},
+                {"drop index idx_t1", "CREATE INDEX T1.IDX_T1 ON T1.T1(a);"},
                 // drop unique index
-                {"drop index idx_t2", "CREATE UNIQUE INDEX T1.IDX_T2 ON T1.t1(b);"},
+                {"drop index idx_t2", "CREATE UNIQUE INDEX T1.IDX_T2 ON T1.T1(b);"},
 
                 // drop table
-                {"drop table t1", "CREATE TABLE T1.t1 (ID int NOT NULL, NAME varchar(255) NOT NULL, AGE int, CONSTRAINT con_unique PRIMARY KEY (id, name));"},
-                {"drop table T1.t1", "CREATE TABLE T1.t1 (ID int NOT NULL, NAME varchar(255) NOT NULL, AGE int, CONSTRAINT con_unique PRIMARY KEY (id, name));"},
+                {"drop table T1", "CREATE TABLE T1.T1 (ID int NOT NULL, NAME varchar(255) NOT NULL, AGE int, CONSTRAINT con_unique PRIMARY KEY (id, name));"},
+                {"drop table T1.T1", "CREATE TABLE T1.T1 (ID int NOT NULL, NAME varchar(255) NOT NULL, AGE int, CONSTRAINT con_unique PRIMARY KEY (id, name));"},
 
                 // add primary key constraint
-                {"alter table t1 add constraint pk_t1 primary key (a)", "ALTER TABLE T1.t1 DROP PRIMARY KEY;"},
-                {"alter table t13.t1 add constraint pk_t1 primary key (a)", "ALTER TABLE t13.t1 DROP PRIMARY KEY;"},
+                {"alter table T1 add constraint pk_t1 primary key (a)", "ALTER TABLE T1.T1 DROP PRIMARY KEY;"},
+                {"alter table t13.T1 add constraint pk_t1 primary key (a)", "ALTER TABLE t13.T1 DROP PRIMARY KEY;"},
 
                 // add unique constraint
-                {"alter table t1 add constraint uk_t1 unique(a)", "ALTER TABLE T1.t1 DROP CONSTRAINT uk_t1;"},
-                {"alter table t13.t1 add constraint uk_t1 unique(a)", "ALTER TABLE t13.t1 DROP CONSTRAINT uk_t1;"},
+                {"alter table T1 add constraint uk_t1 unique(a)", "ALTER TABLE T1.T1 DROP CONSTRAINT uk_t1;"},
+                {"alter table t13.T1 add constraint uk_t1 unique(a)", "ALTER TABLE t13.T1 DROP CONSTRAINT uk_t1;"},
 
                 // add foreign key constraint
-                {"alter table t1 add constraint fk_t1 FOREIGN KEY(a) REFERENCES t2(a)", "ALTER TABLE T1.t1 DROP CONSTRAINT fk_t1;"},
-                {"alter table t13.t1 add constraint fk_t1 FOREIGN KEY(a) REFERENCES t2(a)", "ALTER TABLE t13.t1 DROP CONSTRAINT fk_t1;"},
+                {"alter table T1 add constraint fk_t1 FOREIGN KEY(a) REFERENCES t2(a)", "ALTER TABLE T1.T1 DROP CONSTRAINT fk_t1;"},
+                {"alter table t13.T1 add constraint fk_t1 FOREIGN KEY(a) REFERENCES t2(a)", "ALTER TABLE t13.T1 DROP CONSTRAINT fk_t1;"},
 
                 // add check constraint
-                {"alter table t1 add constraint ck_t1 CHECK(a >= 18)", "ALTER TABLE T1.t1 DROP CONSTRAINT ck_t1;"},
-                {"alter table t13.t1 add constraint ck_t1 CHECK(a >= 18)", "ALTER TABLE t13.t1 DROP CONSTRAINT ck_t1;"},
+                {"alter table T1 add constraint ck_t1 CHECK(a >= 18)", "ALTER TABLE T1.T1 DROP CONSTRAINT ck_t1;"},
+                {"alter table t13.T1 add constraint ck_t1 CHECK(a >= 18)", "ALTER TABLE t13.T1 DROP CONSTRAINT ck_t1;"},
 
                 // add column
-                {"alter table t1 add column b int", "ALTER TABLE T1.t1 DROP COLUMN b;"},
-                {"alter table T1.t1 add column b int", "ALTER TABLE T1.t1 DROP COLUMN b;"},
+                {"alter table T1 add column b int", "ALTER TABLE T1.T1 DROP COLUMN b;"},
+                {"alter table T1.T1 add column b int", "ALTER TABLE T1.T1 DROP COLUMN b;"},
 
                 // drop column
-                {"alter table t1 drop column NAME", "ALTER TABLE T1.t1 ADD NAME varchar(255) NOT NULL;"},
-                {"alter table T1.t1 drop column NAME", "ALTER TABLE T1.t1 ADD NAME varchar(255) NOT NULL;"},
+                {"alter table T1 drop column NAME", "ALTER TABLE T1.T1 ADD NAME varchar(255) NOT NULL;"},
+                {"alter table T1.T1 drop column NAME", "ALTER TABLE T1.T1 ADD NAME varchar(255) NOT NULL;"},
 
                 // rename column
-                {"alter table t1 rename column t1 to t2", "ALTER TABLE T1.t1 RENAME t2 TO t1;"},
-                {"alter table T12.t1 rename column t1 to t2", "ALTER TABLE T12.t1 RENAME t2 TO t1;"},
+                {"alter table T1 rename column t1 to t2", "ALTER TABLE T1.T1 RENAME t2 TO t1;"},
+                {"alter table T12.T1 rename column t1 to t2", "ALTER TABLE T12.T1 RENAME t2 TO t1;"},
 
                 // insert
-                {"insert into t1 (ID,NAME) values (1, 'a')", "DELETE FROM T1.t1 WHERE ID = '1' AND NAME = 'a';"},
-                {"insert into T1.t1 (ID,NAME) values (1, 'a')", "DELETE FROM T1.t1 WHERE ID = '1' AND NAME = 'a';"},
+                {"insert into T1 (ID,NAME) values (1, 'a')", "DELETE FROM T1.T1 WHERE ID = '1' AND NAME = 'a';"},
+                {"insert into T1.T1 (ID,NAME) values (1, 'a')", "DELETE FROM T1.T1 WHERE ID = '1' AND NAME = 'a';"},
 
                 // update
-                {"update t1 set age = 12 where age = 11", "UPDATE T1.t1 SET AGE = '11' WHERE ID = '1' AND NAME = 'zhang';"},
-                {"update T1.t1 set ID = 3 where id = 1", "UPDATE T1.t1 SET ID = '1' WHERE ID = '3' AND NAME = 'zhang';"},
+                {"update T1 set age = 12 where age = 11", "UPDATE T1.T1 SET AGE = '11' WHERE ID = '1' AND NAME = 'zhang';"},
+                {"update T1.T1 set ID = 3 where id = 1", "UPDATE T1.T1 SET ID = '1' WHERE ID = '3' AND NAME = 'zhang';"},
 
                 // delete
-                {"delete from T1.t1 where age = 11", "INSERT INTO T1.t1 (ID,NAME,AGE) VALUES ('1','zhang','11');"},
-                {"delete from t1 where id = 1", "INSERT INTO T1.t1 (ID,NAME,AGE) VALUES ('1','zhang','11');"},
+                {"delete from T1.T1 where age = 11", "INSERT INTO T1.T1 (ID,NAME,AGE) VALUES ('1','zhang','11');"},
+                {"delete from T1 where id = 1", "INSERT INTO T1.T1 (ID,NAME,AGE) VALUES ('1','zhang','11');"},
         });
     }
 
@@ -150,10 +150,10 @@ public class GenRollbackSqlTest {
         ResultSet rsPk = mock(ResultSet.class);
         // 配置mock表和列
         when(conn.getMetaData()).thenReturn(metaData);
-        when(metaData.getTables(null, "T1", "t1", new String[]{"TABLE"}))
+        when(metaData.getTables(null, "T1", "T1", new String[]{"TABLE"}))
                 .thenReturn(rsTable);
         when(rsTable.next()).thenReturn(true);
-        when(metaData.getColumns(null, "T1", "t1", null))
+        when(metaData.getColumns(null, "T1", "T1", null))
                 .thenReturn(rsColumns);
         when(rsColumns.next()).thenReturn(true, true, true, false);
         when(rsColumns.getString("COLUMN_NAME")).thenReturn("ID", "NAME", "AGE");
@@ -163,7 +163,7 @@ public class GenRollbackSqlTest {
         when(rsColumns.getInt("NULLABLE")).thenReturn(DatabaseMetaData.columnNoNulls)
                 .thenReturn(DatabaseMetaData.columnNoNulls).thenReturn(DatabaseMetaData.columnNullable);
         when(rsColumns.getInt("ORDINAL_POSITION")).thenReturn(1, 2, 3);
-        when(metaData.getPrimaryKeys(null, "T1", "t1")).thenReturn(rsPk);
+        when(metaData.getPrimaryKeys(null, "T1", "T1")).thenReturn(rsPk);
         when(rsPk.next()).thenReturn(true,true, false);
         when(rsPk.getString("PK_NAME")).thenReturn("con_unique");
         when(rsPk.getString("COLUMN_NAME")).thenReturn("id").thenReturn("name");
@@ -242,31 +242,31 @@ public class GenRollbackSqlTest {
         when(rsMetaData.getColumnName(3)).thenReturn("COLNAME");
         // 设置查询参数
         doNothing().when(pstmt).setString(1, "T1");
-        doNothing().when(pstmt).setString(2, "t1");
+        doNothing().when(pstmt).setString(2, "T1");
         doNothing().when(pstmt).close();
         doNothing().when(rs).close();
 
         switch (inputSql) {
-            case "drop table t1":
-            case "drop table T1.t1":
-            case "alter table t1 add column b int":
-            case "alter table T1.t1 add column b int":
-            case "alter table t1 drop column NAME":
-            case "alter table T1.t1 drop column NAME":
-            case "insert into t1 (ID,NAME) values (1, 'a')":
-            case "insert into T1.t1 (ID,NAME) values (1, 'a')":
-            case "update t1 set age = 12 where age = 11":
-            case "update T1.t1 set ID = 3 where id = 1":
+            case "drop table T1":
+            case "drop table T1.T1":
+            case "alter table T1 add column b int":
+            case "alter table T1.T1 add column b int":
+            case "alter table T1 drop column NAME":
+            case "alter table T1.T1 drop column NAME":
+            case "insert into T1 (ID,NAME) values (1, 'a')":
+            case "insert into T1.T1 (ID,NAME) values (1, 'a')":
+            case "update T1 set age = 12 where age = 11":
+            case "update T1.T1 set ID = 3 where id = 1":
                 return conn;
             case "drop index idx_t1":
                 // 配置mock索引
                 rs = mock(ResultSet.class);
                 // 模拟 getIndexInfo() 方法
-                when(metaData.getIndexInfo(null, "T1", "t1", false, false))
+                when(metaData.getIndexInfo(null, "T1", "T1", false, false))
                         .thenReturn(rs);
                 // 模拟 indexRs的行为
                 when(rs.next()).thenReturn(true).thenReturn(false);
-                when(rs.getString("TABNAME")).thenReturn("t1");
+                when(rs.getString("TABNAME")).thenReturn("T1");
                 when(rs.getString("UNIQUERULE")).thenReturn("NOTUNIQUE");
                 when(rs.getString("COLNAMES")).thenReturn("a");
                 when(rs.getString("INDEX_NAME")).thenReturn("idx_t1");
@@ -283,7 +283,7 @@ public class GenRollbackSqlTest {
                 when(conn.prepareStatement(indexQuerySql)).thenReturn(pstmt);
                 when(pstmt.executeQuery()).thenReturn(rs);
                 when(rs.next()).thenReturn(true, true, true, false);
-                when(rs.getString("TABNAME")).thenReturn("t1");
+                when(rs.getString("TABNAME")).thenReturn("T1");
                 when(rs.getString("COLNAMES")).thenReturn("a");
                 when(rs.getString("UNIQUERULE")).thenReturn("NOTUNIQUE");
                 when(rs.getMetaData()).thenReturn(rsIndexMetaData);
@@ -301,11 +301,11 @@ public class GenRollbackSqlTest {
                 // 配置mock unique索引
                 rs = mock(ResultSet.class);
                 // 模拟 getIndexInfo() 方法
-                when(metaData.getIndexInfo(null, "T1", "t1", true, false))
+                when(metaData.getIndexInfo(null, "T1", "T1", true, false))
                         .thenReturn(rs);
                 // 模拟 indexRs的行为
                 when(rs.next()).thenReturn(true).thenReturn(false);
-                when(rs.getString("TABNAME")).thenReturn("t1");
+                when(rs.getString("TABNAME")).thenReturn("T1");
                 when(rs.getString("UNIQUERULE")).thenReturn("U");
                 when(rs.getString("COLNAMES")).thenReturn("b");
                 when(rs.getString("INDEX_NAME")).thenReturn("idx_t2");
@@ -322,7 +322,7 @@ public class GenRollbackSqlTest {
                 when(conn.prepareStatement(indexQuerySql)).thenReturn(pstmt);
                 when(pstmt.executeQuery()).thenReturn(rs);
                 when(rs.next()).thenReturn(true, true, true, false);
-                when(rs.getString("TABNAME")).thenReturn("t1");
+                when(rs.getString("TABNAME")).thenReturn("T1");
                 when(rs.getString("COLNAMES")).thenReturn("b");
                 when(rs.getString("UNIQUERULE")).thenReturn("U");
                 when(rs.getMetaData()).thenReturn(rsIndexMetaData);
@@ -336,9 +336,9 @@ public class GenRollbackSqlTest {
                 doNothing().when(pstmt).close();
                 doNothing().when(rs).close();
                 return conn;
-            case "delete from T1.t1 where age = 11":
+            case "delete from T1.T1 where age = 11":
                 String queryCountSql = "SELECT count(*)\n" +
-                        "FROM T1.t1\n" +
+                        "FROM T1.T1\n" +
                         "WHERE age = 11";
                 // Mock 查询语句和结果集
                 stmt = mock(Statement.class);
@@ -354,9 +354,9 @@ public class GenRollbackSqlTest {
                 doNothing().when(pstmt).close();
                 doNothing().when(rs).close();
                 return conn;
-            case "delete from t1 where id = 1":
+            case "delete from T1 where id = 1":
                 queryCountSql = "SELECT count(*)\n" +
-                        "FROM t1\n" +
+                        "FROM T1\n" +
                         "WHERE id = 1";
                 // Mock 查询语句和结果集
                 stmt = mock(Statement.class);
@@ -397,25 +397,25 @@ public class GenRollbackSqlTest {
         @Override
         public ResultSet executeQuery(MockStatementBase stmt, String sql) throws SQLException {
             switch (sql) {
-                case "SELECT * FROM T1.t1 WHERE age = 11":
+                case "SELECT * FROM T1.T1 WHERE age = 11":
                     return new ResultSetWithMetaData(stmt, Arrays.asList(new Object[][]{{"1", "zhang", "11"}}));
-                case "SELECT * FROM T1.t1 WHERE id = 1":
+                case "SELECT * FROM T1.T1 WHERE id = 1":
                     return new ResultSetWithMetaData(stmt,
                             Arrays.asList(new Object[][]{{"1", "zhang", "11"}, {"1", "li", "19"}}));
                 case "SELECT count(*)\n" +
-                        "FROM t1\n" +
+                        "FROM T1\n" +
                         "WHERE age = 11":
                     return new MockResultSet(stmt, Arrays.asList(new Object[][]{{12}}));
                 case "SELECT count(*)\n" +
-                        "FROM T1.t1\n" +
+                        "FROM T1.T1\n" +
                         "WHERE id = 1":
                     return new MockResultSet(stmt, Arrays.asList(new Object[][]{{112}}));
                 case "SELECT count(*)\n" +
-                        "FROM T1.t1\n" +
+                        "FROM T1.T1\n" +
                         "WHERE age = 11":
                     return new MockResultSet(stmt, Arrays.asList(new Object[][]{{123}}));
                 case "SELECT count(*)\n" +
-                        "FROM t1\n" +
+                        "FROM T1\n" +
                         "WHERE id = 1":
                     return new MockResultSet(stmt, Arrays.asList(new Object[][]{{1}}));
                 default:
