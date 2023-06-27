@@ -428,9 +428,10 @@ public class Db2Util {
 
     /**
      * 根据索引名获取表名
-     * @param conn db数据库连接
+     *
+     * @param conn   db数据库连接
      * @param schema schema
-     * @param index 索引名
+     * @param index  索引名
      * @return 表名
      * @throws Throwable
      */
@@ -905,8 +906,14 @@ public class Db2Util {
                         }
                     }
                 } else {
-                    // 本身字段类型的校验 和 隐式类型转换后的校验
-                    Boolean objects = implicitType(list, flag);
+                    Boolean objects = false;
+                    // 当表字段不存在情况下 不进入规则
+                    if (list.size() != RuleConstant.CONST_2) {
+                        objects = false;
+                    } else {
+                        // 本身字段类型的校验 和 隐式类型转换后的校验
+                        objects = implicitType(list, flag);
+                    }
                     if (objects) {
                         objectList.add(objects);
                     }
