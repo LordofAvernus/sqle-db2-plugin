@@ -33,7 +33,7 @@ public class Rule50 extends AbstractRuleHandler {
     /**
      * 支持的SQL类型列表
      */
-    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DDL,SqlTypeEnum.DML,SqlTypeEnum.DCL);
+    public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DDL);
     String name = "Db2_050";
     String desc = "对象命名不建议大小写字母混合";
     String annotation = "数据库对象命名规范，不推荐采用大小写混用的形式建议词语之间使用下划线连接，提高代码可读性";

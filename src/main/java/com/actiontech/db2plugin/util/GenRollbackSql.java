@@ -70,8 +70,7 @@ public class GenRollbackSql {
                     String table = alterTableStmt.getTableName();
                     String schema = alterTableStmt.getSchema();
                     if (StringUtils.isEmpty(schema)) {
-                        schema = Db2PluginGrpcServer.sessionMap.get(sessionId)
-                                .getContext().get().getCurrentSchema().get();
+                        schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getCurrentSchema();
                     }
                     SQLAlterTableItem alterTableItem = alterTableStmt.getItems().get(0);
                     if (alterTableItem instanceof SQLAlterTableAddConstraint) {
@@ -166,8 +165,15 @@ public class GenRollbackSql {
 
     private static String getAlterTableAddConstraintStmtRollbackSql(String table, String schema,
             SQLAlterTableAddConstraint alterTableAddConstraint) {
-        String constraintName = alterTableAddConstraint.getConstraint().getName().getSimpleName();
-        return String.format("ALTER TABLE %s.%s DROP CONSTRAINT %s;", schema, table, constraintName);
+        String rollbackSql;
+        SQLConstraint sqlConstraint = alterTableAddConstraint.getConstraint();
+        if (sqlConstraint instanceof SQLPrimaryKeyImpl) {
+            rollbackSql = String.format("ALTER TABLE %s.%s DROP PRIMARY KEY;", schema, table);
+        } else {
+            String constraintName = alterTableAddConstraint.getConstraint().getName().getSimpleName();
+            rollbackSql = String.format("ALTER TABLE %s.%s DROP CONSTRAINT %s;", schema, table, constraintName);
+        }
+        return rollbackSql;
     }
 
     private static String getAlterTableDropConstraintStmtRollbackSql(String schema, String table,
@@ -195,7 +201,7 @@ public class GenRollbackSql {
         String table = deleteStmt.getTableName().getSimpleName();
         String schema = deleteStmt.getExprTableSource().getSchema();
         if (StringUtils.isEmpty(schema)) {
-            schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getCurrentSchema().get();
+            schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getCurrentSchema();
         }
         String tableAlias = deleteStmt.getTableSource().getAlias();
         LinkedList<HashMap<String, String>> rowList = Db2Util.getRowRecordList(connection, schema, table,
@@ -242,7 +248,7 @@ public class GenRollbackSql {
         String table = stmt.getTableName().getSimpleName();
         String schema = stmt.getTableSource().getSchema();
         if (StringUtils.isEmpty(schema)) {
-            schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getCurrentSchema().get();
+            schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getCurrentSchema();
         }
         List<String> pkList = Db2Util.getPkListByCache(table, schema, connection, sessionId);
         if (pkList.isEmpty()) {
@@ -283,7 +289,7 @@ public class GenRollbackSql {
         SQLExprTableSource tableSource = (SQLExprTableSource) stmt.getTableSource();
         String schema = tableSource.getSchema();
         if (StringUtils.isEmpty(schema)) {
-            schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getCurrentSchema().get();
+            schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getCurrentSchema();
         }
         List<String> pkList = Db2Util.getPkListByCache(table, schema, connection, sessionId);
         if (pkList.isEmpty()) {
@@ -359,7 +365,7 @@ public class GenRollbackSql {
     private static String getAlterTableDropColStmtRollbackSql(String table, String schema,
                                                               SQLAlterTableDropColumnItem alterTableDropColumnItem)
             throws Throwable {
-        String tableDDL = Db2Util.getTableDDLByCache(connection, sessionId, schema, table);
+        String tableDDL = Db2Util.getTableDDLByCache(connection, sessionId, schema, table.trim().toUpperCase());
         if (StringUtils.isEmpty(tableDDL)) {
             return "";
         }
@@ -404,9 +410,9 @@ public class GenRollbackSql {
         String schema = tableSource.getSchema();
         String table = tableSource.getTableName();
         if (StringUtils.isEmpty(schema)) {
-            schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getCurrentSchema().get();
+            schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getCurrentSchema();
         }
-        return Db2Util.getTableDDLByCache(connection, sessionId, schema, table);
+        return Db2Util.getTableDDLByCache(connection, sessionId, schema, table.trim().toUpperCase());
     }
 
     private static String getDropIndexRollbackSql(SQLDropIndexStatement stmt) throws Throwable {
@@ -414,7 +420,7 @@ public class GenRollbackSql {
         String schema = "";
         String[] indexSplit = StringUtils.split(indexName, ".");
         if (indexSplit.length == 1) {
-            schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getCurrentSchema().get();
+            schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getCurrentSchema();
             indexName = indexSplit[0].trim().toUpperCase();
         }
         if (indexSplit.length == 2) {
@@ -427,7 +433,7 @@ public class GenRollbackSql {
     private static String getCreateIndexStmtRollbackSql(SQLCreateIndexStatement stmt) {
         String schema = stmt.getSchema();
         if (StringUtils.isEmpty(schema)) {
-            schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getCurrentSchema().get();
+            schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getCurrentSchema();
         }
         String indexName = stmt.getName().getSimpleName();
         return String.format("DROP INDEX %s.%s;", schema, indexName);
@@ -436,7 +442,7 @@ public class GenRollbackSql {
     private String getCreateTableStmtRollbackSql(DB2CreateTableStatement stmt) {
         String schema = stmt.getSchema();
         if (StringUtils.isEmpty(schema)) {
-            schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getCurrentSchema().get();
+            schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getCurrentSchema();
         }
         String table = stmt.getTableName();
         return String.format("DROP TABLE %s.%s;", schema, table);

@@ -23,6 +23,7 @@ import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * 获取数据库链接类
@@ -1088,22 +1089,45 @@ public class Db2Util {
     /**
      * 是否全表扫描(通过执行计划)
      *
-     * @param sessionId  会话id
-     * @param conn  数据库连接
-     * @param query sql
+     * @param conn        数据库连接
+     * @param tableSchema schema
+     * @param query       sql
      * @return true：是；false:否
      */
-    public static boolean isFullTableScanByExplain(String sessionId, Connection conn, String query) {
+    public static boolean isFullTableScanByExplain(Connection conn, String tableSchema, String query) {
         boolean result = false;
+        AtomicInteger stmtNoGen = new AtomicInteger(Long.valueOf(System.currentTimeMillis() / 10000000L).intValue());
+        ResultSet rs = null;
         try {
-            List<ExplainRecord> explainRecords = explainPlan(sessionId, query, conn);
-            for (ExplainRecord ex : explainRecords) {
-                if (RuleConstant.TBSCAN.contains(ex.operator)) {
-                    result = true;
-                }
+            if (StringUtils.isEmpty(tableSchema)) {
+                tableSchema = conn.getSchema();
             }
-        } catch (Throwable e) {
+            Integer stmtNo = stmtNoGen.incrementAndGet();
+            String explainStmt = String.format(PT_EXPLAIN, stmtNo, query);
+            PreparedStatement preparedStatement = null;
+            try {
+                cleanExplainTables(conn, stmtNo, tableSchema);
+                preparedStatement = conn.prepareStatement(explainStmt);
+                preparedStatement.execute();
+                preparedStatement = conn.prepareStatement(String.format(SEL_STMT, tableSchema, tableSchema));
+                preparedStatement.setInt(1, stmtNo);
+                rs = preparedStatement.executeQuery();
+                while (rs.next()) {
+                    if (RuleConstant.TBSCAN.contains(rs.getString("OPERATOR_TYPE"))) {
+                        result = true;
+                    }
+                }
+                cleanExplainTables(conn, stmtNo, tableSchema);
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            } finally {
+                closeStatement(preparedStatement);
+                closeResultSet(rs);
+            }
+        } catch (SQLException e) {
             log.error(ExceptionUtils.getFullStackTrace(e));
+        } finally {
+            closeResultSet(rs);
         }
         return result;
     }
@@ -1134,38 +1158,90 @@ public class Db2Util {
         Statement st = null;
         ResultSet rs = null;
         String querySql;
+        ArrayList<Boolean> objectList = new ArrayList<>();
         try {
             st = connection.createStatement();
             for (Map<String, String> stringMap : mapList) {
-                List<String> stringList = new ArrayList<>();
+                List<String> list = new ArrayList<>();
+                String typeName = "";
                 for (String key : stringMap.keySet()) {
                     String columnName = stringMap.get(key);
                     Map<String, String> newMap = map.get(key);
                     String schName;
-                    for (String mapKey : newMap.keySet()) {
-                        schName = newMap.get(mapKey);
-                        if (StringUtils.isEmpty(schName)) {
-                            schName = connection.getSchema();
+                    if (newMap != null) {
+                        for (String mapKey : newMap.keySet()) {
+                            schName = newMap.get(mapKey);
+                            if (StringUtils.isEmpty(schName)) {
+                                schName = connection.getSchema();
+                            }
+                            querySql = String.format("SELECT * FROM syscat.columns WHERE tabschema = '%s' " +
+                                            "and tabname = '%s' AND colname = '%s';", schName.toUpperCase(),
+                                    mapKey.toUpperCase(), columnName.toUpperCase());
+                            rs = st.executeQuery(querySql);
+                            while (rs.next()) {
+                                list.add(rs.getString("TYPENAME"));
+                            }
                         }
-                        querySql = String.format("SELECT * FROM syscat.columns WHERE tabschema = '%s' " +
-                                "and tabname = '%s' AND colname = '%s';", schName.toUpperCase(),
-                                mapKey.toUpperCase(), columnName.toUpperCase());
-                        rs = st.executeQuery(querySql);
-                        while (rs.next()) {
-                            stringList.add(rs.getString("TYPENAME"));
-                        }
+                    } else {
+                        typeName = columnName.toUpperCase();
                     }
                 }
-                List<String> stringList1 = stringList.stream().distinct().collect(Collectors.toList());
-                if (stringList.size() == stringList1.size()) {
-                    flag = true;
+                if (StringUtils.isNotEmpty(typeName)) {
+                    for (String name : list) {
+                        if (!typeName.contains(name.toUpperCase())) {
+                            flag = true;
+                        }
+                    }
+                } else {
+                    // 本身字段类型的校验 和 隐式类型转换后的校验
+                    Boolean objects = implicitType(list, flag);
+                    if (objects) {
+                        objectList.add(objects);
+                    }
                 }
+            }
+            if (CollectionUtils.isNotEmpty(objectList)) {
+                flag = true;
             }
         } catch (SQLException e) {
             log.error(ExceptionUtils.getFullStackTrace(e));
         } finally {
             closeResultSet(rs);
             closeStatement(st);
+        }
+        return flag;
+    }
+
+    private static Boolean implicitType(List<String> list, boolean flag) {
+        List<String> stringList = new ArrayList<>();
+        List<String> timeList = new ArrayList<>();
+        List<String> floatList = new ArrayList<>();
+        List<String> integerList = new ArrayList<>();
+        for (String columnType : list) {
+            // 字符串数据类型
+            boolean stringType = columnType.matches(RuleConstant.HIDE_STRING);
+            if (stringType) {
+                stringList.add(columnType);
+            }
+            //日期数据类型
+            boolean timeType = columnType.matches(RuleConstant.HIDE_TIME);
+            if (timeType) {
+                timeList.add(columnType);
+            }
+            //浮点数类型
+            boolean floatType = columnType.matches(RuleConstant.HIDE_FLOAT);
+            if (floatType) {
+                floatList.add(columnType);
+            }
+            //整数数据类型
+            boolean integerType = columnType.matches(RuleConstant.HIDE_INTEGER);
+            if (integerType) {
+                integerList.add(columnType);
+            }
+        }
+        if (stringList.size() != RuleConstant.CONST_2 && timeList.size() != RuleConstant.CONST_2 &&
+                floatList.size() != RuleConstant.CONST_2 && integerList.size() != RuleConstant.CONST_2) {
+            flag = true;
         }
         return flag;
     }
@@ -1233,7 +1309,7 @@ public class Db2Util {
         StringBuilder tableDdl = new StringBuilder();
         try {
             if (StringUtils.isEmpty(schema)) {
-                schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getCurrentSchema().get();
+                schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getCurrentSchema();
             }
             // 获取指定表的元数据
             DatabaseMetaData metaData = conn.getMetaData();
@@ -1252,7 +1328,7 @@ public class Db2Util {
                         // 拼接字段信息
                         String column = columnName + " " + datatype;
                         if ("DECIMAL".equalsIgnoreCase(datatype) || "NUMERIC".equalsIgnoreCase(datatype)
-                            || "int".equalsIgnoreCase(datatype) || "integer".equalsIgnoreCase(datatype)) {
+                                || "int".equalsIgnoreCase(datatype) || "integer".equalsIgnoreCase(datatype)) {
                             // 如果是数值类型，不设置大小
                             if (!nullable) {
                                 column += " NOT NULL";
@@ -1288,8 +1364,10 @@ public class Db2Util {
                         pkName = first.get();
                     }
                     String pkColumn = StringUtils.removeEnd(pkColumnBuilder.toString(), ", ");
-                    String pkConstraint = String.format(", " + "CONSTRAINT %s PRIMARY KEY (%s)", pkName, pkColumn);
-                    tableDdl.append(pkConstraint);
+                    if (StringUtils.isNotEmpty(pkColumn)) {
+                        String pkConstraint = String.format(", " + "CONSTRAINT %s PRIMARY KEY (%s)", pkName, pkColumn);
+                        tableDdl.append(pkConstraint);
+                    }
                 }
                 // 拼接结束语句
                 tableDdl.append(");");
@@ -1306,7 +1384,7 @@ public class Db2Util {
         // 构造创建索引语句
         StringBuilder indexDdl = new StringBuilder();
         if (StringUtils.isEmpty(schema)) {
-            schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getCurrentSchema().get();
+            schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getCurrentSchema();
         }
         String sql = "SELECT T.TABNAME, I.COLNAMES, I.UNIQUERULE " +
                 " FROM SYSCAT.TABLES T JOIN SYSCAT.INDEXES I" +
@@ -1325,7 +1403,7 @@ public class Db2Util {
             } else {
                 indexDdl.append(String.format("CREATE INDEX %s.%s ON %s.%s(", schema, index, schema, tableName));
             }
-            indexDdl.append(StringUtils.removeStart(columnName,"+").replaceAll("\\+", ", "));
+            indexDdl.append(StringUtils.removeStart(columnName, "+").replaceAll("\\+", ", "));
             // 拼接结束语句
             indexDdl.append(");");
         }
@@ -1348,7 +1426,7 @@ public class Db2Util {
     }
 
     public static LinkedList<HashMap<String, String>> getRowRecordList(Connection conn, String schema, String table,
-           String tableSourceAlias, SQLExpr whereCondition) throws SQLException {
+                                                                       String tableSourceAlias, SQLExpr whereCondition) throws SQLException {
         String selectSql = String.format("SELECT * FROM %s.%s", schema, table);
         if (null != tableSourceAlias) {
             selectSql += " " + tableSourceAlias;
@@ -1416,6 +1494,33 @@ public class Db2Util {
             closeResultSet(resultSet);
             closeStatement(statement);
         }
+    }
+
+    public static boolean getFunction(Connection connection, String schemaName, String functionName) {
+        boolean flag = false;
+        Statement st = null;
+        ResultSet rs = null;
+        String querySql;
+        try {
+            if (StringUtils.isEmpty(schemaName)) {
+                schemaName = connection.getSchema();
+            }
+            //是否存在序列
+            querySql = String.format("SELECT * FROM SYSIBM.ROUTINES WHERE ROUTINE_TYPE = 'FUNCTION' " +
+                            " AND ROUTINE_SCHEMA = '%s' AND ROUTINE_NAME = '%s';", schemaName.trim().toUpperCase(),
+                    functionName.trim().toUpperCase());
+            st = connection.createStatement();
+            rs = st.executeQuery(querySql);
+            while (rs.next()) {
+                flag = true;
+            }
+        } catch (SQLException e) {
+            log.error(ExceptionUtils.getFullStackTrace(e));
+        } finally {
+            closeStatement(st);
+            closeResultSet(rs);
+        }
+        return flag;
     }
 
     public static String getSqlddl(Connection conn, String tableSchema, String tableName) throws SQLException {

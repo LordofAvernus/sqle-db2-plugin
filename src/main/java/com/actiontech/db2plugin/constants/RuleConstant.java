@@ -60,7 +60,7 @@ public class RuleConstant {
     public static final String INDEX_SKIP_SCAN_OPTION = "SKIP SCAN";
     public static final String INDEX_FULL_SCAN_OPTION = "FULL SCAN";
     public static final String INDEX_FAST_FULL_SCAN_OPTION = "FAST FULL SCAN";
-    public static final String TBSCAN = "Table Scan";
+    public static final String TBSCAN = "TBSCAN";
 
     public static final DbType DB_TYPE = DbType.valueOf("db2");
     /**
@@ -126,6 +126,7 @@ public class RuleConstant {
      * 整型常量
      */
     public static final int CONST_1 = 1;
+    public static final int CONST_2 = 2;
     public static final int CONST_3 = 3;
     public static final int DB2_DEFAULT_PORT = 50000;
 
@@ -173,12 +174,14 @@ public class RuleConstant {
 
     public static final String NAMING_REGULAREXPRESSION = "^[a-zA-Z][a-zA-Z0-9_]*$";
 
+    public static final String HIDE_STRING = "VARGRAPHIC|VARCHAR|CLOB|LONG VARCHAR|LONG VARGRAPHIC";
+    public static final String HIDE_TIME = "DATE|TIME|TIMESTAMP";
+    public static final String HIDE_FLOAT = "DECFLOAT|DOUBLE|REAL|DECIMAL";
+    public static final String HIDE_INTEGER = "INTEGER|SMALLINT";
+
     public static final String PLAN_COST_FORMAT = "###,###,###,##0.000";
 
     public static final String GRPC_ERR_SQL_EMPTY = "sql is empty";
 
     public static final String GRPC_ERR_DSN_EMPTY = "dsn is empty";
-
-    public static final String EXPLAIN_LOCK = "EXPLAIN_LOCK";
-
 }

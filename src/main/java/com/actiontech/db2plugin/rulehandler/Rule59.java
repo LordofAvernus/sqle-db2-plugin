@@ -12,6 +12,7 @@ import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
 
+import java.sql.Connection;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -35,7 +36,7 @@ public class Rule59 extends AbstractRuleHandler {
      */
     public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DDL);
     String name = "Db2_059";
-    String desc = "禁止使用自定义函数";
+    String desc = "禁止创建自定义函数";
     String annotation = "自定义函数，维护成本较高";
     String category = RuleConstant.RULE_TYPE_USAGE_SUGGESTION;
     String level = RuleConstant.ERROR;
@@ -52,9 +53,10 @@ public class Rule59 extends AbstractRuleHandler {
             parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
             ParseTreeWalker walker = new ParseTreeWalker();
             RuleListener listener = new RuleListener();
+            listener.connection = connection;
             walker.walk(listener, parser.sqlStatement());
-            boolean falg = listener.flag;
-            if (falg) {
+            boolean flag = listener.flag;
+            if (flag) {
                 return new Response(level, desc);
             }
         } catch (Throwable e) {
@@ -64,7 +66,6 @@ public class Rule59 extends AbstractRuleHandler {
                 Db2PluginGrpcServer.pool.releaseParser(parser);
             }
         }
-
         return response;
     }
 
@@ -73,10 +74,11 @@ public class Rule59 extends AbstractRuleHandler {
 
         boolean flag = false;
 
+        Connection connection;
+
         @Override
         public void enterCreateFunctionStatement(DB2Parser.CreateFunctionStatementContext ctx) {
             flag = true;
         }
-
     }
 }

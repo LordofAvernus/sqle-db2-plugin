@@ -38,7 +38,7 @@ public class Rule57 extends AbstractRuleHandler {
      */
     public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DML);
     String name = "Db2_057";
-    String desc = "select语句必须带limit";
+    String desc = "select语句需要限制最大查询行数";
     String annotation = "如果查询的扫描行数很大，可能会导致优化器选择错误的索引甚至不走索引；最大查询行数可以根据业务需求调整，默认值：1000";
     String category = RuleConstant.RULE_TYPE_DML_CONVENTION;
     String level = RuleConstant.ERROR;
@@ -94,6 +94,15 @@ public class Rule57 extends AbstractRuleHandler {
                 flag = true;
             } else {
                 limitRowCount = Integer.parseInt(ctx.limitClause().limitRowCount().getText());
+            }
+        }
+
+        @Override
+        public void enterFetchClause(DB2Parser.FetchClauseContext ctx) {
+            flag = false;
+            if (ctx.INTEGERLITERAL() != null) {
+                String text = ctx.INTEGERLITERAL().getText();
+                limitRowCount = Integer.parseInt(text);
             }
         }
     }

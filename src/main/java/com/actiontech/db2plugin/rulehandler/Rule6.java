@@ -3,18 +3,13 @@ package com.actiontech.db2plugin.rulehandler;
 import com.actiontech.db2plugin.antlr4.DB2Lexer;
 import com.actiontech.db2plugin.antlr4.DB2Parser;
 import com.actiontech.db2plugin.antlr4.DB2ParserBaseListener;
-import com.actiontech.db2plugin.antlr4.DB2ParserVisitor;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
-import com.alibaba.druid.sql.SQLUtils;
-import com.alibaba.druid.sql.ast.SQLStatement;
-import com.alibaba.druid.sql.ast.statement.SQLCreateTriggerStatement;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
-import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.tree.ParseTree;
@@ -47,7 +42,7 @@ public class Rule6 extends AbstractRuleHandler {
     public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DDL);
 
     String name = "Db2_006";
-    String desc = "禁止使用触发器";
+    String desc = "禁止创建触发器";
     String annotation = "触发器难以开发和维护，不能高效移植，且在复杂的逻辑以及高并发下，容易出现死锁影响业务";
     String category = RuleConstant.RULE_TYPE_USAGE_SUGGESTION;
     String level = RuleConstant.ERROR;
@@ -98,25 +93,5 @@ public class Rule6 extends AbstractRuleHandler {
             });
             parseTree = strings;
         }
-
-        @Override
-        public void enterAlterTriggerStatement(DB2Parser.AlterTriggerStatementContext ctx) {
-            List<ParseTree> list = ctx.children;
-            List<String> strings = new ArrayList<>();
-            list.stream().forEach(x -> {
-                strings.add(x.getText());
-            });
-            parseTree = strings;
-        }
-
-        @Override
-        public void enterDropTriggerClause(DB2Parser.DropTriggerClauseContext ctx) {
-            List<ParseTree> list = ctx.children;
-            List<String> strings = new ArrayList<>();
-            list.stream().forEach(x -> {
-                strings.add(x.getText());
-            });
-            parseTree = strings;
-        }
-        }
+    }
 }

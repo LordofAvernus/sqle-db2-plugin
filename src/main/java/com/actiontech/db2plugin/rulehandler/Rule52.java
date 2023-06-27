@@ -12,6 +12,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
+import org.apache.commons.collections4.CollectionUtils;
 
 import java.util.*;
 import java.util.concurrent.TimeUnit;
@@ -100,8 +101,44 @@ public class Rule52 extends AbstractRuleHandler {
                 Map<String, String> columnMap = new HashMap<>(64);
                 for (DB2Parser.ExpressionContext context : expressionContexts) {
                     DB2Parser.ColumnNameContext columnNameContext = context.columnName();
-                    if (columnNameContext.correlationName() != null && columnNameContext.identifier1() != null) {
-                        columnMap.put(columnNameContext.correlationName().getText(), columnNameContext.identifier1().getText());
+                    if (columnNameContext != null && columnNameContext.correlationName() != null
+                            && columnNameContext.identifier1() != null) {
+                        columnMap.put(columnNameContext.correlationName().getText(),
+                                columnNameContext.identifier1().getText());
+                    }
+                    // 显示类型转换后的校验
+                    DB2Parser.CastSpecificationContext specificationContext = context.castSpecification();
+                    if (specificationContext != null) {
+                        String identifierName = "";
+                        String typeName = "";
+                        DB2Parser.ExpressionContext expression = specificationContext.expression();
+                        if (expression != null && expression.columnName() != null) {
+                            DB2Parser.ColumnNameContext columnName = expression.columnName();
+                            identifierName = columnName.identifier1().getText();
+                        }
+                        DB2Parser.CastDataTypeContext castDataType = specificationContext.castDataType();
+                        if (castDataType != null) {
+                            typeName = castDataType.castBuiltInType().getText();
+                        }
+                        columnMap.put(identifierName, typeName);
+                    }
+                    DB2Parser.FunctionInvocationContext functionInvocation = context.functionInvocation();
+                    if (functionInvocation != null) {
+                        String identifierName = "";
+                        String typeName = "";
+                        DB2Parser.ScalarFunctionInvocationContext scalarFunction =
+                                functionInvocation.scalarFunctionInvocation();
+                        if (scalarFunction != null) {
+                            List<DB2Parser.ExpressionContext> expression = scalarFunction.expression();
+                            if (CollectionUtils.isNotEmpty(expression)) {
+                                for (DB2Parser.ExpressionContext name : expression) {
+                                    DB2Parser.ColumnNameContext columnName = name.columnName();
+                                    identifierName = columnName.identifier1().getText();
+                                }
+                            }
+                            typeName = functionInvocation.scalarFunctionInvocation().scalarFunction().getText();
+                        }
+                        columnMap.put(identifierName, typeName);
                     }
                 }
                 mapList.add(columnMap);

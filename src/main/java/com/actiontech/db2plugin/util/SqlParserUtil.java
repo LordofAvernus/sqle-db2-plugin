@@ -790,33 +790,6 @@ public class SqlParserUtil {
                 list.add(name);
             }
         }
-
-        @Override
-        public void enterInsertStatement(DB2Parser.InsertStatementContext ctx) {
-            DB2Parser.TableNameContext tableNameContext = ctx.tableName();
-            if (tableNameContext != null) {
-                String name = tableNameContext.getText();
-                list.add(name);
-            }
-        }
-
-        @Override
-        public void enterSearchedUpdate(DB2Parser.SearchedUpdateContext ctx) {
-            DB2Parser.TableNameContext tableNameContext = ctx.tableName();
-            if (tableNameContext != null) {
-                String name = tableNameContext.getText();
-                list.add(name);
-            }
-        }
-
-        @Override
-        public void enterSearchedDelete(DB2Parser.SearchedDeleteContext ctx) {
-            DB2Parser.TableNameContext tableNameContext = ctx.tableName();
-            if (tableNameContext != null) {
-                String name = tableNameContext.getText();
-                list.add(name);
-            }
-        }
     }
 
     /**
@@ -1437,7 +1410,7 @@ public class SqlParserUtil {
             List<DB2Parser.TableNameContext> tableNameContexts = ctx.tableName();
             if (CollectionUtils.isNotEmpty(tableNameContexts)) {
                 DB2Parser.TableNameContext tableNameContextOld = tableNameContexts.get(0);
-                DB2Parser.TableNameContext tableNameContextNew = tableNameContexts.get(0);
+                DB2Parser.TableNameContext tableNameContextNew = tableNameContexts.get(1);
                 if (tableNameContextOld.schemaName() == null) {
                     schemaName = this.context.getCurrentSchema().get();
                 } else {
