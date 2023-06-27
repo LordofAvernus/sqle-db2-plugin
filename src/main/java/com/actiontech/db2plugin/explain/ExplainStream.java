@@ -1,10 +1,10 @@
 package com.actiontech.db2plugin.explain;
 
 import com.actiontech.db2plugin.enums.DB2PlanNodeType;
-import com.actiontech.db2plugin.util.CommonUtil;
 import com.actiontech.db2plugin.util.Db2Util;
 
 import java.sql.ResultSet;
+import java.util.stream.Stream;
 
 /**
  * @Author sunlaichao
@@ -29,13 +29,14 @@ public class ExplainStream {
 
     public ExplainStream(ResultSet dbResult, ExplainStatement db2Statement) {
         this.db2Statement = db2Statement;
-
         this.streamId = Db2Util.safeGetInteger(dbResult, "STREAM_ID");
-        this.sourceType = CommonUtil.valueOf(DB2PlanNodeType.class,
-                Db2Util.safeGetString(dbResult, "SOURCE_TYPE"));
+        this.sourceType = Stream.of(DB2PlanNodeType.values())
+                .filter(e -> e.name().equals(Db2Util.safeGetString(dbResult, "SOURCE_TYPE")))
+                .findFirst().orElse(null);
         this.sourceId = Db2Util.safeGetInteger(dbResult, "SOURCE_ID");
-        this.targetType = CommonUtil.valueOf(DB2PlanNodeType.class,
-                Db2Util.safeGetString(dbResult, "TARGET_TYPE"));
+        this.targetType = Stream.of(DB2PlanNodeType.values())
+                .filter(e -> e.name().equals(Db2Util.safeGetString(dbResult, "TARGET_TYPE")))
+                .findFirst().orElse(null);
         this.targetId = Db2Util.safeGetInteger(dbResult, "TARGET_ID");
         this.objectSchema = Db2Util.safeGetStringTrimmed(dbResult, "OBJECT_SCHEMA");
         this.objectName = Db2Util.safeGetString(dbResult, "OBJECT_NAME");

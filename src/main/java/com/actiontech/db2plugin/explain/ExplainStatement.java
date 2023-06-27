@@ -97,7 +97,7 @@ public class ExplainStatement {
                 db2PlanOperator = new ExplainOperator(conn, rs, this, planTableSchema);
                 mapOperators.put(db2PlanOperator.getNodeName(), db2PlanOperator);
                 if (db2PlanOperator.getOperatorType() == DB2PlanOperatorType.RETURN) {
-                    rootNode = (ExplainNode) db2PlanOperator;
+                    rootNode = db2PlanOperator;
                 }
             }
 
