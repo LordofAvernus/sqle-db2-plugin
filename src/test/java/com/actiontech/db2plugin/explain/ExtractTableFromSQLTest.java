@@ -6,6 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.exception.ExceptionUtils;
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Test;
 import org.junit.rules.ExpectedException;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
@@ -77,8 +78,8 @@ public class ExtractTableFromSQLTest {
         }
     }
 
-//    @Test
-//    public void testExtractTableFromSQL() {
+    @Test
+    public void testExtractTableFromSQL() {
 //        DriverGrpc.DriverBlockingStub driverBlockingStub;
 //        StringBuilder realResultBuilder = new StringBuilder(500);
 //        try {
@@ -122,7 +123,7 @@ public class ExtractTableFromSQLTest {
 //            fail(String.format("%s测试sql:%s\n目标:%s\n实际:%s",
 //                    ExceptionUtils.getFullStackTrace(e), inputSql, expectedResult, realResultBuilder));
 //        }
-//    }
+    }
 
     /**
      * mock data数据

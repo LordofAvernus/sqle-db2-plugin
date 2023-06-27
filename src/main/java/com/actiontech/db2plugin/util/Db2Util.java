@@ -1210,7 +1210,7 @@ public class Db2Util {
             statement = conn.prepareStatement(selectSql);
             resultSet = statement.executeQuery();
             while (resultSet.next()) {
-                HashMap<String, String> row = new HashMap<>(1000);
+                HashMap<String, String> row = new LinkedHashMap<>(1000);
                 int columnCount = resultSet.getMetaData().getColumnCount();
                 for (int i = 1; i <= columnCount; i++) {
                     String columnName = resultSet.getMetaData().getColumnName(i);
