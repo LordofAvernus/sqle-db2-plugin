@@ -108,7 +108,7 @@ public class Rule42 extends AbstractRuleHandler {
             String schemaName = "";
             String tableName = "";
             DB2Parser.TableNameContext tableNameContext = ctx.singleTableReference().tableName();
-            tableName = tableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            tableName = tableNameContext.identifier().getText();
             if (tableNameContext.schemaName() != null) {
                 schemaName = tableNameContext.schemaName().getText();
             }
@@ -121,7 +121,7 @@ public class Rule42 extends AbstractRuleHandler {
             String schemaName = "";
             String tableName;
             DB2Parser.TableNameContext tableNameContext = ctx.tableName();
-            tableName = tableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            tableName = tableNameContext.identifier().getText();
             if (tableNameContext.schemaName() != null) {
                 schemaName = tableNameContext.schemaName().getText();
             }
@@ -133,7 +133,7 @@ public class Rule42 extends AbstractRuleHandler {
         public void enterUpdateStatement(DB2Parser.UpdateStatementContext ctx) {
             String schemaName = "";
             DB2Parser.TableNameContext tableNameContext = ctx.searchedUpdate().tableName();
-            String tableName = tableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            String tableName = tableNameContext.identifier().getText();
             if (tableNameContext.schemaName() != null) {
                 schemaName = tableNameContext.schemaName().getText();
             }
@@ -145,7 +145,7 @@ public class Rule42 extends AbstractRuleHandler {
         public void enterDeleteStatement(DB2Parser.DeleteStatementContext ctx) {
             String schemaName = "";
             DB2Parser.TableNameContext tableNameContext = ctx.searchedDelete().tableName();
-            String tableName = tableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            String tableName = tableNameContext.identifier().getText();
             if (tableNameContext.schemaName() != null) {
                 schemaName = tableNameContext.schemaName().getText();
             }
