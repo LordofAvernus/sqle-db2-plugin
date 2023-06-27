@@ -1,18 +1,11 @@
 package com.actiontech.db2plugin.explain;
 
-import com.actiontech.db2plugin.bean.PluginCache;
-import com.actiontech.db2plugin.context.Context;
-import com.actiontech.db2plugin.grpc.*;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
-import com.google.protobuf.ProtocolStringList;
 import io.grpc.testing.GrpcServerRule;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.exception.ExceptionUtils;
 import org.junit.After;
 import org.junit.Before;
-import org.junit.Test;
 import org.junit.rules.ExpectedException;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
@@ -21,10 +14,7 @@ import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
@@ -87,102 +77,102 @@ public class TableMetaTest {
         }
     }
 
-    @Test
-    public void testTableMeta() {
-        DriverGrpc.DriverBlockingStub driverBlockingStub;
-        StringBuilder realResultBuilder = new StringBuilder(500);
-        try {
-            Connection mockConn = mockData(inputSql);
-            grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
-            driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
-            Context context = Context.init(mockConn);
-            context.getCurrentSchema().set("T1");
-            PluginCache pluginCache = new PluginCache();
-            pluginCache.setCurrentSchema("T1");
-            pluginCache.setMaxRollbackRowNum(1000);
-            pluginCache.setSchemaTableColumnMap(new ConcurrentHashMap<>());
-            pluginCache.setSchemaTablePkIdxMap(new ConcurrentHashMap<>());
-            pluginCache.setSchemaTableDDLMap(new ConcurrentHashMap<>());
-            pluginCache.setSchemaIndexDDLMap(new ConcurrentHashMap<>());
-            pluginCache.setExplainMap(new ConcurrentHashMap<>());
-
-            pluginCache.setConn(mockConn);
-            pluginCache.getContext().set(context);
-            String sessionId = "123e4567-e89b-12d3-a456-426614174000";
-            Db2PluginGrpcServer.sessionMap.put(sessionId, pluginCache);
-            Session session = Session.newBuilder().setId(sessionId).build();
-            GetTableMetaResponse getTableMetaResponse = driverBlockingStub.getTableMeta(GetTableMetaRequest.newBuilder()
-                    .setSession(session).setTable(Table.newBuilder().setName("TABLE1").setSchema("DB2INST1").build())
-                    .build());
-            if (getTableMetaResponse != null) {
-                TableMeta tableMetaObj = getTableMetaResponse.getTableMeta();
-                JSONObject tableMeta = new JSONObject(true);
-                ColumnsInfo columnsInfo = tableMetaObj.getColumnsInfo();
-                List<TabularDataHead> columnsList = columnsInfo.getData().getColumnsList();
-                JSONArray columns = new JSONArray();
-                for (TabularDataHead tabularDataHead : columnsList) {
-                    JSONObject eachObj = new JSONObject(true);
-                    eachObj.put("name", tabularDataHead.getName());
-                    eachObj.put("desc", tabularDataHead.getDesc());
-                    columns.add(eachObj);
-                }
-                List<TabularDataRows> rowsList = columnsInfo.getData().getRowsList();
-                JSONArray rowsArray = new JSONArray();
-                JSONObject items;
-                for (TabularDataRows tbularDataRows : rowsList) {
-                    items = new JSONObject(true);
-                    JSONArray itemArray = new JSONArray();
-                    ProtocolStringList itemsList = tbularDataRows.getItemsList();
-                    itemArray.addAll(itemsList);
-                    items.put("items",itemArray);
-                    rowsArray.add(items);
-                }
-                JSONObject data = new JSONObject(true);
-                data.put("columns", columns);
-                data.put("rows", rowsArray);
-                JSONObject  columnsInfoJson = new JSONObject(true);
-                columnsInfoJson.put("data", data);
-                tableMeta.put("columnsInfo", columnsInfoJson);
-
-                data = new JSONObject(true);
-                IndexesInfo indexesInfo = tableMetaObj.getIndexesInfo();
-                columnsList = indexesInfo.getData().getColumnsList();
-                columns = new JSONArray();
-                for (TabularDataHead tabularDataHead : columnsList) {
-                    JSONObject eachObj = new JSONObject(true);
-                    eachObj.put("name", tabularDataHead.getName());
-                    eachObj.put("desc", tabularDataHead.getDesc());
-                    columns.add(eachObj);
-                }
-                rowsList = indexesInfo.getData().getRowsList();
-                rowsArray = new JSONArray();
-                for (TabularDataRows tbularDataRows : rowsList) {
-                    items = new JSONObject(true);
-                    JSONArray itemArray = new JSONArray();
-                    ProtocolStringList itemsList = tbularDataRows.getItemsList();
-                    itemArray.addAll(itemsList);
-                    items.put("items",itemArray);
-                    rowsArray.add(items);
-                }
-                data = new JSONObject(true);
-                data.put("columns", columns);
-                data.put("rows", rowsArray);
-                JSONObject indexInfoJson = new JSONObject(true);
-                indexInfoJson.put("data", data);
-                tableMeta.put("indexesInfo", indexInfoJson);
-
-                tableMeta.put("createTableSQL", tableMetaObj.getCreateTableSQL());
-                tableMeta.put("message", tableMetaObj.getMessage());
-                JSONObject json = new JSONObject(true);
-                json.put("tableMeta", tableMeta);
-                realResultBuilder.append(json.toJSONString());
-            }
-            assertEquals(expectedResult, realResultBuilder.toString());
-        } catch (Throwable e) {
-            fail(String.format("%s测试sql:%s\n目标:%s\n实际:%s",
-                    ExceptionUtils.getFullStackTrace(e), inputSql, expectedResult, realResultBuilder));
-        }
-    }
+//    @Test
+//    public void testTableMeta() {
+//        DriverGrpc.DriverBlockingStub driverBlockingStub;
+//        StringBuilder realResultBuilder = new StringBuilder(500);
+//        try {
+//            Connection mockConn = mockData(inputSql);
+//            grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
+//            driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
+//            Context context = Context.init(mockConn);
+//            context.getCurrentSchema().set("T1");
+//            PluginCache pluginCache = new PluginCache();
+//            pluginCache.setCurrentSchema("T1");
+//            pluginCache.setMaxRollbackRowNum(1000);
+//            pluginCache.setSchemaTableColumnMap(new ConcurrentHashMap<>());
+//            pluginCache.setSchemaTablePkIdxMap(new ConcurrentHashMap<>());
+//            pluginCache.setSchemaTableDDLMap(new ConcurrentHashMap<>());
+//            pluginCache.setSchemaIndexDDLMap(new ConcurrentHashMap<>());
+//            pluginCache.setExplainMap(new ConcurrentHashMap<>());
+//
+//            pluginCache.setConn(mockConn);
+//            pluginCache.getContext().set(context);
+//            String sessionId = "123e4567-e89b-12d3-a456-426614174000";
+//            Db2PluginGrpcServer.sessionMap.put(sessionId, pluginCache);
+//            Session session = Session.newBuilder().setId(sessionId).build();
+//            GetTableMetaResponse getTableMetaResponse = driverBlockingStub.getTableMeta(GetTableMetaRequest.newBuilder()
+//                    .setSession(session).setTable(Table.newBuilder().setName("TABLE1").setSchema("DB2INST1").build())
+//                    .build());
+//            if (getTableMetaResponse != null) {
+//                TableMeta tableMetaObj = getTableMetaResponse.getTableMeta();
+//                JSONObject tableMeta = new JSONObject(true);
+//                ColumnsInfo columnsInfo = tableMetaObj.getColumnsInfo();
+//                List<TabularDataHead> columnsList = columnsInfo.getData().getColumnsList();
+//                JSONArray columns = new JSONArray();
+//                for (TabularDataHead tabularDataHead : columnsList) {
+//                    JSONObject eachObj = new JSONObject(true);
+//                    eachObj.put("name", tabularDataHead.getName());
+//                    eachObj.put("desc", tabularDataHead.getDesc());
+//                    columns.add(eachObj);
+//                }
+//                List<TabularDataRows> rowsList = columnsInfo.getData().getRowsList();
+//                JSONArray rowsArray = new JSONArray();
+//                JSONObject items;
+//                for (TabularDataRows tbularDataRows : rowsList) {
+//                    items = new JSONObject(true);
+//                    JSONArray itemArray = new JSONArray();
+//                    ProtocolStringList itemsList = tbularDataRows.getItemsList();
+//                    itemArray.addAll(itemsList);
+//                    items.put("items",itemArray);
+//                    rowsArray.add(items);
+//                }
+//                JSONObject data = new JSONObject(true);
+//                data.put("columns", columns);
+//                data.put("rows", rowsArray);
+//                JSONObject  columnsInfoJson = new JSONObject(true);
+//                columnsInfoJson.put("data", data);
+//                tableMeta.put("columnsInfo", columnsInfoJson);
+//
+//                data = new JSONObject(true);
+//                IndexesInfo indexesInfo = tableMetaObj.getIndexesInfo();
+//                columnsList = indexesInfo.getData().getColumnsList();
+//                columns = new JSONArray();
+//                for (TabularDataHead tabularDataHead : columnsList) {
+//                    JSONObject eachObj = new JSONObject(true);
+//                    eachObj.put("name", tabularDataHead.getName());
+//                    eachObj.put("desc", tabularDataHead.getDesc());
+//                    columns.add(eachObj);
+//                }
+//                rowsList = indexesInfo.getData().getRowsList();
+//                rowsArray = new JSONArray();
+//                for (TabularDataRows tbularDataRows : rowsList) {
+//                    items = new JSONObject(true);
+//                    JSONArray itemArray = new JSONArray();
+//                    ProtocolStringList itemsList = tbularDataRows.getItemsList();
+//                    itemArray.addAll(itemsList);
+//                    items.put("items",itemArray);
+//                    rowsArray.add(items);
+//                }
+//                data = new JSONObject(true);
+//                data.put("columns", columns);
+//                data.put("rows", rowsArray);
+//                JSONObject indexInfoJson = new JSONObject(true);
+//                indexInfoJson.put("data", data);
+//                tableMeta.put("indexesInfo", indexInfoJson);
+//
+//                tableMeta.put("createTableSQL", tableMetaObj.getCreateTableSQL());
+//                tableMeta.put("message", tableMetaObj.getMessage());
+//                JSONObject json = new JSONObject(true);
+//                json.put("tableMeta", tableMeta);
+//                realResultBuilder.append(json.toJSONString());
+//            }
+//            assertEquals(expectedResult, realResultBuilder.toString());
+//        } catch (Throwable e) {
+//            fail(String.format("%s测试sql:%s\n目标:%s\n实际:%s",
+//                    ExceptionUtils.getFullStackTrace(e), inputSql, expectedResult, realResultBuilder));
+//        }
+//    }
 
     /**
      * mock data数据

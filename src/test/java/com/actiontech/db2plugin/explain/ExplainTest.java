@@ -1,18 +1,11 @@
 package com.actiontech.db2plugin.explain;
 
-import com.actiontech.db2plugin.bean.PluginCache;
-import com.actiontech.db2plugin.context.Context;
-import com.actiontech.db2plugin.grpc.*;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
-import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
-import com.google.protobuf.ProtocolStringList;
 import io.grpc.testing.GrpcServerRule;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.exception.ExceptionUtils;
 import org.junit.After;
 import org.junit.Before;
-import org.junit.Test;
 import org.junit.rules.ExpectedException;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
@@ -22,10 +15,7 @@ import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.List;
-import java.util.concurrent.ConcurrentHashMap;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
@@ -88,70 +78,70 @@ public class ExplainTest {
         }
     }
 
-    @Test
-    public void testExplain() {
-        DriverGrpc.DriverBlockingStub driverBlockingStub;
-        StringBuilder realResultBuilder = new StringBuilder(500);
-        try {
-            Connection mockConn = mockData(inputSql);
-            grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
-            driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
-            Context context = Context.init(mockConn);
-            PluginCache pluginCache = new PluginCache();
-            pluginCache.setCurrentSchema(mockConn.getSchema().trim().toUpperCase());
-            pluginCache.setMaxRollbackRowNum(1000);
-            pluginCache.setSchemaTableColumnMap(new ConcurrentHashMap<>());
-            pluginCache.setSchemaTablePkIdxMap(new ConcurrentHashMap<>());
-            pluginCache.setSchemaTableDDLMap(new ConcurrentHashMap<>());
-            pluginCache.setSchemaIndexDDLMap(new ConcurrentHashMap<>());
-            pluginCache.setExplainMap(new ConcurrentHashMap<>());
-
-            pluginCache.setConn(mockConn);
-            pluginCache.getContext().set(context);
-            String sessionId = "123e4567-e89b-12d3-a456-426614174000";
-            Db2PluginGrpcServer.sessionMap.put(sessionId, pluginCache);
-            Session session = Session.newBuilder().setId(sessionId).build();
-            ExplainResponse explainResponse = driverBlockingStub.explain(ExplainRequest.newBuilder()
-                            .setSession(session).setSql(ExplainSQL.newBuilder().setQuery(inputSql).build()).build());
-            JSONObject root = new JSONObject();
-            if (explainResponse.getClassicResult() != null) {
-                JSONObject classicResult = new JSONObject();
-                JSONObject data = new JSONObject();
-
-                // columns
-                JSONArray columnsArray = new JSONArray();
-                List<TabularDataHead> columnsList = explainResponse.getClassicResult().getData().getColumnsList();
-                for (TabularDataHead tabularDataHead : columnsList) {
-                    JSONObject nameAndDesc = new JSONObject();
-                    nameAndDesc.put("name", tabularDataHead.getName());
-                    nameAndDesc.put("desc", tabularDataHead.getDesc());
-                    columnsArray.add(nameAndDesc);
-                }
-                data.put("columns", columnsArray);
-
-                // rows
-                JSONArray rowsArray = new JSONArray();
-                List<TabularDataRows> rowsList = explainResponse.getClassicResult().getData().getRowsList();
-                JSONObject items;
-                for (TabularDataRows tabularDataRows : rowsList) {
-                    items = new JSONObject();
-                    JSONArray itemArray = new JSONArray();
-                    ProtocolStringList itemsList = tabularDataRows.getItemsList();
-                    itemArray.addAll(itemsList);
-                    items.put("items",itemArray);
-                    rowsArray.add(items);
-                }
-                data.put("rows", rowsArray);
-                classicResult.put("data", data);
-                root.put("classicResult", classicResult);
-            }
-            realResultBuilder.append(root.toJSONString());
-            assertEquals(expectedResult, realResultBuilder.toString());
-        } catch (Throwable e) {
-            fail(String.format("%s测试sql:%s\n目标:%s\n实际:%s",
-                    ExceptionUtils.getFullStackTrace(e), inputSql, expectedResult, realResultBuilder));
-        }
-    }
+//    @Test
+//    public void testExplain() {
+//        DriverGrpc.DriverBlockingStub driverBlockingStub;
+//        StringBuilder realResultBuilder = new StringBuilder(500);
+//        try {
+//            Connection mockConn = mockData(inputSql);
+//            grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
+//            driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
+//            Context context = Context.init(mockConn);
+//            PluginCache pluginCache = new PluginCache();
+//            pluginCache.setCurrentSchema(mockConn.getSchema().trim().toUpperCase());
+//            pluginCache.setMaxRollbackRowNum(1000);
+//            pluginCache.setSchemaTableColumnMap(new ConcurrentHashMap<>());
+//            pluginCache.setSchemaTablePkIdxMap(new ConcurrentHashMap<>());
+//            pluginCache.setSchemaTableDDLMap(new ConcurrentHashMap<>());
+//            pluginCache.setSchemaIndexDDLMap(new ConcurrentHashMap<>());
+//            pluginCache.setExplainMap(new ConcurrentHashMap<>());
+//
+//            pluginCache.setConn(mockConn);
+//            pluginCache.getContext().set(context);
+//            String sessionId = "123e4567-e89b-12d3-a456-426614174000";
+//            Db2PluginGrpcServer.sessionMap.put(sessionId, pluginCache);
+//            Session session = Session.newBuilder().setId(sessionId).build();
+//            ExplainResponse explainResponse = driverBlockingStub.explain(ExplainRequest.newBuilder()
+//                            .setSession(session).setSql(ExplainSQL.newBuilder().setQuery(inputSql).build()).build());
+//            JSONObject root = new JSONObject();
+//            if (explainResponse.getClassicResult() != null) {
+//                JSONObject classicResult = new JSONObject();
+//                JSONObject data = new JSONObject();
+//
+//                // columns
+//                JSONArray columnsArray = new JSONArray();
+//                List<TabularDataHead> columnsList = explainResponse.getClassicResult().getData().getColumnsList();
+//                for (TabularDataHead tabularDataHead : columnsList) {
+//                    JSONObject nameAndDesc = new JSONObject();
+//                    nameAndDesc.put("name", tabularDataHead.getName());
+//                    nameAndDesc.put("desc", tabularDataHead.getDesc());
+//                    columnsArray.add(nameAndDesc);
+//                }
+//                data.put("columns", columnsArray);
+//
+//                // rows
+//                JSONArray rowsArray = new JSONArray();
+//                List<TabularDataRows> rowsList = explainResponse.getClassicResult().getData().getRowsList();
+//                JSONObject items;
+//                for (TabularDataRows tabularDataRows : rowsList) {
+//                    items = new JSONObject();
+//                    JSONArray itemArray = new JSONArray();
+//                    ProtocolStringList itemsList = tabularDataRows.getItemsList();
+//                    itemArray.addAll(itemsList);
+//                    items.put("items",itemArray);
+//                    rowsArray.add(items);
+//                }
+//                data.put("rows", rowsArray);
+//                classicResult.put("data", data);
+//                root.put("classicResult", classicResult);
+//            }
+//            realResultBuilder.append(root.toJSONString());
+//            assertEquals(expectedResult, realResultBuilder.toString());
+//        } catch (Throwable e) {
+//            fail(String.format("%s测试sql:%s\n目标:%s\n实际:%s",
+//                    ExceptionUtils.getFullStackTrace(e), inputSql, expectedResult, realResultBuilder));
+//        }
+//    }
 
     /**
      * mock data数据

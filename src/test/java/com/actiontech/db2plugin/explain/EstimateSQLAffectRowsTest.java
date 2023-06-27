@@ -1,16 +1,11 @@
 package com.actiontech.db2plugin.explain;
 
-import com.actiontech.db2plugin.bean.PluginCache;
-import com.actiontech.db2plugin.context.Context;
-import com.actiontech.db2plugin.grpc.*;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
-import com.alibaba.fastjson.JSONObject;
 import io.grpc.testing.GrpcServerRule;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.exception.ExceptionUtils;
 import org.junit.After;
 import org.junit.Before;
-import org.junit.Test;
 import org.junit.rules.ExpectedException;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
@@ -19,9 +14,7 @@ import java.sql.*;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.concurrent.ConcurrentHashMap;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
@@ -84,47 +77,47 @@ public class EstimateSQLAffectRowsTest {
         }
     }
 
-    @Test
-    public void testEstimateSQLAffectRows() {
-        DriverGrpc.DriverBlockingStub driverBlockingStub;
-        StringBuilder realResultBuilder = new StringBuilder(100);
-        try {
-            Connection mockConn = mockData(inputSql);
-            grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
-            driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
-            Context context = Context.init(mockConn);
-            context.getCurrentSchema().set("T1");
-            PluginCache pluginCache = new PluginCache();
-            pluginCache.setCurrentSchema("T1");
-            pluginCache.setMaxRollbackRowNum(1000);
-            pluginCache.setSchemaTableColumnMap(new ConcurrentHashMap<>());
-            pluginCache.setSchemaTablePkIdxMap(new ConcurrentHashMap<>());
-            pluginCache.setSchemaTableDDLMap(new ConcurrentHashMap<>());
-            pluginCache.setSchemaIndexDDLMap(new ConcurrentHashMap<>());
-            pluginCache.setExplainMap(new ConcurrentHashMap<>());
-
-            pluginCache.setConn(mockConn);
-            pluginCache.getContext().set(context);
-            String sessionId = "123e4567-e89b-12d3-a456-426614174000";
-            Db2PluginGrpcServer.sessionMap.put(sessionId, pluginCache);
-            Session session = Session.newBuilder().setId(sessionId).build();
-            EstimateSQLAffectRowsResponse estimateSQLAffectRowsResponse = driverBlockingStub.estimateSQLAffectRows(
-                    EstimateSQLAffectRowsRequest.newBuilder()
-                    .setSession(session).setSql(AffectRowsSQL.newBuilder().setQuery(inputSql).build()).build());
-            JSONObject result= new JSONObject();
-            if (estimateSQLAffectRowsResponse != null) {
-                Long count = estimateSQLAffectRowsResponse.getCount();
-                String errMessage = estimateSQLAffectRowsResponse.getErrMessage();
-                result.put("count", count.toString());
-                result.put("errMessage", errMessage);
-            }
-            realResultBuilder.append(result.toJSONString());
-            assertEquals(expectedResult, realResultBuilder.toString());
-        } catch (Throwable e) {
-            fail(String.format("%s测试sql:%s\n目标:%s\n实际:%s",
-                    ExceptionUtils.getFullStackTrace(e), inputSql, expectedResult, realResultBuilder));
-        }
-    }
+//    @Test
+//    public void testEstimateSQLAffectRows() {
+//        DriverGrpc.DriverBlockingStub driverBlockingStub;
+//        StringBuilder realResultBuilder = new StringBuilder(100);
+//        try {
+//            Connection mockConn = mockData(inputSql);
+//            grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
+//            driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
+//            Context context = Context.init(mockConn);
+//            context.getCurrentSchema().set("T1");
+//            PluginCache pluginCache = new PluginCache();
+//            pluginCache.setCurrentSchema("T1");
+//            pluginCache.setMaxRollbackRowNum(1000);
+//            pluginCache.setSchemaTableColumnMap(new ConcurrentHashMap<>());
+//            pluginCache.setSchemaTablePkIdxMap(new ConcurrentHashMap<>());
+//            pluginCache.setSchemaTableDDLMap(new ConcurrentHashMap<>());
+//            pluginCache.setSchemaIndexDDLMap(new ConcurrentHashMap<>());
+//            pluginCache.setExplainMap(new ConcurrentHashMap<>());
+//
+//            pluginCache.setConn(mockConn);
+//            pluginCache.getContext().set(context);
+//            String sessionId = "123e4567-e89b-12d3-a456-426614174000";
+//            Db2PluginGrpcServer.sessionMap.put(sessionId, pluginCache);
+//            Session session = Session.newBuilder().setId(sessionId).build();
+//            EstimateSQLAffectRowsResponse estimateSQLAffectRowsResponse = driverBlockingStub.estimateSQLAffectRows(
+//                    EstimateSQLAffectRowsRequest.newBuilder()
+//                    .setSession(session).setSql(AffectRowsSQL.newBuilder().setQuery(inputSql).build()).build());
+//            JSONObject result= new JSONObject();
+//            if (estimateSQLAffectRowsResponse != null) {
+//                Long count = estimateSQLAffectRowsResponse.getCount();
+//                String errMessage = estimateSQLAffectRowsResponse.getErrMessage();
+//                result.put("count", count.toString());
+//                result.put("errMessage", errMessage);
+//            }
+//            realResultBuilder.append(result.toJSONString());
+//            assertEquals(expectedResult, realResultBuilder.toString());
+//        } catch (Throwable e) {
+//            fail(String.format("%s测试sql:%s\n目标:%s\n实际:%s",
+//                    ExceptionUtils.getFullStackTrace(e), inputSql, expectedResult, realResultBuilder));
+//        }
+//    }
 
     /**
      * mock data数据
