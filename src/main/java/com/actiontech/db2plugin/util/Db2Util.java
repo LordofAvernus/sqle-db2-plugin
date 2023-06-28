@@ -108,7 +108,18 @@ public class Db2Util {
         boolean existExplainFunction = isExistExplainFunction(conn, conn.getSchema().trim().toUpperCase());
         // 如果执行计划表和函数不存在，则先执行删除
         if (CollectionUtils.isNotEmpty(notExistInDbTableSet) || !existExplainFunction ) {
-            deleteExplainTables(conn);
+            List<String> delTableNameList = new ArrayList<>();
+            for (String tableName : EXPLAIN_TABLE_LIST) {
+                if (CollectionUtils.isNotEmpty(schemaTables) &&
+                        schemaTables.stream().anyMatch(q->q.equalsIgnoreCase(tableName))) {
+                    delTableNameList.add(tableName);
+                }
+            }
+            deleteExplainTables(conn, delTableNameList);
+            // 删除explain函数
+            if (existExplainFunction) {
+                deleteExplainFunction(conn);
+            }
             // 调用执行计划存储过程创建执行计划表、索引、自定义函数
             callExplainProcedure(conn);
         }
@@ -129,20 +140,30 @@ public class Db2Util {
     }
 
     /**
-     * 删除执行计划表和function
+     * 删除执行计划表
      * @param conn db数据库连接
+     * @param delTableNameList 待删除表名列表
      */
-    private static void deleteExplainTables(Connection conn) throws Throwable {
+    private static void deleteExplainTables(Connection conn, List<String> delTableNameList) throws Throwable {
         try (Statement stmt = conn.createStatement()) {
             String schema = conn.getSchema().trim().toUpperCase();
-            for (String tableName : EXPLAIN_TABLE_LIST) {
+            for (String tableName : delTableNameList) {
                 String sql = String.format("DROP TABLE %s.%s", schema, tableName);
                 stmt.addBatch(sql);
             }
-            // 自定义函数功能添加到批处理列表中
-            stmt.addBatch(String.format("DROP FUNCTION %s.%s", schema, EXPLAIN_FUNCTION));
             // 批量提交
             stmt.executeBatch();
+        }
+    }
+
+    /**
+     * 删除执行计划function
+     * @param conn db数据库连接
+     */
+    private static void deleteExplainFunction(Connection conn) throws Throwable {
+        try (Statement stmt = conn.createStatement()) {
+            String schema = conn.getSchema().trim().toUpperCase();
+            stmt.executeUpdate(String.format("DROP FUNCTION %s.%s", schema, EXPLAIN_FUNCTION));
         }
     }
 
