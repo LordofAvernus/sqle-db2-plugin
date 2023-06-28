@@ -35,7 +35,7 @@ public class Rule44 extends AbstractRuleHandler {
      */
     public List<SqlTypeEnum> sqlTypeEnumList = Arrays.asList(SqlTypeEnum.DDL);
     String name = "Db2_044";
-    String desc = "禁止使用存储过程";
+    String desc = "禁止创建存储过程";
     String annotation = "存储过程在一定程度上会使程序难以调试和拓展，各种数据库的存储过程语法相差很大，给将来的数据库移植带来很大的困难，且会极大的增加出现BUG的概率";
     String category = RuleConstant.RULE_TYPE_USAGE_SUGGESTION;
     String level = RuleConstant.ERROR;
@@ -54,7 +54,7 @@ public class Rule44 extends AbstractRuleHandler {
             ParseTreeWalker walker = new ParseTreeWalker();
             Rule44Listener listener = new Rule44Listener();
             walker.walk(listener, parser.sqlStatement());
-            if (listener.result){
+            if (listener.result) {
                 response.setLevel(level);
                 response.setMessage(desc);
                 return response;
@@ -72,9 +72,10 @@ public class Rule44 extends AbstractRuleHandler {
     @Data
     static class Rule44Listener extends DB2ParserBaseListener {
         boolean result = false;
+
         @Override
         public void enterCreateProcedureSQLPLStatement(DB2Parser.CreateProcedureSQLPLStatementContext ctx) {
-            if (ctx.PROCEDURE() != null){
+            if (ctx.PROCEDURE() != null) {
                 result = true;
             }
         }

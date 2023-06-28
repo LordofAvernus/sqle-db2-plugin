@@ -171,12 +171,17 @@ public class RuleConstant {
     public static final String INDEX_COLUMN_COUNT = "index_column_count";
 
     public static final String LIMIT_ROW_COUNT = "limit_row_count";
-
     public static final String NAMING_REGULAREXPRESSION = "^[a-zA-Z][a-zA-Z0-9_]*$";
+    public static final String PLAN_COST_FORMAT = "###,###,###,##0.000";
+    public static final String GRPC_ERR_SQL_EMPTY = "sql is empty";
+    public static final String GRPC_ERR_DSN_EMPTY = "dsn is empty";
 
     public static final String HIDE_STRING = "VARGRAPHIC|VARCHAR|CLOB|LONG VARCHAR|LONG VARGRAPHIC";
     public static final String HIDE_TIME = "DATE|TIME|TIMESTAMP";
     public static final String HIDE_FLOAT = "DECFLOAT|DOUBLE|REAL|DECIMAL";
     public static final String HIDE_INTEGER = "INTEGER|SMALLINT";
+
+    public static final String INDEX_TYPE_UNIQUE = "U";
+
 
 }
