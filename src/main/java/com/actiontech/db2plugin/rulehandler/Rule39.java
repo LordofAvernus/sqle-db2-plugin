@@ -129,7 +129,7 @@ public class Rule39 extends AbstractRuleHandler {
             String tableName;
             int count;
             DB2Parser.AlterTableNameContext alterTableNameContext = ctx.alterTableName();
-            tableName = alterTableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            tableName = alterTableNameContext.identifier().getText();
             if (alterTableNameContext.schemaName() != null) {
                 schemaName = alterTableNameContext.schemaName().getText();
             }
