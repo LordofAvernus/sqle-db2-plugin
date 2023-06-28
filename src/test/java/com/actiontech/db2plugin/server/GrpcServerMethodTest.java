@@ -17,6 +17,7 @@ import org.junit.runners.JUnit4;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.fail;
@@ -42,6 +43,10 @@ public class GrpcServerMethodTest {
      * db2插件服务类
      */
     private Db2PluginGrpcServer db2PluginGrpcServer;
+    /**
+     * 会话id
+     */
+    private ThreadLocal<String> sessionIdThreadLocal = new ThreadLocal<>();
 
     @Before
     public void start() {
@@ -62,6 +67,7 @@ public class GrpcServerMethodTest {
                     .build();*/
             db2PluginGrpcServer = new Db2PluginGrpcServer();
             db2PluginGrpcServer.start();
+            testInit();
         } catch (Throwable e) {
             log.error("invoke start() exception:{}", ExceptionUtils.getFullStackTrace(e));
         }
@@ -73,6 +79,8 @@ public class GrpcServerMethodTest {
             if (db2PluginGrpcServer != null) {
                 db2PluginGrpcServer.stop();
             }
+            // 清除会话id
+            sessionIdThreadLocal.remove();
         } catch (Throwable e) {
             log.error("invoke stop() exception:{}", ExceptionUtils.getFullStackTrace(e));
         }
@@ -111,7 +119,8 @@ public class GrpcServerMethodTest {
                     }
                     // annotation属性不匹配
                     if (!rpcRule.getAnnotation().equals(rule.getAnnotation())) {
-                        fail(String.format("规则名:%s的annotation属性值%s不匹配", rpcRule.getName(), rpcRule.getAnnotation()));
+                        fail(String.format("规则名:%s的annotation属性值%s不匹配", rpcRule.getName(),
+                                rpcRule.getAnnotation()));
                     }
                     // category属性不匹配
                     if (!rpcRule.getCategory().equals(rule.getCategory())) {
@@ -141,7 +150,8 @@ public class GrpcServerMethodTest {
                                 && rule.getParams().containsAll(paramList));
                     }
                     if (isNoMatchForParams) {
-                        fail(String.format("规则名:%s的参数值%s不匹配源参数值%s", rpcRule.getName(), rpcRule.getParamsList(), rule.getParams()));
+                        fail(String.format("规则名:%s的参数值%s不匹配源参数值%s", rpcRule.getName(), rpcRule.getParamsList(),
+                                rule.getParams()));
                     }
                 }
             }
@@ -156,15 +166,32 @@ public class GrpcServerMethodTest {
             Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
                     .setName("Db2_001")
                     .setDesc("避免查询所有的列")
-                    .setAnnotation("当表结构变更时，使用*通配符选择所有列将导致查询行为会发生更改，与业务期望不符，同时select * 中的无用字段会带来不必要的磁盘I/O，以及网络开销")
+                    .setAnnotation("当表结构变更时，使用*通配符选择所有列将导致查询行为会发生更改，与业务期望不符，" +
+                            "同时select * 中的无用字段会带来不必要的磁盘I/O，以及网络开销")
                     .setCategory(RuleConstant.RULE_TYPE_DQL_CONVENTION)
                     .setLevel(RuleConstant.ERROR)
                     .build());
             grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
             driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
             // init方法
-            initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
+            initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList)
+                    .build());
             Assert.assertTrue(initResponse != null && initResponse.getSession() != null);
+            sessionIdThreadLocal.set(initResponse.getSession().getId());
+        } catch (Throwable e) {
+            fail(ExceptionUtils.getFullStackTrace(e));
+        }
+    }
+
+    @Test
+    public void testClose() {
+        DriverGrpc.DriverBlockingStub driverBlockingStub = null;
+        try {
+            grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
+            driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
+            driverBlockingStub.close(CloseRequest.newBuilder()
+                    .setSession(Session.newBuilder().setId(sessionIdThreadLocal.get())).build());
+            Assert.assertTrue(!Db2PluginGrpcServer.sessionMap.containsKey(sessionIdThreadLocal.get()));
         } catch (Throwable e) {
             fail(ExceptionUtils.getFullStackTrace(e));
         }
@@ -173,22 +200,22 @@ public class GrpcServerMethodTest {
     @Test
     public void testParser() {
         DriverGrpc.DriverBlockingStub driverBlockingStub;
-        InitResponse initResponse;
         ParseResponse parseResponse;
         try {
             Vo.parseSql = "select * from dual;update test set name = 'test' where id > 0;";
             Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
                     .setName("Db2_001")
                     .setDesc("避免查询所有的列")
-                    .setAnnotation("当表结构变更时，使用*通配符选择所有列将导致查询行为会发生更改，与业务期望不符，同时select * 中的无用字段会带来不必要的磁盘I/O，以及网络开销")
+                    .setAnnotation("当表结构变更时，使用*通配符选择所有列将导致查询行为会发生更改，与业务期望不符，" +
+                            "同时select * 中的无用字段会带来不必要的磁盘I/O，以及网络开销")
                     .setCategory(RuleConstant.RULE_TYPE_DQL_CONVENTION)
                     .setLevel(RuleConstant.ERROR)
                     .build());
             grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
             driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
-            // init方法
-            initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
-            parseResponse = driverBlockingStub.parse(ParseRequest.newBuilder().setSession(initResponse.getSession())
+            parseResponse = driverBlockingStub.parse(ParseRequest.newBuilder()
+                    // 设置会话
+                    .setSession(Session.newBuilder().setId(sessionIdThreadLocal.get()).build())
                     .setSql(ParsedSQL.newBuilder().setQuery(Vo.parseSql)).build());
             Assert.assertTrue(parseResponse != null);
             Assert.assertEquals("parser sql条数是否正确：", 2, parseResponse.getNodesCount());
@@ -200,30 +227,31 @@ public class GrpcServerMethodTest {
     @Test
     public void testAudit() {
         DriverGrpc.DriverBlockingStub driverBlockingStub;
-        InitResponse initResponse;
         try {
             Vo.auditSqls.add("select * from dual;");
             Vo.ruleList.add(com.actiontech.db2plugin.grpc.Rule.newBuilder()
                     .setName("Db2_001")
                     .setDesc("避免查询所有的列")
-                    .setAnnotation("当表结构变更时，使用*通配符选择所有列将导致查询行为会发生更改，与业务期望不符，同时select * 中的无用字段会带来不必要的磁盘I/O，以及网络开销")
+                    .setAnnotation("当表结构变更时，使用*通配符选择所有列将导致查询行为会发生更改，与业务期望不符，" +
+                            "同时select * 中的无用字段会带来不必要的磁盘I/O，以及网络开销")
                     .setCategory(RuleConstant.RULE_TYPE_DQL_CONVENTION)
                     .setLevel(RuleConstant.ERROR)
                     .build());
             grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
             driverBlockingStub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
-            // init方法
-            initResponse = driverBlockingStub.init(InitRequest.newBuilder().setDsn(Vo.dsn).addAllRules(Vo.ruleList).build());
             // audit sql改成列表
             List<AuditSQL> auditSQLList = new ArrayList<>();
             for (String auditSql : Vo.auditSqls) {
                 auditSQLList.add(AuditSQL.newBuilder().setQuery(auditSql).build());
             }
             AuditResponse auditRes = driverBlockingStub.audit(AuditRequest.newBuilder()
-                    .addAllSqls(auditSQLList).setSession(initResponse.getSession()).build());
+                    // 设置会话
+                    .setSession(Session.newBuilder().setId(sessionIdThreadLocal.get()).build())
+                    .addAllSqls(auditSQLList).build());
             if (auditRes.getAuditResultsList().get(0) != null
                     && CollectionUtils.isNotEmpty(auditRes.getAuditResultsList().get(0).getResultsList())) {
-                assertEquals("规则校验成功", RuleConstant.ERROR, auditRes.getAuditResultsList().get(0).getResults(0).getLevel());
+                assertEquals("规则校验成功", RuleConstant.ERROR,
+                        auditRes.getAuditResultsList().get(0).getResults(0).getLevel());
             }
         } catch (Throwable e) {
             fail(ExceptionUtils.getFullStackTrace(e));
@@ -235,8 +263,8 @@ public class GrpcServerMethodTest {
      */
     static class Vo {
         static DSN dsn = DSN.newBuilder().build();
-        static List<com.actiontech.db2plugin.grpc.Rule> ruleList = new ArrayList<>();
+        static List<com.actiontech.db2plugin.grpc.Rule> ruleList = new CopyOnWriteArrayList<>();
         static String parseSql = "";
-        static List<String> auditSqls = new ArrayList<>();
+        static List<String> auditSqls = new CopyOnWriteArrayList<>();
     }
 }
