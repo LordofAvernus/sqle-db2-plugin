@@ -21,6 +21,7 @@ import org.apache.commons.lang.exception.ExceptionUtils;
 
 import java.sql.*;
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * 获取数据库链接类
@@ -766,19 +767,35 @@ public class Db2Util {
     /**
      * 获取索引个数
      *
+     * @param sessionId 会话id
      * @param connection db连接
      * @param schemaName schema名称
      * @param tableName  表名
      * @return 索引个数
      */
-    public static Integer getIndexCount(Connection connection, String schemaName, String tableName) {
+    public static int getIndexCount(String sessionId, Connection connection, String schemaName, String tableName) {
         Statement st = null;
         ResultSet rs = null;
         String querySql;
-        Integer indexCount = 0;
+        int indexCount = 0;
         try {
             if (StringUtils.isEmpty(schemaName)) {
-                schemaName = connection.getSchema();
+                schemaName = connection.getSchema().trim();
+            }
+            if (Db2PluginGrpcServer.sessionMap.get(sessionId).getContext() != null &&
+                    Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getSchemas() != null) {
+                // 从context中获取索引个数
+                List<IndexInfo> indexInfoList = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get()
+                        .getSchemas().get(schemaName).getIndexInfoList();
+                if (CollectionUtils.isNotEmpty(indexInfoList)
+                        && indexInfoList.stream().anyMatch(q->q.getTableName().equalsIgnoreCase(tableName))) {
+                    List<IndexInfo> indexList = indexInfoList.stream()
+                            .filter(q -> q.getTableName().equalsIgnoreCase(tableName)).collect(Collectors.toList());
+                    int indexSize = indexList.size();
+                    if (indexSize > 0) {
+                        return indexSize;
+                    }
+                }
             }
             // 是否存在索引
             querySql = String.format("SELECT * from syscat.indexes WHERE TABSCHEMA  = '%s' AND TABNAME = '%s';",
