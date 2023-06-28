@@ -95,7 +95,6 @@ public class Rule42 extends AbstractRuleHandler {
     @Data
     private static class Rule42Listener extends DB2ParserBaseListener {
         private List<String> tableSize = new ArrayList<>();
-        private List<String> tableSpaceSize = new ArrayList<>();
         private String sessionId;
         Connection connection;
         String query = "";
