@@ -4,6 +4,7 @@ import com.actiontech.db2plugin.bean.ExplainRecord;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.context.ColumnInfo;
 import com.actiontech.db2plugin.context.IndexInfo;
+import com.actiontech.db2plugin.context.TableInfo;
 import com.actiontech.db2plugin.exception.SqlNotSupportException;
 import com.actiontech.db2plugin.explain.*;
 import com.actiontech.db2plugin.grpc.*;
@@ -21,6 +22,7 @@ import org.apache.commons.lang.exception.ExceptionUtils;
 
 import java.sql.*;
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * 获取数据库链接类
@@ -737,18 +739,33 @@ public class Db2Util {
      * @param tableName  表名
      * @return 索引个数
      */
-    public static Integer getFieldCount(Connection connection, String schemaName, String tableName) {
+    public static Integer getColumnCount(String sessionId, Connection connection, String schemaName, String tableName) {
         Statement st = null;
         ResultSet rs = null;
         String querySql;
         Integer indexCount = 0;
         try {
             if (StringUtils.isEmpty(schemaName)) {
-                schemaName = connection.getSchema();
+                schemaName = connection.getSchema().trim();
+            }
+            if (Db2PluginGrpcServer.sessionMap.get(sessionId).getContext() != null &&
+                    Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getSchemas() != null) {
+                // 从context中获取表对应的列个数
+                List<TableInfo> tableInfoList = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get()
+                        .getSchemas().get(schemaName).getTableInfoList();
+                if (CollectionUtils.isNotEmpty(tableInfoList)
+                        && tableInfoList.stream().anyMatch(q->q.getTableName().equalsIgnoreCase(tableName))) {
+                    List<TableInfo> tableList = tableInfoList.stream()
+                            .filter(q -> q.getTableName().equalsIgnoreCase(tableName)).collect(Collectors.toList());
+                    int columnSize = tableList.get(0).getColumnInfoList().size();
+                    if (columnSize > 0) {
+                        return columnSize;
+                    }
+                }
             }
             // 统计表存在多少列
             querySql = String.format("SELECT COLNAME FROM SYSCAT.COLUMNS WHERE TABSCHEMA = '%s' AND TABNAME = '%s';",
-                    schemaName.toUpperCase(), tableName.toUpperCase());
+                    schemaName.trim().toUpperCase(), tableName.trim().toUpperCase());
             st = connection.createStatement();
             rs = st.executeQuery(querySql);
             while (rs.next()) {

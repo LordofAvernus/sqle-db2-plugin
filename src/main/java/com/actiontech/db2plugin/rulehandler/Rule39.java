@@ -67,8 +67,7 @@ public class Rule39 extends AbstractRuleHandler {
             int maxCount = CommonUtil.getRuleValue(params, RuleConstant.DEFAULT_SINGLE_PARAM_KEY_NAME, 100);
             parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
             ParseTreeWalker walker = new ParseTreeWalker();
-            Rule39Listener listener = new Rule39Listener();
-            listener.connection = connection;
+            Rule39Listener listener = new Rule39Listener(connection, sessionId);
             walker.walk(listener, parser.sqlStatement());
             if (listener.fieldCount > maxCount) {
                 response.setLevel(level);
@@ -89,6 +88,12 @@ public class Rule39 extends AbstractRuleHandler {
     static class Rule39Listener extends DB2ParserBaseListener {
         Integer fieldCount = 0;
         Connection connection;
+        String sessionId;
+
+        public Rule39Listener(Connection connection, String sessionId) {
+            this.connection = connection;
+            this.sessionId = sessionId;
+        }
 
         @Override
         public void enterCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
@@ -119,18 +124,18 @@ public class Rule39 extends AbstractRuleHandler {
             fieldCount = count + fieldCount;
         }
 
-        private Integer columnCount(DB2Parser.AlterTableStatementContext ctx) {
+        private int columnCount(DB2Parser.AlterTableStatementContext ctx) {
             String schemaName = "";
-            String tableName = "";
-            Integer count;
+            String tableName;
+            int count;
             DB2Parser.AlterTableNameContext alterTableNameContext = ctx.alterTableName();
             tableName = alterTableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
             if (alterTableNameContext.schemaName() != null) {
                 schemaName = alterTableNameContext.schemaName().getText();
             }
             // 统计当前表在数据库存在存在多少列
-            count = Db2Util.getFieldCount(connection, schemaName, tableName);
-            return  count;
+            count = Db2Util.getColumnCount(this.sessionId, connection, schemaName, tableName);
+            return count;
         }
     }
 }
