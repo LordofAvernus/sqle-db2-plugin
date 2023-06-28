@@ -744,11 +744,11 @@ public class Db2Util {
         Integer indexCount = 0;
         try {
             if (StringUtils.isEmpty(schemaName)) {
-                schemaName = connection.getSchema();
+                schemaName = connection.getSchema().trim();
             }
             // 统计表存在多少列
             querySql = String.format("SELECT COLNAME FROM SYSCAT.COLUMNS WHERE TABSCHEMA = '%s' AND TABNAME = '%s';",
-                    schemaName.toUpperCase(), tableName.toUpperCase());
+                    schemaName.toUpperCase().trim(), tableName.toUpperCase().trim());
             st = connection.createStatement();
             rs = st.executeQuery(querySql);
             while (rs.next()) {
