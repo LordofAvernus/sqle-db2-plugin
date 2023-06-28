@@ -46,16 +46,17 @@ public class Db2Util {
 
     /**
      * 执行计划方法
-     * @param rawSql sql
+     * @param sql sql
      * @param conn 数据库连接
+     * @param userSchema 用户schema
      * @return 执行记录列表
      */
-    public static List<ExplainRecord> explainPlan(String rawSql, Connection conn) throws Throwable {
+    public static List<ExplainRecord> explainPlan(String sql, Connection conn, String userSchema) throws Throwable {
         List<ExplainRecord> resultList = new ArrayList<>();
         // 创建执行计划表
-        createExplainTables(conn);
+        createExplainTables(conn, userSchema);
 
-        ExplainAnalyser analyser = new ExplainAnalyser(rawSql, conn.getSchema().trim());
+        ExplainAnalyser analyser = new ExplainAnalyser(sql, userSchema);
         analyser.explain(conn);
         ExplainStatement explainStatement = analyser.getExplainStatement();
         if (explainStatement == null) {
@@ -95,8 +96,8 @@ public class Db2Util {
      * 创建执行计划表
      * @param conn db2连接
      */
-    private static void createExplainTables(Connection conn) throws Throwable {
-        Set<String> schemaTables = Db2Util.getSchemaTables(conn, conn.getSchema().trim().toUpperCase());
+    private static void createExplainTables(Connection conn, String userSchema) throws Throwable {
+        Set<String> schemaTables = Db2Util.getSchemaTables(conn, userSchema);
         // 数据库中不存在的表集合
         Set<String> notExistInDbTableSet = new HashSet<>();
         for (String tableName : EXPLAIN_TABLE_LIST) {
@@ -105,7 +106,7 @@ public class Db2Util {
                 notExistInDbTableSet.add(tableName);
             }
         }
-        boolean existExplainFunction = isExistExplainFunction(conn, conn.getSchema().trim().toUpperCase());
+        boolean existExplainFunction = isExistExplainFunction(conn, userSchema);
         // 如果执行计划表和函数不存在，则先执行删除
         if (CollectionUtils.isNotEmpty(notExistInDbTableSet) || !existExplainFunction ) {
             List<String> delTableNameList = new ArrayList<>();
@@ -115,26 +116,27 @@ public class Db2Util {
                     delTableNameList.add(tableName);
                 }
             }
-            deleteExplainTables(conn, delTableNameList);
+            deleteExplainTables(conn, userSchema, delTableNameList);
             // 删除explain函数
             if (existExplainFunction) {
-                deleteExplainFunction(conn);
+                deleteExplainFunction(conn, userSchema);
             }
             // 调用执行计划存储过程创建执行计划表、索引、自定义函数
-            callExplainProcedure(conn);
+            callExplainProcedure(conn, userSchema);
         }
     }
 
     /**
      * 执行计划存储过程创建执行计划表、索引、自定义函数
      * @param conn db数据库连接
+     * @param userSchema 用户schema
      */
-    private static void callExplainProcedure(Connection conn) throws SQLException {
+    private static void callExplainProcedure(Connection conn, String userSchema) throws SQLException {
         // 创建执行计划表
         try (CallableStatement callableStatement
                      = conn.prepareCall("{CALL SYSPROC.SYSINSTALLOBJECTS('EXPLAIN', 'C', NULL, ?)}")) {
             // 执行存储过程创建执行计划表及索引
-            callableStatement.setString(1, conn.getSchema().trim().toUpperCase());
+            callableStatement.setString(1, userSchema);
             callableStatement.execute();
         }
     }
@@ -143,12 +145,13 @@ public class Db2Util {
      * 删除执行计划表
      * @param conn db数据库连接
      * @param delTableNameList 待删除表名列表
+     * @param userSchema 用户schema
      */
-    private static void deleteExplainTables(Connection conn, List<String> delTableNameList) throws Throwable {
+    private static void deleteExplainTables(Connection conn, String userSchema, List<String> delTableNameList)
+            throws Throwable {
         try (Statement stmt = conn.createStatement()) {
-            String schema = conn.getSchema().trim().toUpperCase();
             for (String tableName : delTableNameList) {
-                String sql = String.format("DROP TABLE %s.%s", schema, tableName);
+                String sql = String.format("DROP TABLE %s.%s", userSchema, tableName);
                 stmt.addBatch(sql);
             }
             // 批量提交
@@ -159,11 +162,11 @@ public class Db2Util {
     /**
      * 删除执行计划function
      * @param conn db数据库连接
+     * @param userSchema 用户schema
      */
-    private static void deleteExplainFunction(Connection conn) throws Throwable {
+    private static void deleteExplainFunction(Connection conn, String userSchema) throws Throwable {
         try (Statement stmt = conn.createStatement()) {
-            String schema = conn.getSchema().trim().toUpperCase();
-            stmt.executeUpdate(String.format("DROP FUNCTION %s.%s", schema, EXPLAIN_FUNCTION));
+            stmt.executeUpdate(String.format("DROP FUNCTION %s.%s", userSchema, EXPLAIN_FUNCTION));
         }
     }
 
@@ -185,7 +188,8 @@ public class Db2Util {
         }
         if (explainPlanRecords == null) {
             Connection conn = Db2PluginGrpcServer.sessionMap.get(sessionId).getConn();
-            explainPlanRecords = explainPlan(sql, conn);
+            String userSchema = Db2PluginGrpcServer.sessionMap.get(sessionId).getUserSchema();
+            explainPlanRecords = explainPlan(sql, conn, userSchema);
         }
         if (CollectionUtils.isNotEmpty(explainPlanRecords)) {
             // 将查询执行计划结果值放入当前会话的缓存中
@@ -904,15 +908,16 @@ public class Db2Util {
      * 是否全表扫描(通过执行计划)
      *
      * @param conn  数据库连接
+     * @param userSchema  用户schema
      * @param query sql
      * @return true：是；false:否
      */
-    public static boolean isFullTableScanByExplain(Connection conn, String query) {
+    public static boolean isFullTableScanByExplain(Connection conn, String userSchema, String query) {
         boolean result = false;
         try {
-            List<ExplainRecord> explainRecords = explainPlan(query, conn);
+            List<ExplainRecord> explainRecords = explainPlan(query, conn, userSchema);
             for (ExplainRecord ex : explainRecords) {
-                if (RuleConstant.TBSCAN.contains(ex.operator)) {
+                if (RuleConstant.TBSCAN.contains(ex.operator.toUpperCase())) {
                     result = true;
                     break;
                 }

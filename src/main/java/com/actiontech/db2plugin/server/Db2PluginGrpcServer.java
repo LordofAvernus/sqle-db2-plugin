@@ -265,6 +265,7 @@ public class Db2PluginGrpcServer {
         public void init(InitRequest request, StreamObserver<InitResponse> responseObserver) {
             InitResponse.Builder resp = InitResponse.newBuilder();
             DSN dsn = request.getDsn();
+            String userSchema = "";
             String currentSchema = "";
             if (!Db2Util.isEmpty(dsn)) {
                 PreparedStatement preparedStatement = null;
@@ -275,6 +276,7 @@ public class Db2PluginGrpcServer {
                     DriverImpl.dsn.password = dsn.getPassword();
                     DriverImpl.dsn.databaseName = dsn.getDatabase().trim();
                     conn = Db2Util.newConn(dsn);
+                    userSchema = dsn.getUser().trim().toUpperCase();
                     currentSchema = dsn.getDatabase().trim().toUpperCase();
                     // 切换数据库
                     if (StringUtils.isNotBlank(dsn.getDatabase().trim())) {
@@ -309,6 +311,8 @@ public class Db2PluginGrpcServer {
                 ruleList.addAll(addRequestRules(request));
                 pluginCache.setRules(ruleList);
                 pluginCache.setExplainMap(new ConcurrentHashMap<>(20));
+                // 用户schema
+                pluginCache.setUserSchema(userSchema);
                 pluginCache.setCurrentSchema(currentSchema);
                 pluginCache.setSchemaTableColumnMap(new ConcurrentHashMap<>());
                 pluginCache.setSchemaTablePkIdxMap(new ConcurrentHashMap<>());

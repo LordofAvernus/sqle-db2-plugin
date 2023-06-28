@@ -165,7 +165,8 @@ public class Rule42 extends AbstractRuleHandler {
          * @return true：是全表；false：不是全表
          */
         private boolean isFullTableScan(String sessionId, Connection connection, String query) {
-            return Db2Util.isFullTableScanByExplain(connection, query);
+            String userSchema = Db2PluginGrpcServer.sessionMap.get(sessionId).getUserSchema();
+            return Db2Util.isFullTableScanByExplain(connection, userSchema, query);
         }
 
         /**

@@ -91,14 +91,14 @@ public class ExplainAnalyser {
     static {
         StringBuilder sb = new StringBuilder(256);
         sb.append("DELETE");
-        sb.append("  FROM %s.EXPLAIN_INSTANCE I");
+        sb.append(" FROM %s.EXPLAIN_INSTANCE I");
         sb.append(" WHERE EXISTS (SELECT 1");
-        sb.append("                 FROM %s.EXPLAIN_STATEMENT S");
-        sb.append("                WHERE S.EXPLAIN_TIME = I.EXPLAIN_TIME");
-        sb.append("                  AND S.SOURCE_NAME = I.SOURCE_NAME");
-        sb.append("                  AND S.SOURCE_SCHEMA = I.SOURCE_SCHEMA");
-        sb.append("                  AND S.SOURCE_VERSION = I.SOURCE_VERSION");
-        sb.append("                  AND QUERYNO = ?)");
+        sb.append("               FROM %s.EXPLAIN_STATEMENT S");
+        sb.append("               WHERE S.EXPLAIN_TIME = I.EXPLAIN_TIME");
+        sb.append("               AND S.SOURCE_NAME = I.SOURCE_NAME");
+        sb.append("               AND S.SOURCE_SCHEMA = I.SOURCE_SCHEMA");
+        sb.append("               AND S.SOURCE_VERSION = I.SOURCE_VERSION");
+        sb.append("               AND QUERYNO = ?)");
         PT_DELETE = sb.toString();
     }
 }
