@@ -16,11 +16,13 @@ import com.alibaba.druid.sql.dialect.db2.ast.stmt.DB2SelectQueryBlock;
 import com.alibaba.druid.sql.dialect.db2.visitor.DB2ASTVisitorAdapter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang.exception.ExceptionUtils;
 
 import java.sql.*;
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * 获取数据库链接类
@@ -522,6 +524,7 @@ public class Db2Util {
             DatabaseMetaData metaData = connection.getMetaData();
             resultSet = metaData.getIndexInfo(null, schema, tableName, false, false);
             IndexInfo indexInfo;
+            Map<String, List<String>> indexColumnsMap = new HashMap<>();
             while (resultSet.next()) {
                 String indexName = resultSet.getString("INDEX_NAME");
                 if (StringUtils.isEmpty(indexName)) {
@@ -533,34 +536,30 @@ public class Db2Util {
                     columnName = columnName.trim().toUpperCase();
                 }
 
-                int type = resultSet.getShort("TYPE");
-                String typeName;
-                switch (type) {
-                    case DatabaseMetaData.tableIndexStatistic:
-                        typeName = "统计表的索引 ";
-                        break;
-                    case DatabaseMetaData.tableIndexClustered:
-                        typeName = "聚集索引 ";
-                        break;
-                    case DatabaseMetaData.tableIndexHashed:
-                        typeName = "散列索引 ";
-                        break;
-                    case DatabaseMetaData.tableIndexOther:
-                    default:
-                        typeName = "其他类型的索引";
-                        break;
+                if (indexColumnsMap.containsKey(indexName)) {
+                    indexColumnsMap.get(indexName).add(columnName);
+                } else {
+                    List<String> columns = new ArrayList<>();
+                    columns.add(columnName);
+                    indexColumnsMap.put(indexName, columns);
                 }
-                String finalIndexName = indexName;
+            }
+
+            if (MapUtils.isEmpty(indexColumnsMap)) {
+                return indexList;
+            }
+
+            for (Map.Entry<String, List<String>> map : indexColumnsMap.entrySet()) {
+                String finalIndexName = map.getKey();
                 if (indexList.stream().anyMatch(q -> q.getIndexName().equals(finalIndexName)
                         && q.getOwnerName().equalsIgnoreCase(schema))) {
                     continue;
                 }
                 indexInfo = new IndexInfo();
-                indexInfo.setIndexName(indexName);
+                indexInfo.setIndexName(finalIndexName);
                 indexInfo.setOwnerName(schema.trim().toUpperCase());
                 indexInfo.setTableName(tableName);
-                indexInfo.getColumnList().add(columnName);
-                indexInfo.setIndexType(typeName);
+                indexInfo.getColumnList().addAll(map.getValue());
                 indexList.add(indexInfo);
             }
         } finally {
@@ -881,23 +880,47 @@ public class Db2Util {
         return count;
     }
 
-    public static Set<String> getIndexInfos(Connection connection, String tableSchema, String tableName) {
+    public static Set<String> getIndexInfos(String sessionId, Connection connection, String schema, String tableName) {
         Set<String> columns = new HashSet<>();
         Statement statement;
         ResultSet rs = null;
         try {
-            if (StringUtils.isEmpty(tableSchema)) {
-                tableSchema = connection.getSchema();
+            if (StringUtils.isEmpty(schema)) {
+                schema = connection.getSchema().trim();
+            }
+            if (Db2PluginGrpcServer.sessionMap.get(sessionId).getContext() != null &&
+                    Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getSchemas() != null) {
+                // 从context中获取索引个数
+                List<IndexInfo> indexInfoList = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get()
+                        .getSchemas().get(schema).getIndexInfoList();
+                if (CollectionUtils.isNotEmpty(indexInfoList)
+                        && indexInfoList.stream().anyMatch(q->q.getTableName().equalsIgnoreCase(tableName))) {
+                    List<IndexInfo> indexList = indexInfoList.stream()
+                            .filter(q -> q.getTableName().equalsIgnoreCase(tableName)).collect(Collectors.toList());
+                    StringBuilder builder;
+                    List<String> columnList;
+                    for (IndexInfo indexInfo : indexList) {
+                        columnList = indexInfo.getColumnList();
+                        builder = new StringBuilder(200);
+                        for (String columnName : columnList) {
+                            builder.append("+").append(columnName.toUpperCase());
+                        }
+                        columns.add(builder.toString());
+                    }
+                }
+                if (CollectionUtils.isNotEmpty(columns)) {
+                    return columns;
+                }
             }
             String querySql = String.format("SELECT * from syscat.indexes WHERE TABSCHEMA  = '%s' and TABNAME = '%s';",
-                    tableSchema.toUpperCase(), tableName.toUpperCase());
+                    schema.toUpperCase(), tableName.toUpperCase());
             statement = connection.createStatement();
             rs = statement.executeQuery(querySql);
             while (rs.next()) {
                 columns.add(rs.getString("COLNAMES"));
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            log.error("getIndexInfos异常：{}", ExceptionUtils.getFullStackTrace(e));
         } finally {
             closeResultSet(rs);
         }
