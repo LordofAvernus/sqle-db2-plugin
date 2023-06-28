@@ -224,7 +224,7 @@ public class Db2PluginGrpcServer {
                         //OptionalModule.GetTableMeta,
                         //OptionalModule.ExtractTableFromSQL,
                         //OptionalModule.EstimateSQLAffectRows
-                        ));
+                ));
                 // 数据库的特殊参数，例如Db2需要database name，则可使用该参数定义
                 resp.addDatabaseAdditionalParams(additionalParam.build());
                 // 规则列表
@@ -523,7 +523,7 @@ public class Db2PluginGrpcServer {
                 Connection connection = getConnection(sessionId);
                 String sql = StringUtils.trim(request.getSql().getQuery());
                 resp.setSql(RollbackSQL.newBuilder()
-                        .setQuery(new GenRollbackSql(connection,sessionId).getRollbackSql(sql)));
+                        .setQuery(new GenRollbackSql(connection, sessionId).getRollbackSql(sql)));
             } catch (SqlNotSupportException e) {
                 rollbackSqlBuilder.setMessage(e.getMessage());
                 resp.setSql(rollbackSqlBuilder);
@@ -781,7 +781,7 @@ public class Db2PluginGrpcServer {
                 List<Param> paramList = new ArrayList<>();
                 ResultSetMetaData metaData = resultSet.getMetaData();
                 int columnCount = metaData.getColumnCount();
-                for (int i = 1; i <= columnCount; i++)  {
+                for (int i = 1; i <= columnCount; i++) {
                     String columnName = metaData.getColumnName(i);
                     String columnLabel = metaData.getColumnLabel(i);
                     String columnType = metaData.getColumnTypeName(i);
@@ -813,12 +813,12 @@ public class Db2PluginGrpcServer {
                             case "BOOLEAN":
                                 row[i] = resultSet.getBoolean(i + 1);
                                 list.add(QueryResultValue.newBuilder()
-                                        .setValue(row[i] != null ? row[i].toString():"false").build());
+                                        .setValue(row[i] != null ? row[i].toString() : "false").build());
                                 break;
                             default:
                                 row[i] = resultSet.getObject(i + 1);
                                 list.add(QueryResultValue.newBuilder()
-                                        .setValue(row[i] != null ? row[i].toString():"").build());
+                                        .setValue(row[i] != null ? row[i].toString() : "").build());
                                 break;
                         }
                     }
@@ -841,11 +841,12 @@ public class Db2PluginGrpcServer {
 
         /**
          * jdbc处理sql
-         * @param sql sql语句
-         * @param connection 数据库连接
+         *
+         * @param sql               sql语句
+         * @param connection        数据库连接
          * @param callableStatement 存储过程statement
          * @param preparedStatement 预编译的statement
-         * @param resultSet 结果集
+         * @param resultSet         结果集
          * @return Map，key为：row和rowsAffected；value为：对应的值
          * @throws Throwable
          */
@@ -949,7 +950,7 @@ public class Db2PluginGrpcServer {
             BufferedReader reader = new BufferedReader(clob.getCharacterStream());
             StringBuilder clobValue = new StringBuilder();
             String line;
-            while((line = reader.readLine()) != null) {
+            while ((line = reader.readLine()) != null) {
                 clobValue.append(line).append(RuleConstant.NEW_LINE_KEY);
             }
             return clobValue.toString();
@@ -965,8 +966,8 @@ public class Db2PluginGrpcServer {
                 Connection connection = getConnection(sessionId);
                 statement = connection.createStatement();
                 resultSet = statement.executeQuery("SELECT NAME FROM SYSIBM.SYSSCHEMATA " +
-                                "WHERE NAME NOT LIKE 'SYS%' AND NAME NOT LIKE 'SYSC%' " +
-                                "AND NAME NOT IN('NULLID','SQLJ')");
+                        "WHERE NAME NOT LIKE 'SYS%' AND NAME NOT LIKE 'SYSC%' " +
+                        "AND NAME NOT IN('NULLID','SQLJ')");
                 Database.Builder database;
                 while (resultSet.next()) {
                     String schemaName = resultSet.getString("NAME");
