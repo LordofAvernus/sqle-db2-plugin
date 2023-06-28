@@ -4,7 +4,6 @@ import ch.qos.logback.classic.Level;
 import com.actiontech.db2plugin.bean.ExplainRecord;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.bean.PluginCache;
-import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.bean.SqlParserResult;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.context.Context;
@@ -599,8 +598,6 @@ public class Db2PluginGrpcServer {
          * 处理规则
          * @param sqls sql列表
          * @param auditResults 校验结果
-         * @param builder audit builder
-         * @param levelList 级别列表
          * @param sql sql语句
          * @param rule 规则
          * @return true:已经写到响应中;false:未写到响应中
