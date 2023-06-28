@@ -24,6 +24,10 @@ public class PluginCache {
     private Map<String, List<ExplainRecord>> explainMap;
     private AtomicReference<Context> context = new AtomicReference<>();
     /**
+     * 用户schema
+     */
+    private String userSchema = "";
+    /**
      * 当前schema
      */
     private String currentSchema = "";

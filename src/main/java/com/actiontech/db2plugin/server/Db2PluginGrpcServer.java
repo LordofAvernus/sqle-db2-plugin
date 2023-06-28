@@ -1,6 +1,8 @@
 package com.actiontech.db2plugin.server;
 
 import ch.qos.logback.classic.Level;
+import com.actiontech.db2plugin.bean.ExplainRecord;
+import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.bean.PluginCache;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.bean.SqlParserResult;
@@ -135,7 +137,7 @@ public class Db2PluginGrpcServer {
             // 不要在这里之前调用标准输出，可能会导致 go-plugin 读取错误的连接信息
             System.out.println("1|2|unix|" + socketPath + "|grpc");
         }
-        List<AbstractRuleHandler> ruleList = new ArrayList<>();
+        List<AbstractRuleHandler> ruleList = Collections.synchronizedList(new ArrayList<>());
         for (int i = 1; i <= RuleConstant.RULE_LENGTH; i++) {
             Class<?> aClass = Class.forName(RuleConstant.PRE_RULE + i);
             AbstractRuleHandler ruleHandler = (AbstractRuleHandler) aClass.newInstance();
@@ -219,11 +221,11 @@ public class Db2PluginGrpcServer {
                 // 定义插件已实现的可行功能，显式的告知SQLE
                 resp.addAllEnabledOptionalModule(Arrays.asList(
                         OptionalModule.GenRollbackSQL,
-                        OptionalModule.Query
-                        //OptionalModule.Explain,
-                        //OptionalModule.GetTableMeta,
-                        //OptionalModule.ExtractTableFromSQL,
-                        //OptionalModule.EstimateSQLAffectRows
+                        OptionalModule.Query,
+                        OptionalModule.Explain,
+                        OptionalModule.GetTableMeta,
+                        OptionalModule.ExtractTableFromSQL,
+                        OptionalModule.EstimateSQLAffectRows
                         ));
                 // 数据库的特殊参数，例如Db2需要database name，则可使用该参数定义
                 resp.addDatabaseAdditionalParams(additionalParam.build());
@@ -263,6 +265,7 @@ public class Db2PluginGrpcServer {
         public void init(InitRequest request, StreamObserver<InitResponse> responseObserver) {
             InitResponse.Builder resp = InitResponse.newBuilder();
             DSN dsn = request.getDsn();
+            String userSchema = "";
             String currentSchema = "";
             if (!Db2Util.isEmpty(dsn)) {
                 PreparedStatement preparedStatement = null;
@@ -273,10 +276,12 @@ public class Db2PluginGrpcServer {
                     DriverImpl.dsn.password = dsn.getPassword();
                     DriverImpl.dsn.databaseName = dsn.getDatabase().trim();
                     conn = Db2Util.newConn(dsn);
+                    userSchema = dsn.getUser().trim().toUpperCase();
                     currentSchema = dsn.getDatabase().trim().toUpperCase();
                     // 切换数据库
                     if (StringUtils.isNotBlank(dsn.getDatabase().trim())) {
-                        preparedStatement = conn.prepareStatement("SET CURRENT SCHEMA = " + currentSchema);
+                        String sql = "SET CURRENT SCHEMA = " + dsn.getDatabase().trim().toUpperCase();
+                        preparedStatement = conn.prepareStatement(sql);
                         preparedStatement.executeUpdate();
                     }
                 } catch (Throwable e) {
@@ -306,6 +311,8 @@ public class Db2PluginGrpcServer {
                 ruleList.addAll(addRequestRules(request));
                 pluginCache.setRules(ruleList);
                 pluginCache.setExplainMap(new ConcurrentHashMap<>(20));
+                // 用户schema
+                pluginCache.setUserSchema(userSchema);
                 pluginCache.setCurrentSchema(currentSchema);
                 pluginCache.setSchemaTableColumnMap(new ConcurrentHashMap<>());
                 pluginCache.setSchemaTablePkIdxMap(new ConcurrentHashMap<>());
@@ -974,6 +981,186 @@ public class Db2PluginGrpcServer {
             resp.addAllDatabases(databases);
             responseObserver.onNext(resp.build());
             responseObserver.onCompleted();
+        }
+
+        /***
+         * 获取SQL的执行计划，用于SQLE的SQL分析功能
+         * @param request 请求
+         * @param responseObserver 响应
+         */
+        @Override
+        public void explain(ExplainRequest request, StreamObserver<ExplainResponse> responseObserver) {
+            ExplainResponse.Builder response = ExplainResponse.newBuilder();
+            try {
+                // 从请求中获取Session信息和SQL语句
+                Session session = request.getSession();
+                Connection connection = getConnection(session.getId());
+                String sql = request.getSql().getQuery().trim();
+                if (StringUtils.isEmpty(sql)) {
+                    responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(RuleConstant.GRPC_ERR_SQL_EMPTY)
+                            .asException());
+                    return;
+                }
+                // TODO: Java gRPC 库无法定义返回的 status code. 导致无法实现SQLE侧自定义的错误码.
+                //  因此，这里临时的处理方式是返回空值.
+                SqlParserResult ps = SqlParserUtil.parserSqlResult(sql, null);
+                if (ps == null || ps.getSqlTypeEnum().compareTo(SqlTypeEnum.DML) != 0) {
+                    // return empty.
+                    response.setClassicResult(ExplainClassicResult.newBuilder().setData(TabularData.newBuilder()));
+                    responseObserver.onNext(response.build());
+                    responseObserver.onCompleted();
+                    return;
+                }
+                // remove ';' at the end of the sqlStr
+                sql = StringUtils.removeEnd(sql, RuleConstant.SEMICOLON);
+
+                List<ExplainRecord> records = Db2Util.getExplainRecords(session.getId(), sql);
+                String operator = "operator";
+                String name = "name";
+                String id = "id";
+                String estCardinality = "est_cardinality";
+                String totalCost = "total_cost";
+
+                TabularData.Builder tabularData = TabularData.newBuilder();
+                // build head
+                tabularData.addColumns(TabularDataHead.newBuilder().setName(operator).setDesc("Operator"));
+                tabularData.addColumns(TabularDataHead.newBuilder().setName(name).setDesc("Name"));
+                tabularData.addColumns(TabularDataHead.newBuilder().setName(id).setDesc("Id"));
+                tabularData.addColumns(TabularDataHead.newBuilder().setName(estCardinality).setDesc("Est. Cardinality"));
+                tabularData.addColumns(TabularDataHead.newBuilder().setName(totalCost).setDesc("Total Cost"));
+
+                for (ExplainRecord r : records) {
+                    TabularDataRows.Builder rows = TabularDataRows.newBuilder();
+                    rows.addItems(r.operator != null ? r.operator : "");
+                    rows.addItems(r.name != null ? r.name : "");
+                    rows.addItems(r.id != null ? r.id : "");
+                    rows.addItems(r.estCardinality != null ? r.estCardinality : "");
+                    rows.addItems(r.totalCost != null ? r.totalCost : "");
+                    tabularData.addRows(rows);
+                }
+
+                response.setClassicResult(ExplainClassicResult.newBuilder().setData(tabularData));
+                responseObserver.onNext(response.build());
+                responseObserver.onCompleted();
+            } catch (Throwable e) {
+                log.error("explain method exception:{}", ExceptionUtils.getFullStackTrace(e));
+                responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
+                return;
+            }
+        }
+
+        /***
+         * 获取表元信息，字段，索引，建表语句等，用于SQLE的SQL分析功能
+         * @param request 请求
+         * @param responseObserver 响应
+         */
+        @Override
+        public void getTableMeta(GetTableMetaRequest request, StreamObserver<GetTableMetaResponse> responseObserver) {
+            GetTableMetaResponse.Builder response = GetTableMetaResponse.newBuilder();
+            Session session = request.getSession();
+            Connection connection = getConnection(session.getId());
+            Table table = request.getTable();
+            TableMeta.Builder tableMeta = TableMeta.newBuilder();
+            try {
+                // 获取列信息
+                ColumnsInfo columnInfo = Db2Util.getColumnInfo(connection, table.getSchema(), table.getName());
+                tableMeta.setColumnsInfo(columnInfo);
+
+                // 获取表的所有索引信息
+                IndexesInfo indexesInfo = Db2Util.getIndexesInfo(connection, table.getSchema(), table.getName());
+                tableMeta.setIndexesInfo(indexesInfo);
+
+                // 获取建表语句
+                String tableDdl = Db2Util.getSqlddl(connection, table.getSchema(),table.getName());
+                tableMeta.setCreateTableSQL(tableDdl);
+
+                response.setTableMeta(tableMeta.build());
+                responseObserver.onNext(response.build());
+                responseObserver.onCompleted();
+            } catch (Throwable e) {
+                log.error("getTableMeta method exception:{}", ExceptionUtils.getFullStackTrace(e));
+                responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
+                return;
+            }
+        }
+
+        /***
+         * 提取SQL操作的表，用于SQLE的SQL分析功能
+         * @param request 请求
+         * @param responseObserver 响应
+         */
+        @Override
+        public void extractTableFromSQL(ExtractTableFromSQLRequest request,
+                                        StreamObserver<ExtractTableFromSQLResponse> responseObserver) {
+            ExtractTableFromSQLResponse.Builder response = ExtractTableFromSQLResponse.newBuilder();
+            String sql = request.getSql().getQuery().trim();
+            if (StringUtils.isEmpty(sql)) {
+                responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(RuleConstant.GRPC_ERR_SQL_EMPTY)
+                        .asException());
+                return;
+            }
+            try {
+                Session session = request.getSession();
+                Connection connection = getConnection(session.getId());
+                if (connection == null) {
+                    responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(RuleConstant.GRPC_ERR_DSN_EMPTY)
+                            .asException());
+                    return;
+                }
+
+                String currentSchema = "";
+                PluginCache pluginCache = sessionMap.get(request.getSession().getId());
+                if (pluginCache != null) {
+                    currentSchema = pluginCache.getCurrentSchema();
+                }
+                List<Table> tables = Db2Util.extractTableFromSQL(sql, currentSchema);
+                response.addAllTables(tables);
+                responseObserver.onNext(response.build());
+                responseObserver.onCompleted();
+            } catch (Throwable e) {
+                log.error("extractTableFromSQL method exception:{}", ExceptionUtils.getFullStackTrace(e));
+                responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
+                return;
+            }
+        }
+
+        /***
+         *  预测SQL影响行数，用于SQLE的SQL分析功能
+         * @param request 请求
+         * @param responseObserver 响应
+         */
+        @Override
+        public void estimateSQLAffectRows(EstimateSQLAffectRowsRequest request,
+                                          StreamObserver<EstimateSQLAffectRowsResponse> responseObserver) {
+            EstimateSQLAffectRowsResponse.Builder response = EstimateSQLAffectRowsResponse.newBuilder();
+            String sql = request.getSql().getQuery().trim();
+            if (StringUtils.isEmpty(sql)) {
+                responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(RuleConstant.GRPC_ERR_SQL_EMPTY)
+                        .asException());
+                return;
+            }
+            try {
+                Session session = request.getSession();
+                Connection connection = getConnection(session.getId());
+                if (connection == null) {
+                    responseObserver.onError(Status.INVALID_ARGUMENT.withDescription(RuleConstant.GRPC_ERR_DSN_EMPTY)
+                            .asException());
+                    return;
+                }
+                Integer num = Db2Util.estimateSqlAffectRows(connection, sql);
+                response.setCount(num);
+                responseObserver.onNext(response.build());
+                responseObserver.onCompleted();
+            } catch (SqlNotSupportException e) {
+                response.setErrMessage(e.getMessage());
+                responseObserver.onNext(response.build());
+                responseObserver.onCompleted();
+                return;
+            } catch (Throwable e) {
+                log.error("estimateSQLAffectRows method exception:{}", ExceptionUtils.getFullStackTrace(e));
+                responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
+                return;
+            }
         }
 
         static class Dsn {
