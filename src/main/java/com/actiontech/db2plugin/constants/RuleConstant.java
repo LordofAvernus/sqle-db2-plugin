@@ -60,7 +60,7 @@ public class RuleConstant {
     public static final String INDEX_SKIP_SCAN_OPTION = "SKIP SCAN";
     public static final String INDEX_FULL_SCAN_OPTION = "FULL SCAN";
     public static final String INDEX_FAST_FULL_SCAN_OPTION = "FAST FULL SCAN";
-    public static final String TBSCAN = "TBSCAN";
+    public static final String TBSCAN = "TABLE SCAN";
 
     public static final DbType DB_TYPE = DbType.valueOf("db2");
     /**
