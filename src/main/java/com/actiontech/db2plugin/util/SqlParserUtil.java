@@ -669,6 +669,11 @@ public class SqlParserUtil {
         List<String> list = new ArrayList<>();
 
         @Override
+        public void enterCreateSchemaStatement(DB2Parser.CreateSchemaStatementContext ctx) {
+            list.add(ctx.schemaName().getText());
+        }
+
+        @Override
         public void enterCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
             List<DB2Parser.TableNameContext> tableNameContexts = ctx.tableName();
             if (CollectionUtils.isNotEmpty(tableNameContexts)) {

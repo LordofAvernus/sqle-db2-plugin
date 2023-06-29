@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 
 /**
  * 审核规则37
@@ -69,6 +70,15 @@ public class Rule37 extends AbstractRuleHandler {
                     }
                 }
             }
+            // 校验schema是否为DBeaver一样的命名方式
+            if (StringUtils.isNotEmpty(listener.schema)) {
+                String pattern = "(?i)^(?!sys)^[a-zA-Z][a-zA-Z0-9@#$_]{0,127}$";
+                if (!Pattern.matches(pattern, listener.schema.toUpperCase())) {
+                    response.setLevel(RuleConstant.WARN);
+                    response.setMessage(RuleConstant.NOT_SUPPORT_SQL);
+                    return response;
+                }
+            }
         } catch (Throwable e) {
             throw e;
         } finally {
@@ -82,6 +92,12 @@ public class Rule37 extends AbstractRuleHandler {
     @Data
     static class SchemaListener extends DB2ParserBaseListener {
         private List<String> parseTree = new ArrayList<>();
+        private String schema = "";
+
+        @Override
+        public void enterCreateSchemaStatement(DB2Parser.CreateSchemaStatementContext ctx) {
+            schema = ctx.schemaName().getText();
+        }
 
         @Override
         public void enterCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
@@ -186,6 +202,7 @@ public class Rule37 extends AbstractRuleHandler {
                 parseTree.add(ctx.createFunctionStatementCompiledSqlScalar().functionName().getText());
             }
         }
+
         @Override
         public void enterAlterFunctionStatement(DB2Parser.AlterFunctionStatementContext ctx) {
             if (ctx.alterFunctionStatementExternal() != null) {
@@ -201,6 +218,5 @@ public class Rule37 extends AbstractRuleHandler {
                 parseTree.add(ctx.alterFunctionStatementSqlTable().functionDesignator2().functionName().getText());
             }
         }
-
     }
 }
