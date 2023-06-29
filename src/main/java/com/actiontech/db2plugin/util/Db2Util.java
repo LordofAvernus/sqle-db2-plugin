@@ -49,8 +49,9 @@ public class Db2Util {
 
     /**
      * 执行计划方法
-     * @param sql sql
-     * @param conn 数据库连接
+     *
+     * @param sql        sql
+     * @param conn       数据库连接
      * @param userSchema 用户schema
      * @return 执行记录列表
      */
@@ -97,6 +98,7 @@ public class Db2Util {
 
     /**
      * 创建执行计划表
+     *
      * @param conn db2连接
      */
     private static void createExplainTables(Connection conn, String userSchema) throws Throwable {
@@ -105,17 +107,17 @@ public class Db2Util {
         Set<String> notExistInDbTableSet = new HashSet<>();
         for (String tableName : EXPLAIN_TABLE_LIST) {
             if (CollectionUtils.isNotEmpty(schemaTables) &&
-                    schemaTables.stream().noneMatch(q->q.equalsIgnoreCase(tableName))) {
+                    schemaTables.stream().noneMatch(q -> q.equalsIgnoreCase(tableName))) {
                 notExistInDbTableSet.add(tableName);
             }
         }
         boolean existExplainFunction = isExistExplainFunction(conn, userSchema);
         // 如果执行计划表和函数不存在，则先执行删除
-        if (CollectionUtils.isNotEmpty(notExistInDbTableSet) || !existExplainFunction ) {
+        if (CollectionUtils.isNotEmpty(notExistInDbTableSet) || !existExplainFunction) {
             List<String> delTableNameList = new ArrayList<>();
             for (String tableName : EXPLAIN_TABLE_LIST) {
                 if (CollectionUtils.isNotEmpty(schemaTables) &&
-                        schemaTables.stream().anyMatch(q->q.equalsIgnoreCase(tableName))) {
+                        schemaTables.stream().anyMatch(q -> q.equalsIgnoreCase(tableName))) {
                     delTableNameList.add(tableName);
                 }
             }
@@ -131,7 +133,8 @@ public class Db2Util {
 
     /**
      * 执行计划存储过程创建执行计划表、索引、自定义函数
-     * @param conn db数据库连接
+     *
+     * @param conn       db数据库连接
      * @param userSchema 用户schema
      */
     private static void callExplainProcedure(Connection conn, String userSchema) throws SQLException {
@@ -146,9 +149,10 @@ public class Db2Util {
 
     /**
      * 删除执行计划表
-     * @param conn db数据库连接
+     *
+     * @param conn             db数据库连接
      * @param delTableNameList 待删除表名列表
-     * @param userSchema 用户schema
+     * @param userSchema       用户schema
      */
     private static void deleteExplainTables(Connection conn, String userSchema, List<String> delTableNameList)
             throws Throwable {
@@ -164,7 +168,8 @@ public class Db2Util {
 
     /**
      * 删除执行计划function
-     * @param conn db数据库连接
+     *
+     * @param conn       db数据库连接
      * @param userSchema 用户schema
      */
     private static void deleteExplainFunction(Connection conn, String userSchema) throws Throwable {
@@ -605,7 +610,7 @@ public class Db2Util {
         ResultSet rs = null;
         try {
             String sql = "SELECT count(*) count FROM SYSCAT.ROUTINES WHERE ROUTINETYPE = 'F' " +
-                         "AND ROUTINENAME = ? AND ROUTINESCHEMA = ?";
+                    "AND ROUTINENAME = ? AND ROUTINESCHEMA = ?";
             preparedStatement = connection.prepareStatement(sql);
             preparedStatement.setString(1, EXPLAIN_FUNCTION);
             preparedStatement.setString(2, schema.trim().toUpperCase());
@@ -690,7 +695,7 @@ public class Db2Util {
                 case 7:
                     //是否存在数据库
                     querySql = String.format("SELECT DISTINCT DB_NAME FROM " +
-                            "TABLE(MON_GET_MEMORY_SET('DATABASE', NULL, -2)) WHERE DB_NAME = '%s';",
+                                    "TABLE(MON_GET_MEMORY_SET('DATABASE', NULL, -2)) WHERE DB_NAME = '%s';",
                             tableName.toUpperCase());
                     st = connection.createStatement();
                     rs = st.executeQuery(querySql);
@@ -835,10 +840,9 @@ public class Db2Util {
      * @param connection db连接
      * @param schemaName schema
      * @param tableName  表名
-     * @param type       查询jdbc类型
      * @return 表空间名
      */
-    public static String getTableSpace(Connection connection, String schemaName, String tableName, Integer type) {
+    public static String getTableSize(Connection connection, String schemaName, String tableName) {
         String flag = "";
         Statement st = null;
         ResultSet rs = null;
@@ -847,29 +851,15 @@ public class Db2Util {
             if (StringUtils.isEmpty(schemaName)) {
                 schemaName = connection.getSchema();
             }
-            switch (type) {
-                case 1:
-                    // 获取表的空间名称
-                    querySql = String.format("SELECT TBSPACE FROM SYSCAT.TABLES WHERE  tabschema = '%s' " +
-                            "AND tabname = '%s';", schemaName.toUpperCase(), tableName.toUpperCase());
-                    st = connection.createStatement();
-                    rs = st.executeQuery(querySql);
-                    while (rs.next()) {
-                        flag = rs.getString("TBSPACE");
-                    }
-                    break;
-                case 2:
-                    // 获取表的表空间大小
-                    querySql = String.format("SELECT tbsp_total_size_kb from SYSIBMADM.TBSP_UTILIZATION " +
-                            "WHERE tbsp_name = '%s';", tableName.toUpperCase());
-                    st = connection.createStatement();
-                    rs = st.executeQuery(querySql);
-                    while (rs.next()) {
-                        flag = rs.getString("tbsp_total_size_kb");
-                    }
-                    break;
-                default:
-                    break;
+            // 获取表大小
+            querySql = String.format("SELECT SUM(DATA_OBJECT_P_SIZE) + SUM(INDEX_OBJECT_P_SIZE) + " +
+                            "SUM(LONG_OBJECT_P_SIZE) + SUM(LOB_OBJECT_P_SIZE) + SUM(XML_OBJECT_P_SIZE) AS DATA_SIZE" +
+                            " FROM SYSIBMADM.ADMINTABINFO WHERE TABSCHEMA = '%s' AND TABNAME = '%s';",
+                    schemaName.trim().toUpperCase(), tableName.trim().toUpperCase());
+            st = connection.createStatement();
+            rs = st.executeQuery(querySql);
+            while (rs.next()) {
+                flag = rs.getString("DATA_SIZE");
             }
         } catch (SQLException e) {
             log.error(ExceptionUtils.getFullStackTrace(e));
@@ -963,9 +953,9 @@ public class Db2Util {
     /**
      * 是否全表扫描(通过执行计划)
      *
-     * @param conn  数据库连接
-     * @param userSchema  用户schema
-     * @param query sql
+     * @param conn       数据库连接
+     * @param userSchema 用户schema
+     * @param query      sql
      * @return true：是；false:否
      */
     public static boolean isFullTableScanByExplain(Connection conn, String userSchema, String query) {
@@ -1366,8 +1356,8 @@ public class Db2Util {
             String opToken = callableStatement.getString(1);
             if (StringUtils.isNotEmpty(opToken)) {
                 String querySql = String.format("SELECT OP_TOKEN,OBJ_SCHEMA,OBJ_NAME,OBJ_TYPE,SQL_OPERATION," +
-                        "sql_stmt FROM SYSTOOLS.DB2LOOK_INFO WHERE OBJ_SCHEMA = '%s' and OBJ_NAME='%s' " +
-                        "AND OP_TOKEN= %s order by OP_SEQUENCE ASC;",
+                                "sql_stmt FROM SYSTOOLS.DB2LOOK_INFO WHERE OBJ_SCHEMA = '%s' and OBJ_NAME='%s' " +
+                                "AND OP_TOKEN= %s order by OP_SEQUENCE ASC;",
                         tableSchema.toUpperCase(), tableName.toUpperCase(), opToken);
                 statement = conn.createStatement();
                 resultSet = statement.executeQuery(querySql);
@@ -1474,7 +1464,7 @@ public class Db2Util {
         try {
             String querySql =
                     String.format("SELECT * FROM SYSCAT.COLUMNS T WHERE T.TABSCHEMA = '%s' AND T.TABNAME = '%s';",
-                    tableSchema.toUpperCase(), tableName.toUpperCase());
+                            tableSchema.toUpperCase(), tableName.toUpperCase());
             statement = conn.createStatement();
             rs = statement.executeQuery(querySql);
             while (rs.next()) {

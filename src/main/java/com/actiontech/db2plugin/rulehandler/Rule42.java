@@ -15,7 +15,6 @@ import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
 import org.apache.commons.collections4.CollectionUtils;
-import org.apache.commons.lang.StringUtils;
 
 import java.sql.Connection;
 import java.util.ArrayList;
@@ -69,13 +68,13 @@ public class Rule42 extends AbstractRuleHandler {
             ParseTreeWalker walker = new ParseTreeWalker();
             Rule42Listener listener = new Rule42Listener(sessionId, connection, sql);
             walker.walk(listener, parser.sqlStatement());
-            List<String> list = listener.tableSpaceSize;
+            List<String> list = listener.tableSize;
             if (CollectionUtils.isNotEmpty(list)) {
-                for (String spaceSize : list) {
-                    Integer tableSpaceSize = Integer.valueOf(spaceSize);
-                    if (tableSpaceSize > 0) {
-                        float size = tableSpaceSize.floatValue() / 1024 / 1024;
-                        if (size > value) {
+                for (String size : list) {
+                    Long tableSize = Long.valueOf(size);
+                    if (tableSize > 0) {
+                        value = value * 1024 * 1024 * 1024;
+                        if (tableSize > value) {
                             response.setLevel(level);
                             response.setMessage(desc);
                             return response;
@@ -95,7 +94,7 @@ public class Rule42 extends AbstractRuleHandler {
 
     @Data
     private static class Rule42Listener extends DB2ParserBaseListener {
-        private List<String> tableSpaceSize = new ArrayList<>();
+        private List<String> tableSize = new ArrayList<>();
         private String sessionId;
         Connection connection;
         String query = "";
@@ -111,7 +110,7 @@ public class Rule42 extends AbstractRuleHandler {
             String schemaName = "";
             String tableName = "";
             DB2Parser.TableNameContext tableNameContext = ctx.singleTableReference().tableName();
-            tableName = tableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            tableName = tableNameContext.identifier().getText();
             if (tableNameContext.schemaName() != null) {
                 schemaName = tableNameContext.schemaName().getText();
             }
@@ -124,7 +123,7 @@ public class Rule42 extends AbstractRuleHandler {
             String schemaName = "";
             String tableName;
             DB2Parser.TableNameContext tableNameContext = ctx.tableName();
-            tableName = tableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            tableName = tableNameContext.identifier().getText();
             if (tableNameContext.schemaName() != null) {
                 schemaName = tableNameContext.schemaName().getText();
             }
@@ -136,7 +135,7 @@ public class Rule42 extends AbstractRuleHandler {
         public void enterUpdateStatement(DB2Parser.UpdateStatementContext ctx) {
             String schemaName = "";
             DB2Parser.TableNameContext tableNameContext = ctx.searchedUpdate().tableName();
-            String tableName = tableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            String tableName = tableNameContext.identifier().getText();
             if (tableNameContext.schemaName() != null) {
                 schemaName = tableNameContext.schemaName().getText();
             }
@@ -148,7 +147,7 @@ public class Rule42 extends AbstractRuleHandler {
         public void enterDeleteStatement(DB2Parser.DeleteStatementContext ctx) {
             String schemaName = "";
             DB2Parser.TableNameContext tableNameContext = ctx.searchedDelete().tableName();
-            String tableName = tableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            String tableName = tableNameContext.identifier().getText();
             if (tableNameContext.schemaName() != null) {
                 schemaName = tableNameContext.schemaName().getText();
             }
@@ -178,13 +177,9 @@ public class Rule42 extends AbstractRuleHandler {
          */
         private void computerTableSpaceSize(String schemaName, String tableName, boolean result) {
             if (result) {
-                // 通过表名获取当前表对应的表空间名称
-                String tableSpaceName = Db2Util.getTableSpace(connection, schemaName, tableName, 1);
-                if (StringUtils.isNotEmpty(tableSpaceName)) {
-                    // 获取表空间大小
-                    String tableSpace = Db2Util.getTableSpace(connection, schemaName, tableSpaceName, 2);
-                    tableSpaceSize.add(tableSpace);
-                }
+                // 通过表名获取当前表对应的表大小
+                String dateSize = Db2Util.getTableSize(connection, schemaName, tableName);
+                tableSize.add(dateSize);
             }
         }
     }
