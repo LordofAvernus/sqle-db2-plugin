@@ -67,8 +67,7 @@ public class Rule45 extends AbstractRuleHandler {
         try {
             parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
             ParseTreeWalker walker = new ParseTreeWalker();
-            Rule45Listener listener = new Rule45Listener();
-            listener.connection = connection;
+            Rule45Listener listener = new Rule45Listener(connection, sessionId);
             walker.walk(listener, parser.sqlStatement());
             if (listener.indexCount > maxIndex) {
                 response.setLevel(level);
@@ -89,6 +88,12 @@ public class Rule45 extends AbstractRuleHandler {
     static class Rule45Listener extends DB2ParserBaseListener {
         Integer indexCount = 0;
         Connection connection;
+        String sessionId;
+
+        public Rule45Listener(Connection connection, String sessionId) {
+            this.connection = connection;
+            this.sessionId = sessionId;
+        }
 
         @Override
         public void enterCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
@@ -150,29 +155,29 @@ public class Rule45 extends AbstractRuleHandler {
 
         @Override
         public void enterCreateIndexStatement(DB2Parser.CreateIndexStatementContext ctx) {
-            Integer count = 0;
+            int count;
             DB2Parser.TableNameContext tableNameContext = ctx.tableName();
             String schemaName = "";
             String tableName = "";
             if (tableNameContext.schemaName() != null) {
                 schemaName = tableNameContext.schemaName().getText();
             }
-            tableName = tableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            count = Db2Util.getIndexCount(connection, schemaName, tableName);
+            tableName = tableNameContext.identifier().getText();
+            count = Db2Util.getIndexCount(this.sessionId, connection, schemaName, tableName);
             indexCount = count + 1;
         }
 
-        private Integer indexCount(DB2Parser.AlterTableStatementContext ctx) {
+        private int indexCount(DB2Parser.AlterTableStatementContext ctx) {
             String schemaName = "";
-            String tableName = "";
-            Integer count;
+            String tableName;
+            int count;
             DB2Parser.AlterTableNameContext alterTableNameContext = ctx.alterTableName();
-            tableName = alterTableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+            tableName = alterTableNameContext.identifier().getText();
             if (alterTableNameContext.schemaName() != null) {
                 schemaName = alterTableNameContext.schemaName().getText();
             }
-            count = Db2Util.getIndexCount(connection, schemaName, tableName);
-            return  count;
+            count = Db2Util.getIndexCount(this.sessionId, connection, schemaName, tableName);
+            return count;
         }
     }
 }
