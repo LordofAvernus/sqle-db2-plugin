@@ -72,17 +72,12 @@ public class Rule37 extends AbstractRuleHandler {
             }
             // 校验schema是否为DBeaver一样的命名方式
             if (StringUtils.isNotEmpty(listener.schema)) {
-                String pattern = "^[a-zA-Z][a-zA-Z0-9@#$_]{0,127}$";
+                String pattern = "(?i)^(?!sys)^[a-zA-Z][a-zA-Z0-9@#$_]{0,127}$";
                 if (!Pattern.matches(pattern, listener.schema.toUpperCase())) {
                     response.setLevel(RuleConstant.WARN);
                     response.setMessage(RuleConstant.NOT_SUPPORT_SQL);
                     return response;
                 }
-            }
-            // 校验schema是否以SYS开头
-            if (listener.schema.toUpperCase().startsWith("SYS")) {
-                response.setLevel(level);
-                return response;
             }
         } catch (Throwable e) {
             throw e;
