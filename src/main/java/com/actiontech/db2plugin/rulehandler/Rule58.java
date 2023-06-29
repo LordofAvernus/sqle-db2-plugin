@@ -16,10 +16,7 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
 
 import java.sql.Connection;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -57,11 +54,10 @@ public class Rule58 extends AbstractRuleHandler {
         try {
             parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
             ParseTreeWalker walker = new ParseTreeWalker();
-            RuleListener listener = new RuleListener();
-            listener.setConnection(connection);
+            RuleListener listener = new RuleListener(connection, sessionId);
             walker.walk(listener, parser.sqlStatement());
-            boolean falg = listener.flag;
-            if (falg) {
+            boolean flag = listener.flag;
+            if (flag) {
                 return new Response(level, desc);
             }
         } catch (Throwable e) {
@@ -71,7 +67,6 @@ public class Rule58 extends AbstractRuleHandler {
                 Db2PluginGrpcServer.pool.releaseParser(parser);
             }
         }
-
         return response;
     }
 
@@ -79,30 +74,31 @@ public class Rule58 extends AbstractRuleHandler {
     static class RuleListener extends DB2ParserBaseListener {
 
         boolean flag = false;
-
         Connection connection;
+        String sessionId;
+
+        public RuleListener(Connection connection, String sessionId) {
+            this.connection = connection;
+            this.sessionId = sessionId;
+        }
 
         @Override
         public void enterCreateIndexStatement(DB2Parser.CreateIndexStatementContext ctx) {
             List<DB2Parser.ColumnNameContext> list = ctx.columnName();
             String tableSchema = "";
             String tableName = "";
-            StringBuffer sb = new StringBuffer("");
+            List<String> columnList = new ArrayList<>();
             for (DB2Parser.ColumnNameContext columnNameContext : list) {
-                sb.append("+").append(columnNameContext.getText().toUpperCase());
+                columnList.add(columnNameContext.getText().toUpperCase());
+            }
+            if (CollectionUtils.isNotEmpty(columnList)) {
+                Collections.sort(columnList);
             }
             if (ctx.tableName().schemaName() != null) {
                 tableSchema = ctx.tableName().schemaName().getText();
             }
-            tableName = ctx.tableName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
-            Set<String> set = Db2Util.getIndexInfos(connection, tableSchema, tableName);
-            if (CollectionUtils.isNotEmpty(set) && StringUtils.isNotEmpty(sb.toString())) {
-                for (String s : set) {
-                    if (s.startsWith(sb.toString()) || sb.toString().startsWith(s)) {
-                        flag = true;
-                    }
-                }
-            }
+            tableName = ctx.tableName().identifier().getText();
+            validateIndexRedundancy(tableSchema, tableName, columnList);
         }
 
         @Override
@@ -112,25 +108,18 @@ public class Rule58 extends AbstractRuleHandler {
             for (DB2Parser.AlterTableOptionListContext context : alterTableOptionListContexts) {
                 if (context.ADD() != null) {
                     String tableSchema = "";
-                    String tableName = "";
-                    StringBuffer sb = new StringBuffer("");
+                    String tableName;
+                    List<String> columnList = new ArrayList<>();
                     DB2Parser.UniqueConstraintContext constraintContext = context.uniqueConstraint();
                     List<DB2Parser.ColumnNameContext> list = constraintContext.columnName();
                     for (DB2Parser.ColumnNameContext columnNameContext : list) {
-                        sb.append("+").append(columnNameContext.getText().toUpperCase());
+                        columnList.add(columnNameContext.getText().toUpperCase());
                     }
                     if (alterTableNameContext.schemaName() != null) {
                         tableSchema = alterTableNameContext.schemaName().getText();
                     }
-                    tableName = alterTableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
-                    Set<String> set = Db2Util.getIndexInfos(connection, tableSchema, tableName);
-                    if (CollectionUtils.isNotEmpty(set) && StringUtils.isNotEmpty(sb.toString())) {
-                        for (String s : set) {
-                            if (s.startsWith(sb.toString()) || sb.toString().startsWith(s)) {
-                                flag = true;
-                            }
-                        }
-                    }
+                    tableName = alterTableNameContext.identifier().getText();
+                    validateIndexRedundancy(tableSchema, tableName, columnList);
                 }
             }
         }
@@ -142,18 +131,19 @@ public class Rule58 extends AbstractRuleHandler {
             List<String> stringList = new ArrayList<>();
             for (DB2Parser.UniqueConstraintContext un : list) {
                 List<DB2Parser.ColumnNameContext> columnNameContexts = un.columnName();
-                StringBuffer sb = new StringBuffer("");
+                StringBuilder builder = new StringBuilder(200);
                 for (DB2Parser.ColumnNameContext col : columnNameContexts) {
-                    sb.append("+").append(col.getText().toUpperCase());
+                    builder.append("+").append(col.getText().toUpperCase());
                 }
-                stringList.add(sb.toString());
+                stringList.add(builder.toString());
             }
             List<String> colList = new ArrayList<>();
             for (DB2Parser.CreateTableColumnDefinitionContext tabColumn : tableColumnDefinition) {
                 if (tabColumn.createTableColumnConstraint() != null) {
-                    StringBuffer sb = new StringBuffer("");
-                    sb.append("+").append(tabColumn.columnName().identifier1().sqlKeyword().getText().toUpperCase());
-                    colList.add(sb.toString());
+                    StringBuilder builder = new StringBuilder(200);
+                    builder.append("+");
+                    builder.append(tabColumn.columnName().identifier1().sqlKeyword().getText().toUpperCase());
+                    colList.add(builder.toString());
                 }
             }
             if (CollectionUtils.isNotEmpty(stringList)) {
@@ -162,6 +152,7 @@ public class Rule58 extends AbstractRuleHandler {
                         if (!x.equals(y)) {
                             if (x.startsWith(y) || y.startsWith(x)) {
                                 flag = true;
+                                break;
                             }
                         }
                     }
@@ -172,11 +163,40 @@ public class Rule58 extends AbstractRuleHandler {
                     for (String y : stringList) {
                         if (x.startsWith(y) || y.startsWith(x)) {
                             flag = true;
+                            break;
                         }
                     }
                 }
             }
+        }
 
+        /**
+         * 校验索引冗余
+         * @param tableSchema schema
+         * @param tableName 表名
+         * @param columnList 校验列列表
+         */
+        private void validateIndexRedundancy(String tableSchema, String tableName, List<String> columnList) {
+            Set<String> columnSet = Db2Util.getIndexInfos(this.sessionId, connection, tableSchema, tableName);
+            if (CollectionUtils.isNotEmpty(columnSet)) {
+                for (String columnName : columnSet) {
+                    columnName = StringUtils.removeStart(columnName, "+");
+                    String[] columnSplit = columnName.split("\\+");
+                    List<String> columnSplitList = Arrays.asList(columnSplit);
+                    Collections.sort(columnSplitList);
+                    String joinTarget = StringUtils.join(columnSplitList, ",");
+                    String joinSource = StringUtils.join(columnList, ",");
+                    if (joinSource.equals(joinTarget)) {
+                        continue;
+                    }
+                    for (String colName : columnList) {
+                        if (columnSplitList.contains(colName)) {
+                            flag = true;
+                            break;
+                        }
+                    }
+                }
+            }
         }
     }
 }

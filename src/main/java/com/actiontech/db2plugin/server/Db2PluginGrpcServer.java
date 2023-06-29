@@ -4,7 +4,6 @@ import ch.qos.logback.classic.Level;
 import com.actiontech.db2plugin.bean.ExplainRecord;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.bean.PluginCache;
-import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.bean.SqlParserResult;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.context.Context;
@@ -455,6 +454,17 @@ public class Db2PluginGrpcServer {
                 for (String sql : sqls) {
                     sql = sql.trim();
                     auditResults = AuditResults.newBuilder();
+                    // antlr sql语法校验
+                    boolean db2Sql = SqlParserUtil.isDb2Sql(sql);
+                    if (!db2Sql) {
+                        AuditResult auditResult;
+                        builder = AuditResult.newBuilder();
+                        auditResult = builder.setLevel(RuleConstant.WARN).setMessage(RuleConstant.NOT_SUPPORT_SQL)
+                                .build();
+                        auditResults.addResults(auditResult);
+                        auditResponse.addAuditResults(auditResults);
+                        continue;
+                    }
                     // 解析sql获取sql的解析类型及sql类型，不能解析的提示：不支持的SQL
                     SqlParserResult sqlParserResult = getSqlParserResult(auditResponse, auditResults, sql);
                     if (sqlParserResult == null) {
@@ -599,8 +609,6 @@ public class Db2PluginGrpcServer {
          * 处理规则
          * @param sqls sql列表
          * @param auditResults 校验结果
-         * @param builder audit builder
-         * @param levelList 级别列表
          * @param sql sql语句
          * @param rule 规则
          * @return true:已经写到响应中;false:未写到响应中
