@@ -455,6 +455,17 @@ public class Db2PluginGrpcServer {
                 for (String sql : sqls) {
                     sql = sql.trim();
                     auditResults = AuditResults.newBuilder();
+                    // antlr sql语法校验
+                    boolean db2Sql = SqlParserUtil.isDb2Sql(sql);
+                    if (!db2Sql) {
+                        AuditResult auditResult;
+                        builder = AuditResult.newBuilder();
+                        auditResult = builder.setLevel(RuleConstant.WARN).setMessage(RuleConstant.NOT_SUPPORT_SQL)
+                                .build();
+                        auditResults.addResults(auditResult);
+                        auditResponse.addAuditResults(auditResults);
+                        continue;
+                    }
                     // 解析sql获取sql的解析类型及sql类型，不能解析的提示：不支持的SQL
                     SqlParserResult sqlParserResult = getSqlParserResult(auditResponse, auditResults, sql);
                     if (sqlParserResult == null) {
