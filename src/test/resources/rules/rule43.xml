@@ -5,7 +5,7 @@
             <sql desc="规则匹配" isMatchRule="true">
                 SELECT * FROM table43
                 LEFT JOIN table43_1 ON table43.id = table43_1.table43_id
-                LEFT  JOIN table43_2 ON table43_1.id = table43_2.table43_1_id
+                LEFT JOIN table43_2 ON table43_1.id = table43_2.table43_1_id
                 LEFT JOIN table43_3 ON table43_2.id = table43_3.table43_2_id
                 LEFT JOIN table43_4 ON table43_3.id = table43_4.table43_3_id
                 LEFT JOIN table43_5 ON table43_4.id = table43_5.table43_4_id;
@@ -20,7 +20,7 @@
         <case>
             <sql desc="标准SQL">SELECT * FROM table43
                 LEFT JOIN table43_1 ON table43.id = table43_1.table43_id
-                LEFT  JOIN table43_2 ON table43_1.id = table43_2.table43_1_id
+                LEFT JOIN table43_2 ON table43_1.id = table43_2.table43_1_id
                 LEFT JOIN table43_3 ON table43_2.id = table43_3.table43_2_id;
             </sql>
             <params>
@@ -54,6 +54,48 @@
                 <param>
                     <key>first_key</key>
                     <value>3</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                SELECT o.order_id,
+                c.customer_name,
+                p.product_name,
+                oi.quantity,
+                oi.price,
+                o.total_amount
+                FROM orders o
+                JOIN customers c ON o.customer_id = c.customer_id
+                JOIN order_items oi ON o.order_id = oi.order_id
+                JOIN products p ON oi.product_id = p.product_id
+                WHERE o.order_date BETWEEN '2023-06-01' AND '2023-06-30';
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>1</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                SELECT o.order_id,
+                c.customer_name,
+                p.product_name,
+                oi.quantity,
+                oi.price,
+                o.total_amount
+                FROM orders o
+                JOIN customers c ON o.customer_id = c.customer_id
+                JOIN order_items oi ON o.order_id = oi.order_id
+                JOIN products p ON oi.product_id = p.product_id
+                WHERE o.order_date BETWEEN '2023-06-01' AND '2023-06-30';
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>5</value>
                 </param>
             </params>
         </case>
