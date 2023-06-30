@@ -20,5 +20,11 @@
                 CREATE INDEX table36_index_name ON table37 (id);
             </sql>
         </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true" level="warn">create schema 'sys_data';</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL" level="warn">create schema 'test';</sql>
+        </case>
     </cases>
 </rule>

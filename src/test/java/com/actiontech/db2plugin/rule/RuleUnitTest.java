@@ -210,7 +210,8 @@ public class RuleUnitTest {
                 List<AuditResult> auditResultList = auditRes.getAuditResultsList().get(0).getResultsList();
                 boolean caseCondition = (StringUtils.isNotEmpty(auditResultList.get(0).getLevel()) &&
                         CollectionUtils.isNotEmpty(Vo.targetLevelList)
-                        && Vo.targetLevelList.stream().anyMatch(q -> q.equalsIgnoreCase(auditResultList.get(0).getLevel()))) ||
+                        && Vo.targetLevelList.stream()
+                        .anyMatch(q -> q.equalsIgnoreCase(auditResultList.get(0).getLevel()))) ||
                         (StringUtils.isEmpty(auditResultList.get(0).getLevel())
                                 && CollectionUtils.isEmpty(Vo.targetLevelList));
                 Assert.assertTrue(caseCondition);
@@ -251,25 +252,30 @@ public class RuleUnitTest {
                 paramList.add(param);
             }
         }
+
+        Sql sql = this.ruleCase.getSql();
+        Vo.sql = sql.getValue();
         com.actiontech.db2plugin.grpc.Rule rule = com.actiontech.db2plugin.grpc.Rule.newBuilder()
                 .setName(currentRule.getName())
                 .setDesc(currentRule.getDesc())
                 .setAnnotation(currentRule.getAnnotation())
                 .setCategory(currentRule.getCategory())
-                .setLevel(currentRule.getLevel())
+                .setLevel(StringUtils.isNotEmpty(sql.getLevel()) ? sql.getLevel() : currentRule.getLevel())
                 .addAllParams(paramList)
                 .build();
         // 先清空上一次设值
         Vo.ruleList.clear();
         Vo.ruleList.add(rule);
-        Sql sql = this.ruleCase.getSql();
-        Vo.sql = sql.getValue();
         // 是否规则匹配，只有值为true时才匹配，其他都不匹配
         if (CONST_TRUE.equals(sql.isMatchRule())) {
             Vo.targetLevelList.addAll(
                     Arrays.asList(RuleConstant.NORMAL, RuleConstant.NOTICE, RuleConstant.WARN, RuleConstant.ERROR));
         } else {
-            Vo.targetLevelList.clear();
+            if (StringUtils.isNotEmpty(sql.getLevel())) {
+                Vo.targetLevelList.addAll(Arrays.asList(RuleConstant.WARN));
+            } else {
+                Vo.targetLevelList.clear();
+            }
         }
         // 是否在线解析，即：mock database解析，只有值为true才在线解析，其他都不解析
         if (CONST_TRUE.equals(sql.isOnlineAudit())) {

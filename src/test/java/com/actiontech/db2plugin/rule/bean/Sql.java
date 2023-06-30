@@ -14,6 +14,9 @@ public class Sql {
     @XmlAttribute(name = "isOnlineAudit")
     private String isOnlineAudit;
 
+    @XmlAttribute(name = "level")
+    private String level;
+
     public String getDesc() {
         return desc;
     }
@@ -60,6 +63,14 @@ public class Sql {
 
     public void setIsOnlineAudit(String isOnlineAudit) {
         this.isOnlineAudit = isOnlineAudit;
+    }
+
+    public String getLevel() {
+        return level;
+    }
+
+    public void setLevel(String level) {
+        this.level = level;
     }
 }
 
