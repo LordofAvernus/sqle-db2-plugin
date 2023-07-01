@@ -3,7 +3,7 @@
     <cases>
         <case>
             <sql desc="规则匹配" isMatchRule="true">create function table59_function()
-                returns  VARCHAR(10)
+                returns VARCHAR(10)
                 LANGUAGE SQL
                 begin atomic
                 return select name from table56;
@@ -22,6 +22,20 @@
                 RETURN A_CURR_ID;
                 END
             </sql>
+        </case>
+
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE FUNCTION sum(x INT, y INT)
+                RETURNS INT
+                LANGUAGE SQL
+                BEGIN
+                RETURN x + y;
+                END;
+            </sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">SELECT CONCAT('Hello', 'world') FROM TABLE1;</sql>
         </case>
     </cases>
 </rule>
