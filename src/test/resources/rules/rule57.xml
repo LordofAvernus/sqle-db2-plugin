@@ -37,5 +37,28 @@
                 </param>
             </params>
         </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">SELECT * FROM SYSIBM.SYSTABLES;</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>3</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                SELECT TABSCHEMA, TABNAME, COLNAME,
+                TYPENAME, LENGTH, SCALE, NULLS, DEFAULT
+                FROM SYSCAT.COLUMNS
+                FETCH FIRST 1000 ROWS ONLY;
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>1000</value>
+                </param>
+            </params>
+        </case>
     </cases>
 </rule>
