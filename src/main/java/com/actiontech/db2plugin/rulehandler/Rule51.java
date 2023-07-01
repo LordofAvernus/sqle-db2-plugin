@@ -92,7 +92,7 @@ public class Rule51 extends AbstractRuleHandler {
                     if (context.PRIMARY() != null) {
                         if (context.columnName().identifier1().sqlKeyword() != null) {
                             pkColumn = context.columnName().identifier1().sqlKeyword().getText();
-                        } else if (context.columnName().identifier1().sqlidentifier().SQLIDENTIFIER() != null) {
+                        } else if (context.columnName().identifier1() != null) {
                             pkColumn = context.columnName().identifier1().getText();
                         }
                     }
