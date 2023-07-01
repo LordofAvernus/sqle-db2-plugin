@@ -9,5 +9,8 @@
         <case>
             <sql desc="规则匹配" isMatchRule="true">ALTER TABLE table48 ALTER COLUMN age SET DATA TYPE integer;</sql>
         </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">alter table ORDERS alter column CUSTOMER_ID set data type char;</sql>
+        </case>
     </cases>
 </rule>

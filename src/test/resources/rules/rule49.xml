@@ -13,5 +13,46 @@
         <case>
             <sql desc="标准SQL">CREATE TABLE TABLE50( id bigint,name varchar(25));</sql>
         </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE TABLE "1_Test_View" (
+                id INTEGER NOT NULL PRIMARY KEY,
+                name VARCHAR(50) NOT NULL
+                );
+            </sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE TABLE "Test@-Table" (
+                id INTEGER NOT NULL PRIMARY KEY,
+                name VARCHAR(50) NOT NULL
+                );
+            </sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE TABLE "1_Test_Table_New" (
+                id INTEGER NOT NULL PRIMARY KEY,
+                name VARCHAR(50) NOT NULL
+                );
+            </sql>
+        </case>
+
+        <case>
+            <sql desc="标准SQL">
+                CREATE TABLE Test_Table_New (
+                id INTEGER NOT NULL PRIMARY KEY,
+                name VARCHAR(50) NOT NULL
+                );
+            </sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                CREATE TABLE idx_test_new11 (
+                id INTEGER NOT NULL PRIMARY KEY,
+                name VARCHAR(50) NOT NULL
+                );
+            </sql>
+        </case>
     </cases>
 </rule>
