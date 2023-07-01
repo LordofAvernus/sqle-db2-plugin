@@ -13,5 +13,16 @@
         <case>
             <sql desc="标准SQL">CREATE view table50_view as select * from table60;</sql>
         </case>
+
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE TABLE TestTable (id INTEGER NOT NULL PRIMARY KEY,name VARCHAR(50) NOT NULL);
+            </sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">CREATE TABLE TEST (id INTEGER NOT NULL PRIMARY KEY,name VARCHAR(50) NOT NULL);</sql>
+        </case>
+
+
     </cases>
 </rule>
