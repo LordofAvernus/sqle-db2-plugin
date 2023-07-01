@@ -16,7 +16,7 @@
         </case>
         <case>
             <sql desc="标准SQL">
-                CREATE TABLE table47 (id integer  primary KEY NOT null,name varchar(250) ,
+                CREATE TABLE table47 (id integer primary KEY NOT null,name varchar(250) ,
                 age varchar(250) ,proname varchar(250));
             </sql>
             <params>
@@ -39,7 +39,7 @@
             <sql desc="标准SQL">
                 create table table47_1
                 (
-                ID   INTEGER primary key NOT NULL,
+                ID INTEGER primary key NOT NULL,
                 NAME VARCHAR(250),
                 age INTEGER
                 );
@@ -49,6 +49,46 @@
                 <param>
                     <key>first_key</key>
                     <value>空</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE TABLE orders (order_id INTEGER NOT NULL PRIMARY KEY,
+                customer_id INTEGER NOT NULL,
+                order_date DATE NOT NULL,
+                total_amount DECIMAL(10,2) NOT NULL,
+                status CHAR(1) NOT NULL);
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>char</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                ALTER TABLE orders ADD COLUMN new_column CHAR(10);
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>char</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                CREATE TABLE test (order_id INTEGER NOT NULL PRIMARY KEY,
+                customer_id INTEGER NOT NULL,
+                order_date DATE NOT NULL,
+                total_amount DECIMAL(10,2) NOT NULL);
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>char</value>
                 </param>
             </params>
         </case>

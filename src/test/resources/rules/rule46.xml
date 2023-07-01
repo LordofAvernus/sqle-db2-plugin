@@ -4,8 +4,8 @@
         <case>
             <sql desc="规则匹配" isMatchRule="true">
                 CREATE TABLE table46 (
-                id integer  NOT NULL,
-                name VARCHAR(250)  ,
+                id integer NOT NULL,
+                name VARCHAR(250) ,
                 age integer
                 );
             </sql>
@@ -22,10 +22,10 @@
         </case>
         <case>
             <sql desc="规则匹配" isMatchRule="true">CREATE TABLE table46_1 (
-                id integer  NOT NULL,
+                id integer NOT NULL,
                 name VARCHAR(250) NOT NULL ,
                 age integer NOT NULL ,
-                email VARCHAR(250)  NOT NULL
+                email VARCHAR(250) NOT NULL
                 );
             </sql>
         </case>
@@ -34,8 +34,17 @@
                 id integer primary key NOT NULL unique,
                 name VARCHAR(250) NOT NULL ,
                 age integer NOT NULL ,
-                email VARCHAR(250)  NOT NULL
+                email VARCHAR(250) NOT NULL
                 );
+            </sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE TABLE orders1 ( order_id INTEGER,
+                customer_id INTEGER NOT NULL,
+                order_date DATE NOT NULL,
+                total_amount DECIMAL(10,2) NOT NULL,
+                status CHAR(1) NOT NULL);
             </sql>
         </case>
     </cases>
