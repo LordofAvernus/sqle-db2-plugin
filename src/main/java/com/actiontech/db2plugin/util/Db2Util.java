@@ -739,24 +739,25 @@ public class Db2Util {
      * 获取列个数
      *
      * @param connection db连接
-     * @param schemaName schema名称
+     * @param schema schema名称
      * @param tableName  表名
      * @return 索引个数
      */
-    public static Integer getColumnCount(String sessionId, Connection connection, String schemaName, String tableName) {
+    public static Integer getColumnCount(String sessionId, Connection connection, String schema, String tableName) {
         Statement st = null;
         ResultSet rs = null;
         String querySql;
         Integer indexCount = 0;
         try {
-            if (StringUtils.isEmpty(schemaName)) {
-                schemaName = connection.getSchema().trim();
+            if (StringUtils.isEmpty(schema)) {
+                schema = connection.getSchema().trim();
             }
             if (Db2PluginGrpcServer.sessionMap.get(sessionId).getContext() != null &&
-                    Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getSchemas() != null) {
+                    Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getSchemas() != null &&
+                    Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getSchemas().containsKey(schema)) {
                 // 从context中获取表对应的列个数
                 List<TableInfo> tableInfoList = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get()
-                        .getSchemas().get(schemaName).getTableInfoList();
+                        .getSchemas().get(schema).getTableInfoList();
                 if (CollectionUtils.isNotEmpty(tableInfoList)
                         && tableInfoList.stream().anyMatch(q->q.getTableName().equalsIgnoreCase(tableName))) {
                     List<TableInfo> tableList = tableInfoList.stream()
@@ -769,7 +770,7 @@ public class Db2Util {
             }
             // 统计表存在多少列
             querySql = String.format("SELECT COLNAME FROM SYSCAT.COLUMNS WHERE TABSCHEMA = '%s' AND TABNAME = '%s';",
-                    schemaName.trim().toUpperCase(), tableName.trim().toUpperCase());
+                    schema.trim().toUpperCase(), tableName.trim().toUpperCase());
             st = connection.createStatement();
             rs = st.executeQuery(querySql);
             while (rs.next()) {
@@ -789,24 +790,25 @@ public class Db2Util {
      *
      * @param sessionId 会话id
      * @param connection db连接
-     * @param schemaName schema名称
+     * @param schema schema名称
      * @param tableName  表名
      * @return 索引个数
      */
-    public static int getIndexCount(String sessionId, Connection connection, String schemaName, String tableName) {
+    public static int getIndexCount(String sessionId, Connection connection, String schema, String tableName) {
         Statement st = null;
         ResultSet rs = null;
         String querySql;
         int indexCount = 0;
         try {
-            if (StringUtils.isEmpty(schemaName)) {
-                schemaName = connection.getSchema().trim();
+            if (StringUtils.isEmpty(schema)) {
+                schema = connection.getSchema().trim();
             }
             if (Db2PluginGrpcServer.sessionMap.get(sessionId).getContext() != null &&
-                    Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getSchemas() != null) {
+                    Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getSchemas() != null &&
+                    Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getSchemas().containsKey(schema)) {
                 // 从context中获取索引个数
                 List<IndexInfo> indexInfoList = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get()
-                        .getSchemas().get(schemaName).getIndexInfoList();
+                        .getSchemas().get(schema).getIndexInfoList();
                 if (CollectionUtils.isNotEmpty(indexInfoList)
                         && indexInfoList.stream().anyMatch(q->q.getTableName().equalsIgnoreCase(tableName))) {
                     List<IndexInfo> indexList = indexInfoList.stream()
@@ -819,7 +821,7 @@ public class Db2Util {
             }
             // 是否存在索引
             querySql = String.format("SELECT * from syscat.indexes WHERE TABSCHEMA  = '%s' AND TABNAME = '%s';",
-                    schemaName.toUpperCase(), tableName.toUpperCase());
+                    schema.toUpperCase(), tableName.toUpperCase());
             st = connection.createStatement();
             rs = st.executeQuery(querySql);
             while (rs.next()) {
@@ -912,7 +914,8 @@ public class Db2Util {
                 schema = connection.getSchema().trim();
             }
             if (Db2PluginGrpcServer.sessionMap.get(sessionId).getContext() != null &&
-                    Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getSchemas() != null) {
+                    Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getSchemas() != null &&
+                    Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get().getSchemas().containsKey(schema)) {
                 // 从context中获取索引个数
                 List<IndexInfo> indexInfoList = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get()
                         .getSchemas().get(schema).getIndexInfoList();

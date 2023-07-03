@@ -2,14 +2,16 @@
     <ruleName>Db2_021</ruleName>
     <cases>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">select column1 + column2 AS sum,id from table21;</sql>
+            <sql desc="规则匹配" isMatchRule="true">
+                SELECT (SELECT t.column1 + t.column2 FROM table21 t) AS sum, t.id FROM table21 t;
+            </sql>
         </case>
         <case>
             <sql desc="标准SQL">select id from table21 where id = 10;</sql>
         </case>
         <case>
             <sql desc="规则匹配" isMatchRule="true">
-                UPDATE table21 SET col1 = select column1 * column2 AS sum from table21_1;
+                UPDATE table21 SET col1 = (select t.column1 * t.column2 AS sum from table21_1 t);
             </sql>
         </case>
         <case>

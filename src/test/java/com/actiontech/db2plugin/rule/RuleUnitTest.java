@@ -2,11 +2,13 @@ package com.actiontech.db2plugin.rule;
 
 import com.actiontech.db2plugin.bean.PluginCache;
 import com.actiontech.db2plugin.constants.RuleConstant;
+import com.actiontech.db2plugin.context.Context;
 import com.actiontech.db2plugin.grpc.*;
 import com.actiontech.db2plugin.rule.bean.Case;
 import com.actiontech.db2plugin.rule.bean.Rule;
 import com.actiontech.db2plugin.rule.bean.Sql;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
+import com.ibm.db2.jcc.DB2Connection;
 import io.grpc.testing.GrpcServerRule;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -26,8 +28,7 @@ import javax.xml.bind.JAXBContext;
 import javax.xml.bind.JAXBException;
 import javax.xml.bind.Unmarshaller;
 import java.io.File;
-import java.sql.ResultSet;
-import java.sql.Statement;
+import java.sql.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -37,8 +38,8 @@ import java.util.stream.Collectors;
 
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.fail;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.reset;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.Mockito.*;
 
 /***
  * 规则单元测试类
@@ -119,19 +120,6 @@ public class RuleUnitTest {
     @Before
     public void start() {
         try {
-//            Vo.dsn = DSN.newBuilder()
-//                    .setHost("10.186.64.107")
-//                    .setPort("50000")
-//                    .setUser("db2inst1")
-//                    .setPassword("123456")
-//                    .setDatabase("db2inst1")
-//                    .addAdditionalParams(Param.newBuilder()
-//                            .setKey(RuleConstant.DATABASE_NAME)
-//                            .setValue("testdb")
-//                            .setDesc(RuleConstant.DATABASE_DESC)
-//                            .setType(RuleConstant.DATABASE_TYPE)
-//                            .build())
-//                    .build();
             db2PluginGrpcServer = new Db2PluginGrpcServer();
             db2PluginGrpcServer.start();
         } catch (Throwable e) {
@@ -178,6 +166,16 @@ public class RuleUnitTest {
 
             // 处理rule数据
             handleRuleData(rulesList);
+
+            // 创建 Mock Connection 对象
+            Connection mockConnection;
+            if (Vo.isMockDb2) {
+                mockConnection = ruleMockDb2();
+            } else {
+                mockConnection = mock(Connection.class);
+            }
+            when(mockConnection.getSchema()).thenReturn("DB2INST1");
+
             // init方法
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().addAllRules(Vo.ruleList).build());
             assertNotNull("init结果不能为空", initResponse);
@@ -185,10 +183,15 @@ public class RuleUnitTest {
             assertNotNull("init中session不能为空", session);
             // 将mock connection写入当前sessionId的缓存中
             PluginCache pluginCache = Db2PluginGrpcServer.sessionMap.get(session.getId());
+            pluginCache.setUserSchema("DB2INST1");
+            pluginCache.setCurrentSchema("DB2INST1");
+            pluginCache.setConn(mockConnection);
+            Context context = Context.init(mockConnection);
+            context.getCurrentSchema().set("DB2INST1");
+            pluginCache.getContext().set(context);
             Db2PluginGrpcServer.sessionMap.putIfAbsent(session.getId(), pluginCache);
             // parse方法
-            ParseResponse parseResponse = driverBlockingStub.parse(ParseRequest.newBuilder()
-                    .setSession(session)
+            ParseResponse parseResponse = driverBlockingStub.parse(ParseRequest.newBuilder().setSession(session)
                     .setSql(ParsedSQL.newBuilder().setQuery(Vo.sql)).build());
             assertNotNull("parser解析结果不能为空", parseResponse);
             List<Node> nodesList = parseResponse.getNodesList();
@@ -201,18 +204,17 @@ public class RuleUnitTest {
             for (String auditSql : sqlList) {
                 auditSQLList.add(AuditSQL.newBuilder().setQuery(auditSql).build());
             }
-            AuditResponse auditRes = driverBlockingStub.audit(AuditRequest.newBuilder()
-                    .setSession(session)
+            AuditResponse auditRes = driverBlockingStub.audit(AuditRequest.newBuilder().setSession(session)
                     .addAllSqls(auditSQLList).setSession(initResponse.getSession()).build());
             assertNotNull("audit校验结果不能为空", auditRes);
             if (auditRes.getAuditResultsList().get(0) != null
                     && CollectionUtils.isNotEmpty(auditRes.getAuditResultsList().get(0).getResultsList())) {
                 List<AuditResult> auditResultList = auditRes.getAuditResultsList().get(0).getResultsList();
                 boolean caseCondition = (StringUtils.isNotEmpty(auditResultList.get(0).getLevel()) &&
-                        CollectionUtils.isNotEmpty(Vo.targetLevelList)
-                        && Vo.targetLevelList.stream().anyMatch(q -> q.equalsIgnoreCase(auditResultList.get(0).getLevel()))) ||
-                        (StringUtils.isEmpty(auditResultList.get(0).getLevel())
-                                && CollectionUtils.isEmpty(Vo.targetLevelList));
+                        CollectionUtils.isNotEmpty(Vo.targetLevelList) && Vo.targetLevelList.stream()
+                        .anyMatch(q -> q.equalsIgnoreCase(auditResultList.get(0).getLevel()))) ||
+                        (StringUtils.isEmpty(auditResultList.get(0).getLevel()) &&
+                                CollectionUtils.isEmpty(Vo.targetLevelList));
                 Assert.assertTrue(caseCondition);
             }
         } catch (Throwable e) {
@@ -225,14 +227,89 @@ public class RuleUnitTest {
         }
     }
 
+    /**
+     * rule mock db2
+     *
+     * @return 数据库连接
+     * @throws SQLException sql异常
+     */
+    private Connection ruleMockDb2() throws SQLException {
+        // 创建模拟的DatabaseMetaData对象
+        DatabaseMetaData metaData = mock(DatabaseMetaData.class);
+        // 设置模拟的结果数据
+        when(metaData.getDatabaseProductName()).thenReturn("DB2");
+        Connection mockConnection = mock(DB2Connection.class);
+        when(mockConnection.getMetaData()).thenReturn(metaData);
+        Statement mockStatement = mock(Statement.class);
+        ResultSet mockResultSet = mock(ResultSet.class);
+        // mock获取schema
+        when(mockConnection.getSchema()).thenReturn("DB2INST1");
+        when(mockConnection.getSchema().trim()).thenReturn("DB2INST1");
+
+        // mock 执行计划执行
+        when(mockConnection.createStatement()).thenReturn(mockStatement);
+        when(mockStatement.execute(contains("explain plan set statement_id ="))).thenReturn(true);
+        when(mockStatement.executeQuery(contains("select OPERATION,OPTIONS,OBJECT_NAME,ACCESS_PREDICATES," +
+                "FILTER_PREDICATES,COST,BYTES,OPTIMIZER,CARDINALITY,OBJECT_OWNER " +
+                "from PLAN_TABLE where STATEMENT_ID ="))).thenReturn(mockResultSet);
+        when(mockResultSet.next()).thenReturn(true, false);
+        when(mockResultSet.getString("OBJECT_NAME")).thenReturn("test");
+        boolean isMatchRule = CONST_TRUE.equals(this.ruleCase.getSql().isMatchRule());
+
+        // mock 执行计划结果
+        switch (this.ruleName) {
+            case "Db2_014":
+                if (isMatchRule) {
+                    when(mockResultSet.getString("OPTIONS"))
+                            .thenReturn(RuleConstant.MERGE_JOIN_TABLES_WITHOUT_ANY_CONDITIONS);
+                } else {
+                    when(mockResultSet.getString("OPTIONS")).thenReturn("");
+                }
+                break;
+
+            default:
+                break;
+        }
+        doNothing().when(mockStatement).close();
+        doNothing().when(mockResultSet).close();
+
+        // mock "select SEGMENT_NAME, INDEX_NAME from USER_LOBS where TABLE_NAME = 'tableName'"
+        PreparedStatement pstmt = mock(PreparedStatement.class);
+        ResultSet rs = mock(ResultSet.class);
+        when(mockConnection.prepareStatement("select SEGMENT_NAME, INDEX_NAME from USER_LOBS where TABLE_NAME =?"))
+                .thenReturn(pstmt);
+        when(pstmt.executeQuery()).thenReturn(rs);
+        when(rs.next()).thenReturn(false, false);
+        doNothing().when(pstmt).setString(1, "TEST");
+        doNothing().when(pstmt).close();
+        doNothing().when(rs).close();
+
+        // mock获取列名
+        pstmt = mock(PreparedStatement.class);
+        rs = mock(ResultSet.class);
+        when(mockConnection.prepareStatement("select COLUMN_NAME,DATA_TYPE,DATA_LENGTH,DATA_SCALE " +
+                "from user_tab_columns where TABLE_NAME =?")).thenReturn(pstmt);
+        when(pstmt.executeQuery()).thenReturn(rs);
+        when(rs.next()).thenReturn(true, false);
+        when(rs.getString("COLUMN_NAME")).thenReturn("ID");
+        when(rs.getString("DATA_TYPE")).thenReturn("int");
+        when(rs.getInt("DATA_LENGTH")).thenReturn(10);
+        when(rs.getInt("DATA_SCALE")).thenReturn(0);
+        doNothing().when(pstmt).setString(1, "TEST");
+        doNothing().when(pstmt).close();
+        doNothing().when(rs).close();
+
+        return mockConnection;
+    }
+
     /***
      * 处理rule数据，从xml中读取数据
      */
     private void handleRuleData(List<com.actiontech.db2plugin.grpc.Rule> rulesList) {
         List<Param> paramList = new CopyOnWriteArrayList<>();
         com.actiontech.db2plugin.grpc.Rule currentRule = null;
-        List<com.actiontech.db2plugin.grpc.Rule> currentRuleList =
-                rulesList.stream().filter(q -> q.getName().equalsIgnoreCase(this.ruleName)).collect(Collectors.toList());
+        List<com.actiontech.db2plugin.grpc.Rule> currentRuleList = rulesList.stream()
+                .filter(q -> q.getName().equalsIgnoreCase(this.ruleName)).collect(Collectors.toList());
         if (CollectionUtils.isNotEmpty(currentRuleList)) {
             currentRule = currentRuleList.get(0);
         }

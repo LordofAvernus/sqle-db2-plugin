@@ -33,7 +33,7 @@
         <case>
             <sql desc="规则匹配" isMatchRule="true">
                 <![CDATA[
-                UPDATE table23 SET col1 = select id from table23_1
+                UPDATE table23 SET col1 = (select t.id as id from table23_1 t)
                 where age < (select min(age) from table23_1 where age < (select min(age) from table23_2
                 where age < (select min(age) from table23_3 where age < (select min(age) from table23_4 ))));
                 ]]>
