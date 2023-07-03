@@ -8,7 +8,6 @@ import com.actiontech.db2plugin.rule.bean.Case;
 import com.actiontech.db2plugin.rule.bean.Rule;
 import com.actiontech.db2plugin.rule.bean.Sql;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
-import com.ibm.db2.jcc.DB2Connection;
 import io.grpc.testing.GrpcServerRule;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -236,15 +235,34 @@ public class RuleUnitTest {
     private Connection ruleMockDb2() throws SQLException {
         // 创建模拟的DatabaseMetaData对象
         DatabaseMetaData metaData = mock(DatabaseMetaData.class);
-        // 设置模拟的结果数据
-        when(metaData.getDatabaseProductName()).thenReturn("DB2");
-        Connection mockConnection = mock(DB2Connection.class);
+        Connection mockConnection = mock(Connection.class);
         when(mockConnection.getMetaData()).thenReturn(metaData);
-        Statement mockStatement = mock(Statement.class);
-        ResultSet mockResultSet = mock(ResultSet.class);
+        Statement statement = mock(Statement.class);
+        ResultSet rs = mock(ResultSet.class);
         // mock获取schema
         when(mockConnection.getSchema()).thenReturn("DB2INST1");
         when(mockConnection.getSchema().trim()).thenReturn("DB2INST1");
+
+        String [] stringArray;
+        String schema;
+        String table;
+        switch (this.ruleName) {
+            case "Db2_033":
+                schema = "DB2INST1";
+                stringArray = new String[]{"TABLE"};
+                when(metaData.getTables(null, schema, null, stringArray)).thenReturn(rs);
+                when(rs.next()).thenReturn(true, false);
+                // 模拟循环遍历 rs 的逻辑
+                when(rs.getString("TABLE_NAME")).thenReturn("TABLE33");
+                table = "TABLE33";
+                when(metaData.getColumns(null, null, table, null)).thenReturn(rs);
+                when(rs.next()).thenReturn(true, false);
+                // 模拟循环遍历 rs 的逻辑
+                when(rs.getString("COLUMN_NAME")).thenReturn("id");
+                break;
+            default:
+                break;
+        }
 
         // mock 执行计划执行
         when(mockConnection.createStatement()).thenReturn(mockStatement);
@@ -275,7 +293,7 @@ public class RuleUnitTest {
 
         // mock "select SEGMENT_NAME, INDEX_NAME from USER_LOBS where TABLE_NAME = 'tableName'"
         PreparedStatement pstmt = mock(PreparedStatement.class);
-        ResultSet rs = mock(ResultSet.class);
+        rs = mock(ResultSet.class);
         when(mockConnection.prepareStatement("select SEGMENT_NAME, INDEX_NAME from USER_LOBS where TABLE_NAME =?"))
                 .thenReturn(pstmt);
         when(pstmt.executeQuery()).thenReturn(rs);
