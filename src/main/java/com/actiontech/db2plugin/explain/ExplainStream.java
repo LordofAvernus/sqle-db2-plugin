@@ -1,9 +1,10 @@
 package com.actiontech.db2plugin.explain;
 
 import com.actiontech.db2plugin.enums.DB2PlanNodeType;
-import com.actiontech.db2plugin.util.Db2Util;
+import org.apache.commons.lang.StringUtils;
 
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.stream.Stream;
 
 /**
@@ -27,24 +28,25 @@ public class ExplainStream {
 
     private Double streamCount;
 
-    public ExplainStream(ResultSet dbResult, ExplainStatement db2Statement) {
+    public ExplainStream(ResultSet dbResult, ExplainStatement db2Statement) throws SQLException {
         this.db2Statement = db2Statement;
-        this.streamId = Db2Util.safeGetInteger(dbResult, "STREAM_ID");
+        this.streamId = dbResult.getInt("STREAM_ID");
+        String sourceType = dbResult.getString("SOURCE_TYPE");
         this.sourceType = Stream.of(DB2PlanNodeType.values())
-                .filter(e -> e.name().equals(Db2Util.safeGetString(dbResult, "SOURCE_TYPE")))
-                .findFirst().orElse(null);
-        this.sourceId = Db2Util.safeGetInteger(dbResult, "SOURCE_ID");
+                .filter(e -> e.name().equals(sourceType)).findFirst().orElse(null);
+        this.sourceId = dbResult.getInt("SOURCE_ID");
+        String targetType = dbResult.getString("TARGET_TYPE");
         this.targetType = Stream.of(DB2PlanNodeType.values())
-                .filter(e -> e.name().equals(Db2Util.safeGetString(dbResult, "TARGET_TYPE")))
-                .findFirst().orElse(null);
-        this.targetId = Db2Util.safeGetInteger(dbResult, "TARGET_ID");
-        this.objectSchema = Db2Util.safeGetStringTrimmed(dbResult, "OBJECT_SCHEMA");
-        this.objectName = Db2Util.safeGetString(dbResult, "OBJECT_NAME");
-        this.streamCount = Db2Util.safeGetDouble(dbResult, "STREAM_COUNT");
+                .filter(e -> e.name().equals(targetType)).findFirst().orElse(null);
+        this.targetId = dbResult.getInt("TARGET_ID");
+        this.objectSchema = dbResult.getString("OBJECT_SCHEMA");
+        this.objectSchema = StringUtils.isNotEmpty(this.objectSchema) ? this.objectSchema.trim() : this.objectSchema;
+        this.objectName = dbResult.getString("OBJECT_NAME");
+        this.streamCount = dbResult.getDouble("STREAM_COUNT");
     }
 
     public String getSourceName() {
-        if (sourceType.equals(DB2PlanNodeType.O)) {
+        if (DB2PlanNodeType.O.equals(sourceType)) {
             // Operator
             return ExplainOperator.buildName(sourceId);
         } else {
@@ -54,7 +56,7 @@ public class ExplainStream {
     }
 
     public String getTargetName() {
-        if (targetType.equals(DB2PlanNodeType.O)) {
+        if (DB2PlanNodeType.O.equals(targetType)) {
             // Operator
             return ExplainOperator.buildName(targetId);
         } else {

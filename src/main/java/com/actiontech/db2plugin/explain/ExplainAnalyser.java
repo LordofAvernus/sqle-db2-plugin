@@ -34,6 +34,17 @@ public class ExplainAnalyser {
 
     private ExplainStatement explainStatement;
 
+    static {
+        StringBuilder stringBuilder = new StringBuilder(256);
+        stringBuilder.append("DELETE FROM %s.EXPLAIN_INSTANCE I WHERE EXISTS(SELECT 1 ");
+        stringBuilder.append("FROM %s.EXPLAIN_STATEMENT S WHERE S.EXPLAIN_TIME = I.EXPLAIN_TIME ");
+        stringBuilder.append("AND S.SOURCE_NAME = I.SOURCE_NAME ");
+        stringBuilder.append("AND S.SOURCE_SCHEMA = I.SOURCE_SCHEMA ");
+        stringBuilder.append("AND S.SOURCE_VERSION = I.SOURCE_VERSION ");
+        stringBuilder.append("AND QUERYNO = ?)");
+        PT_DELETE = stringBuilder.toString();
+    }
+
     public ExplainAnalyser(String query, String planTableSchema) {
         this.query = query;
         this.planTableSchema = planTableSchema;
@@ -61,7 +72,7 @@ public class ExplainAnalyser {
                 cleanExplainTables(conn, stmtNo, planTableSchema);
             }
         } catch (SQLException e) {
-            throw new RuntimeException(e);
+            throw new SQLException(e);
         } finally {
             if (preparedStatement != null) {
                 preparedStatement.close();
@@ -86,19 +97,5 @@ public class ExplainAnalyser {
                 dbStat.close();
             }
         }
-    }
-
-    static {
-        StringBuilder sb = new StringBuilder(256);
-        sb.append("DELETE");
-        sb.append(" FROM %s.EXPLAIN_INSTANCE I");
-        sb.append(" WHERE EXISTS (SELECT 1");
-        sb.append("               FROM %s.EXPLAIN_STATEMENT S");
-        sb.append("               WHERE S.EXPLAIN_TIME = I.EXPLAIN_TIME");
-        sb.append("               AND S.SOURCE_NAME = I.SOURCE_NAME");
-        sb.append("               AND S.SOURCE_SCHEMA = I.SOURCE_SCHEMA");
-        sb.append("               AND S.SOURCE_VERSION = I.SOURCE_VERSION");
-        sb.append("               AND QUERYNO = ?)");
-        PT_DELETE = sb.toString();
     }
 }
