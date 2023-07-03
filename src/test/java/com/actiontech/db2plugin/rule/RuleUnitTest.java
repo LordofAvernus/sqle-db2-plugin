@@ -37,7 +37,6 @@ import java.util.stream.Collectors;
 
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.fail;
-import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.*;
 
 /***
@@ -263,59 +262,6 @@ public class RuleUnitTest {
             default:
                 break;
         }
-
-        // mock 执行计划执行
-        when(mockConnection.createStatement()).thenReturn(mockStatement);
-        when(mockStatement.execute(contains("explain plan set statement_id ="))).thenReturn(true);
-        when(mockStatement.executeQuery(contains("select OPERATION,OPTIONS,OBJECT_NAME,ACCESS_PREDICATES," +
-                "FILTER_PREDICATES,COST,BYTES,OPTIMIZER,CARDINALITY,OBJECT_OWNER " +
-                "from PLAN_TABLE where STATEMENT_ID ="))).thenReturn(mockResultSet);
-        when(mockResultSet.next()).thenReturn(true, false);
-        when(mockResultSet.getString("OBJECT_NAME")).thenReturn("test");
-        boolean isMatchRule = CONST_TRUE.equals(this.ruleCase.getSql().isMatchRule());
-
-        // mock 执行计划结果
-        switch (this.ruleName) {
-            case "Db2_014":
-                if (isMatchRule) {
-                    when(mockResultSet.getString("OPTIONS"))
-                            .thenReturn(RuleConstant.MERGE_JOIN_TABLES_WITHOUT_ANY_CONDITIONS);
-                } else {
-                    when(mockResultSet.getString("OPTIONS")).thenReturn("");
-                }
-                break;
-
-            default:
-                break;
-        }
-        doNothing().when(mockStatement).close();
-        doNothing().when(mockResultSet).close();
-
-        // mock "select SEGMENT_NAME, INDEX_NAME from USER_LOBS where TABLE_NAME = 'tableName'"
-        PreparedStatement pstmt = mock(PreparedStatement.class);
-        rs = mock(ResultSet.class);
-        when(mockConnection.prepareStatement("select SEGMENT_NAME, INDEX_NAME from USER_LOBS where TABLE_NAME =?"))
-                .thenReturn(pstmt);
-        when(pstmt.executeQuery()).thenReturn(rs);
-        when(rs.next()).thenReturn(false, false);
-        doNothing().when(pstmt).setString(1, "TEST");
-        doNothing().when(pstmt).close();
-        doNothing().when(rs).close();
-
-        // mock获取列名
-        pstmt = mock(PreparedStatement.class);
-        rs = mock(ResultSet.class);
-        when(mockConnection.prepareStatement("select COLUMN_NAME,DATA_TYPE,DATA_LENGTH,DATA_SCALE " +
-                "from user_tab_columns where TABLE_NAME =?")).thenReturn(pstmt);
-        when(pstmt.executeQuery()).thenReturn(rs);
-        when(rs.next()).thenReturn(true, false);
-        when(rs.getString("COLUMN_NAME")).thenReturn("ID");
-        when(rs.getString("DATA_TYPE")).thenReturn("int");
-        when(rs.getInt("DATA_LENGTH")).thenReturn(10);
-        when(rs.getInt("DATA_SCALE")).thenReturn(0);
-        doNothing().when(pstmt).setString(1, "TEST");
-        doNothing().when(pstmt).close();
-        doNothing().when(rs).close();
 
         return mockConnection;
     }
