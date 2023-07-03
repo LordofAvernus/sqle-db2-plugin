@@ -242,18 +242,27 @@ public class RuleUnitTest {
         when(mockConnection.getSchema()).thenReturn("DB2INST1");
         when(mockConnection.getSchema().trim()).thenReturn("DB2INST1");
 
-        String [] stringArray;
-        String schema;
-        String table;
+        String [] stringArray = new String[1];
+        String schema = "DB2INST1";
+        String table = null;
         switch (this.ruleName) {
             case "Db2_033":
-                schema = "DB2INST1";
+                table = "TABLE33";
+                break;
+            case "Db2_034":
+                table = "TABLE34";
+                break;
+            default:
+                break;
+        }
+        switch (this.ruleName) {
+            case "Db2_033":
+            case "Db2_034":
                 stringArray = new String[]{"TABLE"};
                 when(metaData.getTables(null, schema, null, stringArray)).thenReturn(rs);
                 when(rs.next()).thenReturn(true, false);
                 // 模拟循环遍历 rs 的逻辑
-                when(rs.getString("TABLE_NAME")).thenReturn("TABLE33");
-                table = "TABLE33";
+                when(rs.getString("TABLE_NAME")).thenReturn(table);
                 when(metaData.getColumns(null, null, table, null)).thenReturn(rs);
                 when(rs.next()).thenReturn(true, false);
                 // 模拟循环遍历 rs 的逻辑
