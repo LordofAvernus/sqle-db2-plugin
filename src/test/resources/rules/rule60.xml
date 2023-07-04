@@ -11,5 +11,36 @@
                 CREATE view table60_view as select * from table60;
             </sql>
         </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE INDEX idx1 ON TABLE2 (TABLE1_ID);
+                CREATE INDEX idx_test_id ON TABLE2 (test_ID);
+            </sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE TABLE TABLE1 (ID INTEGER NOT NULL PRIMARY KEY,
+                DESCRIPTION VARCHAR(100) NOT NULL);
+                CREATE TABLE TABLE1 (ID INTEGER NOT NULL PRIMARY KEY,
+                DESCRIPTION VARCHAR(100) NOT NULL);
+            </sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                CREATE TABLE TABLE2
+                (
+                ID integer,
+                TABLE1_ID integer,
+                TEST_ID integer,
+                OTHER_COLUMN varchar(50)
+                );
+                CREATE INDEX idx22 ON TABLE2 (TABLE1_ID);
+            </sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                CREATE TABLE TABLE60 (ID INTEGER NOT NULL PRIMARY KEY,DESCRIPTION VARCHAR(100) NOT NULL);
+            </sql>
+        </case>
     </cases>
 </rule>

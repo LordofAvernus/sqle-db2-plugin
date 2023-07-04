@@ -140,7 +140,7 @@ public class Db2Util {
     private static void callExplainProcedure(Connection conn, String userSchema) throws SQLException {
         // 创建执行计划表
         try (CallableStatement callableStatement
-                     = conn.prepareCall("{CALL SYSPROC.SYSINSTALLOBJECTS('EXPLAIN', 'C', NULL, ?)}")) {
+                     = conn.prepareCall(String.format("{CALL SYSPROC.SYSINSTALLOBJECTS('EXPLAIN', 'C', NULL, ?)}"))) {
             // 执行存储过程创建执行计划表及索引
             callableStatement.setString(1, userSchema);
             callableStatement.execute();
@@ -498,9 +498,9 @@ public class Db2Util {
     public static String getTableNameByIndexName(Connection conn, String schema, String index) {
         String tableName = "";
         try {
-            String sql = "SELECT T.TABNAME FROM SYSCAT.TABLES T JOIN SYSCAT.INDEXES I" +
+            String sql = String.format("SELECT T.TABNAME FROM SYSCAT.TABLES T JOIN SYSCAT.INDEXES I" +
                     " ON T.TABSCHEMA = I.TABSCHEMA AND T.TABNAME = I.TABNAME " +
-                    " WHERE T.TABSCHEMA = ? AND I.INDNAME = ?";
+                    " WHERE T.TABSCHEMA = ? AND I.INDNAME = ?");
             PreparedStatement preparedStatement = conn.prepareStatement(sql);
             preparedStatement.setString(1, schema.trim().toUpperCase());
             preparedStatement.setString(2, index.trim().toUpperCase());
@@ -609,8 +609,8 @@ public class Db2Util {
         PreparedStatement preparedStatement = null;
         ResultSet rs = null;
         try {
-            String sql = "SELECT count(*) count FROM SYSCAT.ROUTINES WHERE ROUTINETYPE = 'F' " +
-                    "AND ROUTINENAME = ? AND ROUTINESCHEMA = ?";
+            String sql = String.format("SELECT count(*) count FROM SYSCAT.ROUTINES WHERE ROUTINETYPE = 'F' " +
+                    "AND ROUTINENAME = ? AND ROUTINESCHEMA = ?");
             preparedStatement = connection.prepareStatement(sql);
             preparedStatement.setString(1, EXPLAIN_FUNCTION);
             preparedStatement.setString(2, schema.trim().toUpperCase());
@@ -988,6 +988,16 @@ public class Db2Util {
         }
     }
 
+    private static void callableStatement(CallableStatement statement) throws RuntimeException {
+        if (statement != null) {
+            try {
+                statement.close();
+            } catch (SQLException e) {
+                throw new RuntimeException(e);
+            }
+        }
+    }
+
     private static void closeStatement(Statement statement) throws RuntimeException {
         if (statement != null) {
             try {
@@ -1040,7 +1050,7 @@ public class Db2Util {
                         }
                     }
                 } else {
-                    Boolean objects = false;
+                    Boolean objects;
                     // 当表字段不存在情况下 不进入规则
                     if (list.size() != RuleConstant.CONST_2) {
                         objects = false;
@@ -1237,10 +1247,10 @@ public class Db2Util {
         if (StringUtils.isEmpty(schema)) {
             schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getCurrentSchema();
         }
-        String sql = "SELECT T.TABNAME, I.COLNAMES, I.UNIQUERULE " +
+        String sql = String.format("SELECT T.TABNAME, I.COLNAMES, I.UNIQUERULE " +
                 " FROM SYSCAT.TABLES T JOIN SYSCAT.INDEXES I" +
                 " ON T.TABSCHEMA = I.TABSCHEMA AND T.TABNAME = I.TABNAME " +
-                " WHERE T.TABSCHEMA = ? AND I.INDNAME = ?";
+                " WHERE T.TABSCHEMA = ? AND I.INDNAME = ?");
         PreparedStatement preparedStatement = conn.prepareStatement(sql);
         preparedStatement.setString(1, schema.trim().toUpperCase());
         preparedStatement.setString(2, index.trim().toUpperCase());
@@ -1277,7 +1287,8 @@ public class Db2Util {
     }
 
     public static LinkedList<HashMap<String, String>> getRowRecordList(Connection conn, String schema, String table,
-                                                                       String tableSourceAlias, SQLExpr whereCondition) throws SQLException {
+                                                                       String tableSourceAlias, SQLExpr whereCondition)
+            throws SQLException {
         String selectSql = String.format("SELECT * FROM %s.%s", schema, table);
         if (null != tableSourceAlias) {
             selectSql += " " + tableSourceAlias;
@@ -1332,7 +1343,7 @@ public class Db2Util {
         ResultSet resultSet = null;
         try {
             LinkedList<String> columnList = new LinkedList<>();
-            String sql = "SELECT COLNAME FROM SYSCAT.COLUMNS WHERE TABSCHEMA = ? AND TABNAME = ?";
+            String sql = String.format("SELECT COLNAME FROM SYSCAT.COLUMNS WHERE TABSCHEMA = ? AND TABNAME = ?");
             statement = conn.prepareStatement(sql);
             statement.setString(1, schema);
             statement.setString(2, tableName);
@@ -1347,8 +1358,8 @@ public class Db2Util {
         }
     }
 
-    public static String getSqlddl(Connection conn, String tableSchema, String tableName) throws SQLException {
-        Statement statement = null;
+    public static String getSqlDdl(Connection conn, String tableSchema, String tableName) throws SQLException {
+        PreparedStatement statement = null;
         ResultSet resultSet = null;
         CallableStatement callableStatement = null;
         StringBuilder ddl = new StringBuilder(200);
@@ -1360,25 +1371,21 @@ public class Db2Util {
             String opToken = callableStatement.getString(1);
             if (StringUtils.isNotEmpty(opToken)) {
                 String querySql = String.format("SELECT OP_TOKEN,OBJ_SCHEMA,OBJ_NAME,OBJ_TYPE,SQL_OPERATION," +
-                                "sql_stmt FROM SYSTOOLS.DB2LOOK_INFO WHERE OBJ_SCHEMA = '%s' and OBJ_NAME='%s' " +
-                                "AND OP_TOKEN= %s order by OP_SEQUENCE ASC;",
-                        tableSchema.toUpperCase(), tableName.toUpperCase(), opToken);
-                statement = conn.createStatement();
-                resultSet = statement.executeQuery(querySql);
+                                "sql_stmt FROM SYSTOOLS.DB2LOOK_INFO WHERE OBJ_SCHEMA = ? and OBJ_NAME = ? " +
+                                "AND OP_TOKEN= ? order by OP_SEQUENCE ASC;");
+                statement = conn.prepareStatement(querySql);
+                statement.setString(1, tableSchema.toUpperCase());
+                statement.setString(2, tableName.toUpperCase());
+                statement.setString(3, opToken);
+                resultSet = statement.executeQuery();
                 while (resultSet.next()) {
                     ddl.append(resultSet.getString("sql_stmt")).append("\n");
                 }
             }
         } finally {
-            if (resultSet != null) {
-                resultSet.close();
-            }
-            if (statement != null) {
-                statement.close();
-            }
-            if (callableStatement != null) {
-                callableStatement.close();
-            }
+            closeResultSet(resultSet);
+            closeStatement(statement);
+            callableStatement(callableStatement);
         }
         return ddl.toString();
     }
@@ -1386,7 +1393,7 @@ public class Db2Util {
     public static IndexesInfo getIndexesInfo(Connection conn, String tableSchema, String tableName)
             throws SQLException {
         TabularData.Builder tabularData = TabularData.newBuilder();
-        Statement statement = null;
+        PreparedStatement statement = null;
         ResultSet rs = null;
         try {
             String columnName = "COLUMN_NAME";
@@ -1408,9 +1415,11 @@ public class Db2Util {
             tabularData.addColumns(TabularDataHead.newBuilder().setName(remarks).setDesc("备注"));
 
             String querySql = String.format("SELECT SUBSTR(COLNAMES ,2) AS COLUMN_NAME,* FROM syscat.INDEXES " +
-                    "WHERE TABNAME  = '%s' with ur;", tableName.toUpperCase());
-            statement = conn.createStatement();
-            rs = statement.executeQuery(querySql);
+                    "WHERE TABSCHEMA = ? AND TABNAME  = ? with ur;");
+            statement = conn.prepareStatement(querySql);
+            statement.setString(1, tableSchema.trim().toUpperCase());
+            statement.setString(2, tableName.trim().toUpperCase());
+            rs = statement.executeQuery();
             while (rs.next()) {
                 TabularDataRows.Builder rows = TabularDataRows.newBuilder();
                 // column name
@@ -1427,7 +1436,7 @@ public class Db2Util {
                 String vNullkeys = rs.getString(nullkeys);
                 rows.addItems("Y".equals(vNullkeys) ? "YES" : "NO");
                 String vIndexType = rs.getString(indexType);
-                rows.addItems(vIndexType != null ? vIndexType : "-");
+                rows.addItems(vIndexType != null ? vIndexType.trim() : "-");
                 String vRemarks = rs.getString(remarks);
                 rows.addItems(vRemarks != null ? vRemarks : "-");
                 tabularData.addRows(rows);
@@ -1444,7 +1453,7 @@ public class Db2Util {
     }
 
     public static ColumnsInfo getColumnInfo(Connection conn, String tableSchema, String tableName) throws SQLException {
-        Statement statement = null;
+        PreparedStatement statement = null;
         ResultSet rs = null;
 
         TabularData.Builder tabularData = TabularData.newBuilder();
@@ -1466,11 +1475,11 @@ public class Db2Util {
         tabularData.addColumns(TabularDataHead.newBuilder().setName(remarks).setDesc("列说明"));
 
         try {
-            String querySql =
-                    String.format("SELECT * FROM SYSCAT.COLUMNS T WHERE T.TABSCHEMA = '%s' AND T.TABNAME = '%s';",
-                            tableSchema.toUpperCase(), tableName.toUpperCase());
-            statement = conn.createStatement();
-            rs = statement.executeQuery(querySql);
+            String querySql = String.format("SELECT * FROM SYSCAT.COLUMNS T WHERE T.TABSCHEMA = ? AND T.TABNAME = ?;");
+            statement = conn.prepareStatement(querySql);
+            statement.setString(1, tableSchema.trim().toUpperCase());
+            statement.setString(2, tableName.trim().toUpperCase());
+            rs = statement.executeQuery();
             while (rs.next()) {
                 TabularDataRows.Builder rows = TabularDataRows.newBuilder();
                 // column name

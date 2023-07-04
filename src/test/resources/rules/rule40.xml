@@ -21,5 +21,17 @@
                 update table40 set id = 1 where id not in (1,10);
             </sql>
         </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                SELECT * FROM my_table WHERE my_column IN (NULL);
+                SELECT * FROM my_table WHERE my_column NOT IN (NULL);
+            </sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                SELECT * FROM my_table t1 WHERE EXISTS(SELECT 1 FROM other_table t2
+                WHERE t1.my_column = t2.other_column);
+            </sql>
+        </case>
     </cases>
 </rule>

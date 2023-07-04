@@ -68,5 +68,40 @@
                 </param>
             </params>
         </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE INDEX idx1 ON orders (order_id);
+                CREATE INDEX idx2 ON orders (customer_id);
+                CREATE INDEX idx3 ON orders (order_date);
+                CREATE INDEX idx4 ON orders (total_amount);
+                CREATE INDEX idx5 ON orders (status);
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>3</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                CREATE TABLE orders (order_id INTEGER NOT NULL PRIMARY KEY,
+                customer_id INTEGER NOT NULL,
+                order_date DATE NOT NULL,
+                total_amount DECIMAL(10,2) NOT NULL,
+                status CHAR(1) NOT NULL);
+                CREATE INDEX idx1 ON orders (order_id);
+                CREATE INDEX idx2 ON orders (customer_id);
+                CREATE INDEX idx3 ON orders (order_date);
+                CREATE INDEX idx4 ON orders (total_amount);
+                CREATE INDEX idx5 ON orders (status);
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>10</value>
+                </param>
+            </params>
+        </case>
     </cases>
 </rule>

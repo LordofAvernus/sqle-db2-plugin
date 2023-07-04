@@ -8,9 +8,9 @@
             <sql desc="标准SQL">
                 CREATE TABLE table51
                 (
-                id   integer,
+                id integer,
                 name varchar(18),
-                age  integer
+                age integer
                 );
                 alter table table51 add primary key(PK_table51);
             </sql>
@@ -22,6 +22,47 @@
         </case>
         <case>
             <sql desc="标准SQL">create table table51(pk_table51 INTEGER primary key NOT NULL,age INTEGER);</sql>
+        </case>
+
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                alter table orders add primary key(order_id);
+            </sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE TABLE customers (customer_id INTEGER primary KEY NOT NULL,
+                first_name VARCHAR(50) NOT NULL,
+                last_name VARCHAR(50) NOT NULL,
+                email VARCHAR(100),
+                phone VARCHAR(20),
+                address VARCHAR(200));
+            </sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                CREATE TABLE order_details (
+                pk_order_details INT NOT NULL PRIMARY KEY,
+                order_id INT,
+                product_name VARCHAR(50),
+                quantity INT,
+                price DECIMAL(10,2),
+                FOREIGN KEY (order_id) REFERENCES orders(order_id)
+                );
+            </sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                CREATE TABLE order_details (
+                pk_order_details INT NOT NULL,
+                order_id INT,
+                product_name VARCHAR(50),
+                quantity INT,
+                price DECIMAL(10,2),
+                FOREIGN KEY (order_id) REFERENCES orders(order_id)
+                );
+                alter table order_details add primary key(pk_order_details);
+            </sql>
         </case>
     </cases>
 </rule>

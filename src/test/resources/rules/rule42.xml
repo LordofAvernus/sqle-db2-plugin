@@ -21,5 +21,22 @@
                 </param>
             </params>
         </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">SELECT * FROM orders;</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>0.000001</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="标准SQL">SELECT * FROM orders where order_id LIMIT 1000;</sql>
+            <param>
+                <key>first_key</key>
+                <value>5</value>
+            </param>
+        </case>
+
     </cases>
 </rule>

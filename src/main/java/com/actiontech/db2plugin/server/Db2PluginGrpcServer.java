@@ -1079,7 +1079,7 @@ public class Db2PluginGrpcServer {
                 tableMeta.setIndexesInfo(indexesInfo);
 
                 // 获取建表语句
-                String tableDdl = Db2Util.getSqlddl(connection, table.getSchema(),table.getName());
+                String tableDdl = Db2Util.getSqlDdl(connection, table.getSchema(),table.getName());
                 tableMeta.setCreateTableSQL(tableDdl);
 
                 response.setTableMeta(tableMeta.build());

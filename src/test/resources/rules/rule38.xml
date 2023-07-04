@@ -14,7 +14,7 @@
             <sql desc="标准SQL">
                 create table table38
                 (
-                ID   INTEGER primary key NOT NULL,
+                ID INTEGER primary key NOT NULL,
                 NAME VARCHAR(250)
                 );
                 CREATE INDEX idx_table38Index ON table38 (id,name);
@@ -39,7 +39,7 @@
             <sql desc="标准SQL">
                 create table table38
                 (
-                ID   INTEGER primary key NOT NULL,
+                ID INTEGER primary key NOT NULL,
                 NAME VARCHAR(250)
                 );
                 CREATE INDEX idx_name ON table38(name) CLUSTER;
@@ -48,6 +48,36 @@
                 <param>
                     <key>first_key</key>
                     <value>idx_</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">CREATE INDEX my_index ON my_table (name, age);</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>idx_</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">CREATE INDEX idx_index ON my_table (name, age);</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>test_</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                CREATE TABLE my_table (id INTEGER PRIMARY KEY, name VARCHAR(50));
+                CREATE INDEX test_index ON my_table (name, age);
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>test_</value>
                 </param>
             </params>
         </case>

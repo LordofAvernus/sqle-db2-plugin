@@ -21,5 +21,18 @@
                 ]]>
             </sql>
         </case>
+
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                SELECT * FROM table_nameWHERE column_name != ANY (SELECT other_column FROM other_table WHERE condition);
+            </sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                <![CDATA[
+                SELECT * FROM table_name WHERE column_name  <> 'some_value';
+                ]]>
+            </sql>
+        </case>
     </cases>
 </rule>
