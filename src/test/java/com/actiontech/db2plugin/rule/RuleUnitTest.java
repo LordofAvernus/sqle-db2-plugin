@@ -216,7 +216,7 @@ public class RuleUnitTest {
         DatabaseMetaData metaData = mock(DatabaseMetaData.class);
         Connection connection = mock(Connection.class);
         when(connection.getMetaData()).thenReturn(metaData);
-        Statement statement = mock(Statement.class);
+        Statement stmt;
         ResultSet rs = mock(ResultSet.class);
         // mock获取schema
         when(connection.getSchema()).thenReturn("DB2INST1");
@@ -265,7 +265,7 @@ public class RuleUnitTest {
             case "Db2_052":
                 // mock column ID type
                 sql = "SELECT * FROM syscat.columns WHERE tabschema = 'DB2INST1' and tabname =";
-                Statement stmt = mock(Statement.class);
+                stmt = mock(Statement.class);
                 rs = mock(ResultSet.class);
                 // 设置当 Connection.createStatement() 方法被调用时返回 Mock Statement 对象
                 when(connection.createStatement()).thenReturn(stmt);
@@ -273,7 +273,6 @@ public class RuleUnitTest {
                 when(stmt.executeQuery(contains(sql))).thenReturn(rs);
                 // 设置当 ResultSet.next() 方法被调用时返回 true 和 false，模拟结果集中的多行行数据
                 when(rs.next()).thenReturn(true, true, true, true, false);
-                // 设置当 ResultSet.getString(columnIndex) 方法被调用时返回指定的列数据，模拟结果集中的多列数据
                 when(rs.getString("TYPENAME")).thenReturn("INTEGER", "VARCHAR", "VARCHAR", "VARCHAR");
                 doNothing().when(stmt).close();
                 doNothing().when(rs).close();
@@ -287,7 +286,7 @@ public class RuleUnitTest {
         switch (this.ruleName) {
             case "Db2_034":
                 sql = "SELECT count(*)";
-                Statement stmt = mock(Statement.class);
+                stmt = mock(Statement.class);
                 rs = mock(ResultSet.class);
                 // 设置当 Connection.createStatement() 方法被调用时返回 Mock Statement 对象
                 when(connection.createStatement()).thenReturn(stmt);
@@ -307,9 +306,22 @@ public class RuleUnitTest {
         // mock indexInfo
         // mock Db2Util.getCount
         switch (this.ruleName) {
+            case "Db2_045":
+                sql = "SELECT * from syscat.indexes WHERE TABSCHEMA  = 'DB2INST1' AND TABNAME = 'ORDERS';";
+                stmt = mock(Statement.class);
+                rs = mock(ResultSet.class);
+                // 设置当 Connection.createStatement() 方法被调用时返回 Mock Statement 对象
+                when(connection.createStatement()).thenReturn(stmt);
+                // 设置当 Statement.executeQuery(sql) 方法被调用时返回 Mock ResultSet 对象
+                when(stmt.executeQuery(sql)).thenReturn(rs);
+                // 设置当 ResultSet.next() 方法被调用时返回 true 和 false，模拟结果集中的多行行数据
+                when(rs.next()).thenReturn(true, true, true, false);
+                doNothing().when(stmt).close();
+                doNothing().when(rs).close();
+                break;
             case "Db2_058":
-                sql = "SELECT * from syscat.indexes WHERE TABSCHEMA  = 'DB2INST1' and TABNAME = 'TABLE58';";
-                Statement stmt = mock(Statement.class);
+                sql = "SELECT * from syscat.indexes WHERE TABSCHEMA  = 'DB2INST1' and TABNAME =";
+                stmt = mock(Statement.class);
                 rs = mock(ResultSet.class);
                 // 设置当 Connection.createStatement() 方法被调用时返回 Mock Statement 对象
                 when(connection.createStatement()).thenReturn(stmt);
@@ -317,11 +329,9 @@ public class RuleUnitTest {
                 when(stmt.executeQuery(contains(sql))).thenReturn(rs);
                 // 设置当 ResultSet.next() 方法被调用时返回 true 和 false，模拟结果集中的多行行数据
                 when(rs.next()).thenReturn(true, false);
-                // 设置当 ResultSet.getString(columnIndex) 方法被调用时返回指定的列数据，模拟结果集中的多列数据
                 when(rs.getString("COLNAMES")).thenReturn("+ID");
                 doNothing().when(stmt).close();
                 doNothing().when(rs).close();
-                break;
             default:
                 break;
         }
@@ -360,7 +370,7 @@ public class RuleUnitTest {
                 doNothing().when(preparedStatement).close();
 
                 // mock explain tables
-                Statement stmt = mock(Statement.class);
+                stmt = mock(Statement.class);
                 rs = mock(ResultSet.class);
                 // 设置当 Connection.createStatement() 方法被调用时返回 Mock Statement 对象
                 when(connection.createStatement()).thenReturn(stmt);
@@ -526,7 +536,6 @@ public class RuleUnitTest {
                 doNothing().when(preparedStatement).setInt(9, 1);
                 when(preparedStatement.executeQuery()).thenReturn(rs);
                 when(rs.next()).thenReturn(true, false);
-                //when(rs.getString("OPERATOR_TYPE")).thenReturn("Return");
                 doNothing().when(preparedStatement).close();
                 doNothing().when(rs).close();
 
@@ -574,7 +583,6 @@ public class RuleUnitTest {
                 doNothing().when(preparedStatement).setInt(8, 123456);
                 when(preparedStatement.executeQuery()).thenReturn(rs);
                 when(rs.next()).thenReturn(true, false);
-                //when(rs.getString("OPERATOR_TYPE")).thenReturn("Return");
                 doNothing().when(preparedStatement).close();
                 doNothing().when(rs).close();
 
@@ -586,7 +594,6 @@ public class RuleUnitTest {
                         .setString(1, "DB2INST1");
                 when(callableStatement.execute()).thenReturn(true);
                 doNothing().doThrow(new RuntimeException()).when(callableStatement).close();
-
                 break;
             default:
                 break;
@@ -602,10 +609,40 @@ public class RuleUnitTest {
                 doNothing().when(rs).close();
 
                 rs = mock(ResultSet.class);
+                stringArray = new String[]{"TABLE"};
+                when(metaData.getTables(null, schema, "TABLE1", stringArray)).thenReturn(rs);
+                when(rs.next()).thenReturn(true, false);
+                doNothing().when(rs).close();
+
+                rs = mock(ResultSet.class);
+                stringArray = new String[]{"TABLE"};
+                when(metaData.getTables(null, schema, "TABLE2", stringArray)).thenReturn(rs);
+                when(rs.next()).thenReturn(false);
+                doNothing().when(rs).close();
+
+                rs = mock(ResultSet.class);
+                stringArray = new String[]{"TABLE"};
+                when(metaData.getTables(null, schema, "TABLE60_1", stringArray)).thenReturn(rs);
+                when(rs.next()).thenReturn(false);
+                doNothing().when(rs).close();
+
+                rs = mock(ResultSet.class);
                 stringArray = new String[]{"VIEW"};
                 when(metaData.getTables(null, schema, "TABLE60_VIEW", stringArray))
                         .thenReturn(rs);
                 when(rs.next()).thenReturn(true, false);
+                doNothing().when(rs).close();
+
+                sql = "SELECT * from syscat.indexes WHERE TABSCHEMA  = 'DB2INST1' AND INDNAME =";
+                stmt = mock(Statement.class);
+                rs = mock(ResultSet.class);
+                // 设置当 Connection.createStatement() 方法被调用时返回 Mock Statement 对象
+                when(connection.createStatement()).thenReturn(stmt);
+                // 设置当 Statement.executeQuery(sql) 方法被调用时返回 Mock ResultSet 对象
+                when(stmt.executeQuery(contains(sql))).thenReturn(rs);
+                // 设置当 ResultSet.next() 方法被调用时返回 true 和 false，模拟结果集中的多行行数据
+                when(rs.next()).thenReturn(true, true, false);
+                doNothing().when(stmt).close();
                 doNothing().when(rs).close();
                 break;
             default:
@@ -621,8 +658,8 @@ public class RuleUnitTest {
     private void handleRuleData(List<com.actiontech.db2plugin.grpc.Rule> rulesList) {
         List<Param> paramList = new CopyOnWriteArrayList<>();
         com.actiontech.db2plugin.grpc.Rule currentRule = null;
-        List<com.actiontech.db2plugin.grpc.Rule> currentRuleList =
-                rulesList.stream().filter(q -> q.getName().equalsIgnoreCase(this.ruleName)).collect(Collectors.toList());
+        List<com.actiontech.db2plugin.grpc.Rule> currentRuleList = rulesList.stream()
+                .filter(q -> q.getName().equalsIgnoreCase(this.ruleName)).collect(Collectors.toList());
         if (CollectionUtils.isNotEmpty(currentRuleList)) {
             currentRule = currentRuleList.get(0);
         }

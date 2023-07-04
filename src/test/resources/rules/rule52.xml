@@ -23,6 +23,18 @@
         </case>
         <case>
             <sql desc="标准SQL" isOnlineAudit="true">
+                CREATE TABLE employees (
+                id INT NOT NULL,
+                first_name VARCHAR(50),
+                last_name VARCHAR(50),
+                department_id INT NOT NULL,
+                PRIMARY KEY (id)
+                );
+                CREATE TABLE departments (
+                id VARCHAR(10) NOT NULL,
+                name VARCHAR(100),
+                PRIMARY KEY (id)
+                );
                 SELECT e.id, e.first_name, e.last_name, d.name FROM employees e
                 JOIN departments d ON CAST(e.department_id AS VARCHAR(10)) = d.id;
             </sql>

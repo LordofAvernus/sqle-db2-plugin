@@ -2,7 +2,11 @@
     <ruleName>Db2_055</ruleName>
     <cases>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">select * from table55 where id != 1 and name = 2;</sql>
+            <sql desc="规则匹配" isMatchRule="true">
+                <![CDATA[
+                select * from table55 where id != 1 and name = 2;
+                ]]>
+            </sql>
         </case>
         <case>
             <sql desc="标准SQL">
@@ -12,7 +16,11 @@
             </sql>
         </case>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">update table55 set id = 1 where id != 2;</sql>
+            <sql desc="规则匹配" isMatchRule="true">
+                <![CDATA[
+                update table55 set id = 1 where id != 2;
+                ]]>
+            </sql>
         </case>
         <case>
             <sql desc="标准SQL">
@@ -21,10 +29,11 @@
                 ]]>
             </sql>
         </case>
-
         <case>
             <sql desc="规则匹配" isMatchRule="true">
-                SELECT * FROM table_nameWHERE column_name != ANY (SELECT other_column FROM other_table WHERE condition);
+                <![CDATA[
+                SELECT * FROM table_name WHERE column_name != ANY(SELECT other_column FROM other_table WHERE condition);
+                ]]>
             </sql>
         </case>
         <case>

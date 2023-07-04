@@ -22,8 +22,8 @@
             </sql>
         </case>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">
-                CREATE TABLE TABLE222
+            <sql desc="规则匹配" isMatchRule="true" isOnlineAudit="true">
+                CREATE TABLE TABLE2
                 (
                 ID integer,
                 TABLE1_ID integer,

@@ -12,21 +12,38 @@
             </sql>
         </case>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">
+            <sql desc="规则匹配" isMatchRule="true" isOnlineAudit="true">
+                CREATE TABLE TABLE2
+                (
+                ID integer,
+                TABLE1_ID integer,
+                TEST_ID integer,
+                OTHER_COLUMN varchar(50)
+                );
                 CREATE INDEX idx1 ON TABLE2 (TABLE1_ID);
+            </sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true" isOnlineAudit="true">
+                CREATE TABLE TABLE2
+                (
+                ID integer,
+                TABLE1_ID integer,
+                TEST_ID integer,
+                OTHER_COLUMN varchar(50)
+                );
                 CREATE INDEX idx_test_id ON TABLE2 (test_ID);
             </sql>
         </case>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">
-                CREATE TABLE TABLE1 (ID INTEGER NOT NULL PRIMARY KEY,
-                DESCRIPTION VARCHAR(100) NOT NULL);
-                CREATE TABLE TABLE1 (ID INTEGER NOT NULL PRIMARY KEY,
+            <sql desc="规则匹配" isMatchRule="true" isOnlineAudit="true">
+                CREATE TABLE TABLE1
+                (ID INTEGER NOT NULL PRIMARY KEY,
                 DESCRIPTION VARCHAR(100) NOT NULL);
             </sql>
         </case>
         <case>
-            <sql desc="标准SQL">
+            <sql desc="标准SQL" isOnlineAudit="true">
                 CREATE TABLE TABLE2
                 (
                 ID integer,
@@ -38,8 +55,8 @@
             </sql>
         </case>
         <case>
-            <sql desc="标准SQL">
-                CREATE TABLE TABLE60 (ID INTEGER NOT NULL PRIMARY KEY,DESCRIPTION VARCHAR(100) NOT NULL);
+            <sql desc="标准SQL" isOnlineAudit="true">
+                CREATE TABLE TABLE60_1 (ID INTEGER NOT NULL PRIMARY KEY,DESCRIPTION VARCHAR(100) NOT NULL);
             </sql>
         </case>
     </cases>

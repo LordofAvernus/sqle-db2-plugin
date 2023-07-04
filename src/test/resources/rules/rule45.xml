@@ -2,7 +2,7 @@
     <ruleName>Db2_045</ruleName>
     <cases>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">
+            <sql desc="规则匹配" isMatchRule="true" isOnlineAudit="true">
                 CREATE TABLE table45 (
                 id integer NOT NULL ,
                 name VARCHAR(250) NOT NULL unique,
@@ -18,7 +18,7 @@
             </params>
         </case>
         <case>
-            <sql desc="标准SQL">
+            <sql desc="标准SQL" isOnlineAudit="true">
                 CREATE TABLE table45 (
                 id integer NOT NULL ,
                 name VARCHAR(250) NOT NULL unique,
@@ -34,7 +34,9 @@
             </params>
         </case>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">CREATE TABLE table45_2 (
+            <sql desc="规则匹配" isMatchRule="true" isOnlineAudit="true">
+                CREATE TABLE table45_2
+                (
                 id integer ,
                 name VARCHAR(250) NOT NULL unique,
                 age integer NOT NULL unique,
@@ -52,7 +54,9 @@
             </params>
         </case>
         <case>
-            <sql desc="标准SQL">CREATE TABLE table45_2 (
+            <sql desc="标准SQL" isOnlineAudit="true">
+                CREATE TABLE table45_2
+                (
                 id integer ,
                 name VARCHAR(250) NOT NULL ,
                 age integer NOT NULL ,
@@ -69,7 +73,7 @@
             </params>
         </case>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">
+            <sql desc="规则匹配" isMatchRule="true" isOnlineAudit="true">
                 CREATE INDEX idx1 ON orders (order_id);
                 CREATE INDEX idx2 ON orders (customer_id);
                 CREATE INDEX idx3 ON orders (order_date);
@@ -84,8 +88,10 @@
             </params>
         </case>
         <case>
-            <sql desc="标准SQL">
-                CREATE TABLE orders (order_id INTEGER NOT NULL PRIMARY KEY,
+            <sql desc="标准SQL" isOnlineAudit="true">
+                CREATE TABLE orders
+                (
+                order_id INTEGER NOT NULL PRIMARY KEY,
                 customer_id INTEGER NOT NULL,
                 order_date DATE NOT NULL,
                 total_amount DECIMAL(10,2) NOT NULL,
