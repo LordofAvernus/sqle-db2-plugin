@@ -9,5 +9,18 @@
                 alter table TABLE58 add constraint uniq_table58Index unique (id,name);
             </sql>
         </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE TABLE TABLE222
+                (
+                ID integer,
+                TABLE1_ID integer,
+                TEST_ID integer,
+                OTHER_COLUMN varchar(50)
+                );
+                CREATE INDEX idx1 ON TABLE2 (TABLE1_ID);
+                CREATE INDEX idx2 ON TABLE2 (TABLE1_ID, OTHER_COLUMN);
+            </sql>
+        </case>
     </cases>
 </rule>

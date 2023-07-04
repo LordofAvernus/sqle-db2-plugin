@@ -66,7 +66,7 @@ public class Rule33 extends AbstractRuleHandler {
                 }
             });
             columns.stream().forEach(x -> {
-                if (!RuleConstant.ASTERISK.equals(x.getName())){
+                if (!RuleConstant.ASTERISK.equals(x.getName())) {
                     if (!columnList.contains(x.toString().toUpperCase())) {
                         response.setLevel(level);
                         response.setMessage(desc);
@@ -82,19 +82,21 @@ public class Rule33 extends AbstractRuleHandler {
         ResultSet rs = null;
         List<String> list = new ArrayList<>();
         try {
-            metaData = conn.getMetaData();
-            String columnName = "COLUMN_NAME";
-            // get columns from db
-            rs = metaData.getColumns(null, null, table, null);
-            while (rs.next()) {
-                // column name
-                String vColumnName = rs.getString(columnName);
-                if (StringUtils.isNotEmpty(schema)) {
-                    list.add(vColumnName != null ? schema + "." + table + "." + vColumnName : "");
-                } else {
-                    list.add(vColumnName != null ? table + "." + vColumnName : "");
-                }
+            if (conn != null) {
+                metaData = conn.getMetaData();
+                String columnName = "COLUMN_NAME";
+                // get columns from db
+                rs = metaData.getColumns(null, null, table, null);
+                while (rs.next()) {
+                    // column name
+                    String vColumnName = rs.getString(columnName);
+                    if (StringUtils.isNotEmpty(schema)) {
+                        list.add(vColumnName != null ? schema + "." + table + "." + vColumnName : "");
+                    } else {
+                        list.add(vColumnName != null ? table + "." + vColumnName : "");
+                    }
 
+                }
             }
         } catch (SQLException e) {
             throw new RuntimeException(e);

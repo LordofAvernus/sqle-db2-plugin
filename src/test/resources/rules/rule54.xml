@@ -14,9 +14,9 @@
             <sql desc="标准SQL">
                 CREATE TABLE table54
                 (
-                id    integer,
-                name  varchar(18) NOT null,
-                age   integer,
+                id integer,
+                name varchar(18) NOT null,
+                age integer,
                 value varchar(18)
                 );
                 CREATE INDEX table54Index ON table54 (id,name,age);
@@ -50,6 +50,36 @@
                 age varchar(18) NOT null,
                 value varchar(18)NOT null ,
                 unique(id,name,age) );
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>3</value>
+                </param>
+            </params>
+        </case>
+
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE INDEX idx_name ON employees (id, first_name, last_name,department_id);
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>3</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                CREATE TABLE employees (
+                id INT NOT NULL,
+                first_name VARCHAR(50),
+                last_name VARCHAR(50),
+                department_id INT NOT NULL,
+                PRIMARY KEY (id)
+                );
+                CREATE INDEX idx_names ON employees (first_name, last_name);
             </sql>
             <params>
                 <param>

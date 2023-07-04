@@ -14,10 +14,38 @@
             <sql desc="标准SQL">
                 create table table37
                 (
-                ID   INTEGER primary key NOT NULL,
+                ID INTEGER primary key NOT NULL,
                 NAME VARCHAR(250)
                 );
                 CREATE INDEX table36_index_name ON table37 (id);
+            </sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE TABLE sys_data.my_table (id INTEGER PRIMARY KEY,name VARCHAR(50));
+            </sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE TABLE sys_data.my_table (id INTEGER PRIMARY KEY,name VARCHAR(50));
+                CREATE INDEX sys_data.my_index ON my_table (name);
+            </sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true" level="warn">create schema 'sys_data';</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL" level="warn">create schema 'test';</sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                CREATE TABLE test.my_table (id INTEGER PRIMARY KEY,name VARCHAR(50));
+                CREATE INDEX test.my_index ON my_table (name);
+            </sql>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                CREATE TABLE test.my_table (id INTEGER PRIMARY KEY,name VARCHAR(50));
             </sql>
         </case>
     </cases>

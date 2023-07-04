@@ -89,8 +89,8 @@ public class Rule53 extends AbstractRuleHandler {
         @Override
         public void enterCreateIndexStatement(DB2Parser.CreateIndexStatementContext ctx) {
             if (ctx.UNIQUE() != null) {
-                if (ctx.indexName().identifier().sqlidentifier().SQLIDENTIFIER() != null) {
-                    uniqueName = ctx.indexName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
+                if (ctx.indexName().identifier() != null) {
+                    uniqueName = ctx.indexName().identifier().getText();
                 }
             }
         }
@@ -101,7 +101,7 @@ public class Rule53 extends AbstractRuleHandler {
                 DB2Parser.UniqueConstraintContext uniqueConstraint = ctx.uniqueConstraint();
                 if (uniqueConstraint.UNIQUE() != null) {
                     if (uniqueConstraint.UNIQUE().getText().toUpperCase().equals(RuleConstant.CONSTANT_UNIQUE)) {
-                        uniqueName = uniqueConstraint.constraintName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
+                        uniqueName = uniqueConstraint.constraintName().identifier().getText();
                     }
                 }
             }
@@ -117,7 +117,7 @@ public class Rule53 extends AbstractRuleHandler {
                             if (constraintContext.CONSTRAINT() == null) {
                                 uniqueName = RuleConstant.EMPTY;
                             } else {
-                                uniqueName = constraintContext.constraintName().identifier().sqlidentifier().SQLIDENTIFIER().getText();
+                                uniqueName = constraintContext.constraintName().identifier().getText();
                             }
                         }
                     }

@@ -15,5 +15,133 @@
                 <value>0.01</value>
             </param>
         </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">ALTER TABLE orders ADD COLUMN ship_date DATE;</sql>
+            <param>
+                <key>first_key</key>
+                <value>0.000001</value>
+            </param>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">ALTER TABLE orders DROP COLUMN status;</sql>
+            <param>
+                <key>first_key</key>
+                <value>0.000001</value>
+            </param>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">ALTER TABLE orders RENAME COLUMN total_amount TO amount;</sql>
+            <param>
+                <key>first_key</key>
+                <value>0.000001</value>
+            </param>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">ALTER TABLE orders ALTER COLUMN amount SET DATA TYPE DECIMAL(12,2);
+            </sql>
+            <param>
+                <key>first_key</key>
+                <value>0.000001</value>
+            </param>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">ALTER TABLE orders ALTER COLUMN ship_date SET DEFAULT CURRENT DATE;
+            </sql>
+            <param>
+                <key>first_key</key>
+                <value>0.000001</value>
+            </param>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">ALTER TABLE orders ALTER COLUMN customer_id DROP NOT NULL;</sql>
+            <param>
+                <key>first_key</key>
+                <value>0.000001</value>
+            </param>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                CREATE TABLE orders (order_id INTEGER NOT NULL PRIMARY KEY,
+                customer_id INTEGER NOT NULL,
+                order_date DATE NOT NULL,
+                total_amount DECIMAL(10,2) NOT NULL,
+                status CHAR(1) NOT NULL);
+                ALTER TABLE orders ADD COLUMN ship_date DATE;
+            </sql>
+            <param>
+                <key>first_key</key>
+                <value>100</value>
+            </param>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                CREATE TABLE orders (order_id INTEGER NOT NULL PRIMARY KEY,
+                customer_id INTEGER NOT NULL,
+                order_date DATE NOT NULL,
+                total_amount DECIMAL(10,2) NOT NULL,
+                status CHAR(1) NOT NULL);
+                ALTER TABLE orders DROP COLUMN status;
+            </sql>
+            <param>
+                <key>first_key</key>
+                <value>100</value>
+            </param>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                CREATE TABLE orders (order_id INTEGER NOT NULL PRIMARY KEY,
+                customer_id INTEGER NOT NULL,
+                order_date DATE NOT NULL,
+                total_amount DECIMAL(10,2) NOT NULL,
+                status CHAR(1) NOT NULL);
+                ALTER TABLE orders RENAME COLUMN total_amount TO amount;
+            </sql>
+            <param>
+                <key>first_key</key>
+                <value>100</value>
+            </param>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                CREATE TABLE orders (order_id INTEGER NOT NULL PRIMARY KEY,
+                customer_id INTEGER NOT NULL,
+                order_date DATE NOT NULL,
+                total_amount DECIMAL(10,2) NOT NULL,
+                status CHAR(1) NOT NULL);
+                ALTER TABLE orders ALTER COLUMN amount SET DATA TYPE DECIMAL(12,2);
+            </sql>
+            <param>
+                <key>first_key</key>
+                <value>100</value>
+            </param>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                CREATE TABLE orders (order_id INTEGER NOT NULL PRIMARY KEY,
+                customer_id INTEGER NOT NULL,
+                order_date DATE NOT NULL,
+                total_amount DECIMAL(10,2) NOT NULL,
+                status CHAR(1) NOT NULL);
+                ALTER TABLE orders ALTER COLUMN ship_date SET DEFAULT CURRENT DATE;
+            </sql>
+            <param>
+                <key>first_key</key>
+                <value>100</value>
+            </param>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                CREATE TABLE orders (order_id INTEGER NOT NULL PRIMARY KEY,
+                customer_id INTEGER NOT NULL,
+                order_date DATE NOT NULL,
+                total_amount DECIMAL(10,2) NOT NULL,
+                status CHAR(1) NOT NULL);
+                ALTER TABLE orders ALTER COLUMN customer_id DROP NOT NULL;
+            </sql>
+            <param>
+                <key>first_key</key>
+                <value>100</value>
+            </param>
+        </case>
     </cases>
 </rule>

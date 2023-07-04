@@ -85,15 +85,15 @@ public class Rule51 extends AbstractRuleHandler {
             for (ParseTree tree : children) {
                 if (tree instanceof DB2Parser.TableNameContext) {
                     DB2Parser.TableNameContext tableNameContext = (DB2Parser.TableNameContext) tree;
-                    tabName = tableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+                    tabName = tableNameContext.identifier().getText();
                 }
                 if (tree instanceof DB2Parser.CreateTableColumnDefinitionContext) {
                     DB2Parser.CreateTableColumnDefinitionContext context = (DB2Parser.CreateTableColumnDefinitionContext) tree;
                     if (context.PRIMARY() != null) {
                         if (context.columnName().identifier1().sqlKeyword() != null) {
                             pkColumn = context.columnName().identifier1().sqlKeyword().getText();
-                        } else if (context.columnName().identifier1().sqlidentifier().SQLIDENTIFIER() != null) {
-                            pkColumn = context.columnName().identifier1().sqlidentifier().SQLIDENTIFIER().getText();
+                        } else if (context.columnName().identifier1() != null) {
+                            pkColumn = context.columnName().identifier1().getText();
                         }
                     }
                 }
@@ -114,14 +114,14 @@ public class Rule51 extends AbstractRuleHandler {
             for (ParseTree tree : children) {
                 if (tree instanceof DB2Parser.AlterTableNameContext) {
                     DB2Parser.AlterTableNameContext alterTableNameContext = (DB2Parser.AlterTableNameContext) tree;
-                    alterTableName = alterTableNameContext.identifier().sqlidentifier().SQLIDENTIFIER().getText();
+                    alterTableName = alterTableNameContext.identifier().getText();
                 }
                 if (tree instanceof DB2Parser.AlterTableOptionListContext) {
                     DB2Parser.AlterTableOptionListContext alterTableOptionListContext = (DB2Parser.AlterTableOptionListContext) tree;
                     if (alterTableOptionListContext.ADD() != null) {
                         List<DB2Parser.ColumnNameContext> columns = alterTableOptionListContext.uniqueConstraint().columnName();
                         columns.stream().forEach(x -> {
-                            pkName.add(x.identifier1().sqlidentifier().SQLIDENTIFIER().getText());
+                            pkName.add(x.identifier1().getText());
                         });
                     }
                 }

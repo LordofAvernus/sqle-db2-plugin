@@ -14,9 +14,9 @@
             <sql desc="标准SQL">
                 CREATE TABLE table53
                 (
-                id   integer,
+                id integer,
                 name varchar(18) NOT null,
-                age  integer
+                age integer
                 );
                 CREATE unique INDEX uniq_table53Index ON table53 (id,name);
             </sql>
@@ -40,11 +40,39 @@
             <sql desc="标准SQL">
                 CREATE TABLE table53
                 (
-                id   integer,
+                id integer,
                 name varchar(18) NOT null,
-                age  integer
+                age integer
                 );
                 alter table table53 add constraint uniq_index_name unique (name);
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>uniq_</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE UNIQUE INDEX idx_name ON uniquetable (SUBSTR(name, 1, 10));
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>uniq_</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                CREATE TABLE uniquetable
+                (
+                id integer,
+                name varchar(18) NOT null,
+                age integer
+                );
+                CREATE UNIQUE INDEX uniq_name ON uniquetable (SUBSTR(name, 1, 10));
             </sql>
             <params>
                 <param>

@@ -3,7 +3,9 @@
     <cases>
         <case>
             <sql desc="规则匹配" isMatchRule="true">
-                CREATE TABLE table36_11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111(id INTEGER, name VARCHAR(50));
+                CREATE TABLE
+                table36_11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111(id
+                INTEGER, name VARCHAR(50));
             </sql>
             <params>
                 <param>
@@ -22,7 +24,10 @@
             </params>
         </case>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">CREATE INDEX table36_11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111_index_name ON table36 (id);</sql>
+            <sql desc="规则匹配" isMatchRule="true">CREATE INDEX
+                table36_11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111_index_name
+                ON table36 (id);
+            </sql>
             <params>
                 <param>
                     <key>first_key</key>
@@ -34,10 +39,80 @@
             <sql desc="标准SQL">
                 create table table36
                 (
-                ID   INTEGER primary key NOT NULL,
+                ID INTEGER primary key NOT NULL,
                 NAME VARCHAR(250)
                 );
                 CREATE INDEX table36_index_name ON table36 (id);
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>128</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE TABLE my_very_long_table_name (id INTEGER PRIMARY KEY, my_very_long_column_name VARCHAR(50));
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>10</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                ALTER TABLE my_very_long_table_name ADD COLUMN my_very_long_column_name2 VARCHAR(20);
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>10</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE INDEX my_very_long_index_name ON my_very_long_table_name (my_very_long_column_name);
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>10</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                CREATE TABLE my_very_long_table_name (id INTEGER PRIMARY KEY,my_very_long_column_name VARCHAR(50));
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>128</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                CREATE TABLE my_very_long_table_name (id INTEGER PRIMARY KEY,
+                my_very_long_column_name VARCHAR(50));
+                ALTER TABLE my_very_long_table_name ADD COLUMN my_very_long_column_name2 VARCHAR(20);
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>128</value>
+                </param>
+            </params>
+        </case>
+        <case>
+            <sql desc="标准SQL">
+                CREATE TABLE my_very_long_table_name (id INTEGER PRIMARY KEY,
+                my_very_long_column_name VARCHAR(50));
+                CREATE INDEX my_very_long_index_name ON my_very_long_table_name (my_very_long_column_name);
             </sql>
             <params>
                 <param>

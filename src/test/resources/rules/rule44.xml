@@ -3,17 +3,32 @@
     <cases>
         <case>
             <sql desc="规则匹配" isMatchRule="true">
-                CREATE  PROCEDURE  get_employees  (IN  emp_id  INTEGER,  OUT  emp_name  VARCHAR(50))
+                CREATE PROCEDURE get_employees (IN emp_id INTEGER, OUT emp_name VARCHAR(50))
                 BEGIN
-                SELECT  name  INTO  emp_name  FROM  table44  WHERE  id  =  emp_id;
+                SELECT name INTO emp_name FROM table44 WHERE id = emp_id;
                 END
             </sql>
         </case>
         <case>
             <sql desc="规则匹配" isMatchRule="true">
-                CREATE  PROCEDURE employees (IN emp_id INTEGER,  OUT  emp_name  VARCHAR(50))
+                CREATE PROCEDURE employees (IN emp_id INTEGER, OUT emp_name VARCHAR(50))
                 BEGIN
-                SELECT name INTO emp_name  FROM  table44_1  WHERE  id  =  emp_id;
+                SELECT name INTO emp_name FROM table44_1 WHERE id = emp_id;
+                END
+            </sql>
+        </case>
+        <case>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE PROCEDURE get_customer_orders(
+                IN customer_id INTEGER,
+                OUT order_count INTEGER,
+                OUT total_amount DECIMAL(10,2)
+                )
+                BEGIN
+                SELECT COUNT(*) INTO order_count FROM orders
+                WHERE customer_id = customer_id;
+                SELECT SUM(total_amount) INTO total_amount
+                FROM orders WHERE customer_id = customer_id;
                 END
             </sql>
         </case>
