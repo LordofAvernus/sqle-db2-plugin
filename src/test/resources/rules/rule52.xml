@@ -12,7 +12,7 @@
             </sql>
         </case>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">
+            <sql desc="规则匹配" isMatchRule="true" isOnlineAudit="true">
                 SELECT o.order_id,
                 c.customer_name,
                 o.total_amount
@@ -21,13 +21,11 @@
                 WHERE o.order_date BETWEEN DATE('2023-06-01') AND DATE('2023-06-30');
             </sql>
         </case>
-
         <case>
-            <sql desc="标准SQL">
+            <sql desc="标准SQL" isOnlineAudit="true">
                 SELECT e.id, e.first_name, e.last_name, d.name FROM employees e
                 JOIN departments d ON CAST(e.department_id AS VARCHAR(10)) = d.id;
             </sql>
         </case>
-
     </cases>
 </rule>

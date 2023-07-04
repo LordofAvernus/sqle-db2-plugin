@@ -2,7 +2,9 @@
     <ruleName>Db2_042</ruleName>
     <cases>
         <case>
-            <sql desc="规则匹配" isMatchRule="true" isOnlineAudit="true">select * from table42 where id in (select id from table42_1);</sql>
+            <sql desc="规则匹配" isMatchRule="true" isOnlineAudit="true">
+                select * from table42 where id in (select id from table42_1);
+            </sql>
             <params>
                 <param>
                     <key>first_key</key>
@@ -22,21 +24,24 @@
             </params>
         </case>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">SELECT * FROM orders;</sql>
+            <sql desc="规则匹配" isMatchRule="true" isOnlineAudit="true">SELECT * FROM orders;</sql>
             <params>
                 <param>
                     <key>first_key</key>
-                    <value>0.000001</value>
+                    <value>1</value>
                 </param>
             </params>
         </case>
         <case>
-            <sql desc="标准SQL">SELECT * FROM orders where order_id LIMIT 1000;</sql>
-            <param>
-                <key>first_key</key>
-                <value>5</value>
-            </param>
+            <sql desc="标准SQL" isOnlineAudit="true">
+                SELECT * FROM orders where order_id LIMIT 1000;
+            </sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>5</value>
+                </param>
+            </params>
         </case>
-
     </cases>
 </rule>
