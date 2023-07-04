@@ -2,10 +2,14 @@
     <ruleName>Db2_060</ruleName>
     <cases>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">CREATE TABLE TABLE60( id bigint,name varchar(25));</sql>
+            <sql desc="规则匹配" isMatchRule="true" isOnlineAudit="true">
+                CREATE TABLE TABLE60( id bigint,name varchar(25));
+            </sql>
         </case>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">CREATE view table60_view as select * from table60;</sql>
+            <sql desc="规则匹配" isMatchRule="true" isOnlineAudit="true">
+                CREATE view table60_view as select * from table60;
+            </sql>
         </case>
     </cases>
 </rule>

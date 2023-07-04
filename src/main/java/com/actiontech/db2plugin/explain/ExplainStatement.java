@@ -18,20 +18,20 @@ public class ExplainStatement {
     private static final String SEL_BASE_SELECT;
 
     static {
-        StringBuilder sb = new StringBuilder(1024);
-        sb.append("SELECT *");
-        sb.append("  FROM %s.%s");
-        sb.append(" WHERE EXPLAIN_REQUESTER = ?");
-        sb.append("   AND EXPLAIN_TIME = ?");
-        sb.append("   AND SOURCE_NAME = ?");
-        sb.append("   AND SOURCE_SCHEMA = ?");
-        sb.append("   AND SOURCE_VERSION = ?");
-        sb.append("   AND EXPLAIN_LEVEL = ?");
-        sb.append("   AND STMTNO = ?");
-        sb.append("   AND SECTNO = ?");
-        sb.append(" ORDER BY %s");
-        sb.append(" WITH UR");
-        SEL_BASE_SELECT = sb.toString();
+        StringBuilder stringBuilder = new StringBuilder(1024);
+        stringBuilder.append("SELECT *");
+        stringBuilder.append("  FROM %s.%s");
+        stringBuilder.append(" WHERE EXPLAIN_REQUESTER = ?");
+        stringBuilder.append("   AND EXPLAIN_TIME = ?");
+        stringBuilder.append("   AND SOURCE_NAME = ?");
+        stringBuilder.append("   AND SOURCE_SCHEMA = ?");
+        stringBuilder.append("   AND SOURCE_VERSION = ?");
+        stringBuilder.append("   AND EXPLAIN_LEVEL = ?");
+        stringBuilder.append("   AND STMTNO = ?");
+        stringBuilder.append("   AND SECTNO = ?");
+        stringBuilder.append(" ORDER BY %s");
+        stringBuilder.append(" WITH UR");
+        SEL_BASE_SELECT = stringBuilder.toString();
     }
 
     private Map<String, ExplainOperator> mapOperators;
@@ -54,7 +54,7 @@ public class ExplainStatement {
 
     public ExplainStatement(Connection conn, ResultSet dbResult, String planTableSchema) throws SQLException {
         this.planTableSchema = planTableSchema;
-        this.statementType = Db2Util.safeGetString(dbResult, "STATEMENT_TYPE");
+        this.statementType = Db2Util.safeGetString(dbResult, "STATEMENT_TYPE").trim();
         this.explainRequester = Db2Util.safeGetStringTrimmed(dbResult, "EXPLAIN_REQUESTER");
         this.explainTime = Db2Util.safeGetTimestamp(dbResult, "EXPLAIN_TIME");
         this.sourceName = Db2Util.safeGetStringTrimmed(dbResult, "SOURCE_NAME");
@@ -65,9 +65,7 @@ public class ExplainStatement {
         this.sectNo = Db2Util.safeGetInteger(dbResult, "SECTNO");
         this.totalCost = Db2Util.safeGetDouble(dbResult, "TOTAL_COST");
         this.queryDegree = Db2Util.safeGetInteger(dbResult, "QUERY_DEGREE");
-
         this.statementText = Db2Util.safeGetString(dbResult, "STATEMENT_TEXT");
-
         loadChildren(conn);
     }
 
@@ -121,33 +119,29 @@ public class ExplainStatement {
     }
 
     public List<ExplainNode> buildNodes() {
-
         ExplainNode sourceNode;
         ExplainNode targetNode;
         for (ExplainStream planStream : listStreams) {
             // Get Source Node
-            if (planStream.getSourceType().equals(DB2PlanNodeType.D)) {
+            if (DB2PlanNodeType.D.equals(planStream.getSourceType())) {
                 sourceNode = mapDataObjects.get(planStream.getSourceName());
                 sourceNode = new ExplainObject((ExplainObject) sourceNode);
             } else {
                 sourceNode = mapOperators.get(planStream.getSourceName());
             }
             // Get Target Node
-            if (planStream.getTargetType().equals(DB2PlanNodeType.D)) {
+            if (DB2PlanNodeType.D.equals(planStream.getTargetType())) {
                 targetNode = mapDataObjects.get(planStream.getTargetName());
                 targetNode = new ExplainObject((ExplainObject) targetNode);
-
                 // Inverse target <-> source
                 sourceNode.getNested().add(targetNode);
                 targetNode.setParent(sourceNode);
             } else {
                 targetNode = mapOperators.get(planStream.getTargetName());
-
                 targetNode.getNested().add(sourceNode);
                 targetNode.setEstimatedCardinality(planStream.getStreamCount());
                 sourceNode.setParent(targetNode);
             }
-
         }
         return Collections.singletonList(rootNode);
     }
@@ -162,5 +156,4 @@ public class ExplainStatement {
         sqlStmt.setInt(7, stmtNo);
         sqlStmt.setInt(8, sectNo);
     }
-
 }

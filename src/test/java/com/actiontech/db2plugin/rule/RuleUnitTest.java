@@ -21,7 +21,6 @@ import org.junit.rules.ExpectedException;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
 import org.junit.runners.Parameterized.Parameters;
-import org.mockito.Mock;
 
 import javax.xml.bind.JAXBContext;
 import javax.xml.bind.JAXBException;
@@ -38,6 +37,7 @@ import java.util.stream.Collectors;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.fail;
 import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.when;
 
 /***
  * 规则单元测试类
@@ -52,21 +52,12 @@ public class RuleUnitTest {
      */
     private static final String CONST_TRUE = "true";
     /**
-     * 常量字符串类型：false
-     */
-    private static final String CONST_FALSE = "false";
-    /**
      * io.grpc.testing包中的Rule
      */
     @org.junit.Rule
     public final GrpcServerRule grpcServerRule = new GrpcServerRule().directExecutor();
     @org.junit.Rule
     public ExpectedException expectedEx = ExpectedException.none();
-    @Mock
-    ResultSet mockResultSet;
-    @Mock
-    Statement mockStatement;
-
     /**
      * DB2插件服务类
      */
@@ -134,17 +125,6 @@ public class RuleUnitTest {
         } catch (Throwable e) {
             fail(ExceptionUtils.getFullStackTrace(e));
         }
-    }
-
-    @Before
-    public void setUp() {
-        mockResultSet = mock(ResultSet.class);
-        mockStatement = mock(Statement.class);
-    }
-
-    @After
-    public void tearDown() {
-        reset(mockResultSet, mockStatement);
     }
 
     @Test
@@ -234,23 +214,37 @@ public class RuleUnitTest {
     private Connection ruleMockDb2() throws SQLException {
         // 创建模拟的DatabaseMetaData对象
         DatabaseMetaData metaData = mock(DatabaseMetaData.class);
-        Connection mockConnection = mock(Connection.class);
-        when(mockConnection.getMetaData()).thenReturn(metaData);
+        Connection connection = mock(Connection.class);
+        when(connection.getMetaData()).thenReturn(metaData);
         Statement statement = mock(Statement.class);
         ResultSet rs = mock(ResultSet.class);
         // mock获取schema
-        when(mockConnection.getSchema()).thenReturn("DB2INST1");
-        when(mockConnection.getSchema().trim()).thenReturn("DB2INST1");
+        when(connection.getSchema()).thenReturn("DB2INST1");
+        when(connection.getSchema().trim()).thenReturn("DB2INST1");
+        when(connection.getSchema().trim().toUpperCase()).thenReturn("DB2INST1");
 
-        String [] stringArray = new String[1];
+        String sql;
+        String [] stringArray;
         String schema = "DB2INST1";
         String table = null;
+        stringArray = new String[]{"TABLE"};
+        when(metaData.getTables(null, schema, null, stringArray)).thenReturn(rs);
+        when(rs.next()).thenReturn(true, false);
+        // 模拟循环遍历 rs 的逻辑
+        when(rs.getString("TABLE_NAME")).thenReturn("TABLE1");
+
         switch (this.ruleName) {
             case "Db2_033":
                 table = "TABLE33";
                 break;
             case "Db2_034":
                 table = "TABLE34";
+                break;
+            case "Db2_041":
+                table = "TABLE41";
+                break;
+            case "Db2_042":
+                table = "TABLE42";
                 break;
             default:
                 break;
@@ -268,11 +262,357 @@ public class RuleUnitTest {
                 // 模拟循环遍历 rs 的逻辑
                 when(rs.getString("COLUMN_NAME")).thenReturn("id");
                 break;
+            case "Db2_052":
+                // mock column ID type
+                sql = "SELECT * FROM syscat.columns WHERE tabschema = 'DB2INST1' and tabname =";
+                Statement stmt = mock(Statement.class);
+                rs = mock(ResultSet.class);
+                // 设置当 Connection.createStatement() 方法被调用时返回 Mock Statement 对象
+                when(connection.createStatement()).thenReturn(stmt);
+                // 设置当 Statement.executeQuery(sql) 方法被调用时返回 Mock ResultSet 对象
+                when(stmt.executeQuery(contains(sql))).thenReturn(rs);
+                // 设置当 ResultSet.next() 方法被调用时返回 true 和 false，模拟结果集中的多行行数据
+                when(rs.next()).thenReturn(true, true, true, true, false);
+                // 设置当 ResultSet.getString(columnIndex) 方法被调用时返回指定的列数据，模拟结果集中的多列数据
+                when(rs.getString("TYPENAME")).thenReturn("INTEGER", "VARCHAR", "VARCHAR", "VARCHAR");
+                doNothing().when(stmt).close();
+                doNothing().when(rs).close();
+                break;
+            default:
+                break;
+        }
+        doNothing().when(rs).close();
+
+        // mock Db2Util.getCount
+        switch (this.ruleName) {
+            case "Db2_034":
+                sql = "SELECT count(*)";
+                Statement stmt = mock(Statement.class);
+                rs = mock(ResultSet.class);
+                // 设置当 Connection.createStatement() 方法被调用时返回 Mock Statement 对象
+                when(connection.createStatement()).thenReturn(stmt);
+                // 设置当 Statement.executeQuery(sql) 方法被调用时返回 Mock ResultSet 对象
+                when(stmt.executeQuery(contains(sql))).thenReturn(rs);
+                // 设置当 ResultSet.next() 方法被调用时返回 true 和 false，模拟结果集中的多行行数据
+                when(rs.next()).thenReturn(true, false);
+                // 设置当 ResultSet.getString(columnIndex) 方法被调用时返回指定的列数据，模拟结果集中的多列数据
+                when(rs.getInt(1)).thenReturn(3);
+                doNothing().when(stmt).close();
+                doNothing().when(rs).close();
+                break;
             default:
                 break;
         }
 
-        return mockConnection;
+        // mock indexInfo
+        // mock Db2Util.getCount
+        switch (this.ruleName) {
+            case "Db2_058":
+                sql = "SELECT * from syscat.indexes WHERE TABSCHEMA  = 'DB2INST1' and TABNAME = 'TABLE58';";
+                Statement stmt = mock(Statement.class);
+                rs = mock(ResultSet.class);
+                // 设置当 Connection.createStatement() 方法被调用时返回 Mock Statement 对象
+                when(connection.createStatement()).thenReturn(stmt);
+                // 设置当 Statement.executeQuery(sql) 方法被调用时返回 Mock ResultSet 对象
+                when(stmt.executeQuery(contains(sql))).thenReturn(rs);
+                // 设置当 ResultSet.next() 方法被调用时返回 true 和 false，模拟结果集中的多行行数据
+                when(rs.next()).thenReturn(true, false);
+                // 设置当 ResultSet.getString(columnIndex) 方法被调用时返回指定的列数据，模拟结果集中的多列数据
+                when(rs.getString("COLNAMES")).thenReturn("+ID");
+                doNothing().when(stmt).close();
+                doNothing().when(rs).close();
+                break;
+            default:
+                break;
+        }
+
+        // mock big table 2GB bytes
+        switch (this.ruleName) {
+            case "Db2_041":
+            case "Db2_042":
+                sql = String.format("SELECT SUM(DATA_OBJECT_P_SIZE) + SUM(INDEX_OBJECT_P_SIZE) + " +
+                        "SUM(LONG_OBJECT_P_SIZE) + SUM(LOB_OBJECT_P_SIZE) + SUM(XML_OBJECT_P_SIZE) AS DATA_SIZE" +
+                        " FROM SYSIBMADM.ADMINTABINFO WHERE TABSCHEMA = ? AND TABNAME = ?;");
+                PreparedStatement preparedStatement = mock(PreparedStatement.class);
+                ResultSet resultSet = mock(ResultSet.class);
+                when(connection.prepareStatement(sql)).thenReturn(preparedStatement);
+                doNothing().when(preparedStatement).setString(1, "DB2INST1");
+                doNothing().when(preparedStatement).setString(2, table);
+                when(preparedStatement.executeQuery()).thenReturn(resultSet);
+                when(resultSet.next()).thenReturn(true, false);
+                when(resultSet.getString("DATA_SIZE")).thenReturn("2147483648");
+                doNothing().when(preparedStatement).close();
+                doNothing().when(resultSet).close();
+                break;
+            default:
+                break;
+        }
+
+        // mock explain
+        // mock big table 2GB bytes
+        switch (this.ruleName) {
+            case "Db2_042":
+                PreparedStatement preparedStatement = mock(PreparedStatement.class);
+                when(connection.prepareStatement(contains("DELETE FROM DB2INST1.EXPLAIN_INSTANCE")))
+                        .thenReturn(preparedStatement);
+                doNothing().when(preparedStatement).setInt(1, 123456);
+                when(preparedStatement.execute()).thenReturn(true);
+                doNothing().when(preparedStatement).close();
+
+                // mock explain tables
+                Statement stmt = mock(Statement.class);
+                rs = mock(ResultSet.class);
+                // 设置当 Connection.createStatement() 方法被调用时返回 Mock Statement 对象
+                when(connection.createStatement()).thenReturn(stmt);
+                // 设置当 Statement.executeQuery(sql) 方法被调用时返回 Mock ResultSet 对象
+                when(stmt.executeQuery("SELECT TABNAME FROM SYSCAT.TABLES WHERE TABSCHEMA = 'DB2INST1';"))
+                        .thenReturn(rs);
+                // 设置当 ResultSet.next() 方法被调用时返回 true 和 false，模拟结果集中的多行行数据
+                when(rs.next()).thenReturn(true, true, true, true, true, true, true, true, true, true, true,
+                        true, true, true, true, true, true, false);
+                // 设置当 ResultSet.getString(columnIndex) 方法被调用时返回指定的列数据，模拟结果集中的多列数据
+                when(rs.getString(1)).thenReturn("ADVISE_INDEX", "ADVISE_INSTANCE", "ADVISE_MQT",
+                        "ADVISE_PARTITION", "ADVISE_TABLE", "ADVISE_WORKLOAD", "EXPLAIN_ACTUALS", "EXPLAIN_ARGUMENT",
+                        "EXPLAIN_DIAGNOSTIC", "EXPLAIN_DIAGNOSTIC_DATA", "EXPLAIN_INSTANCE", "EXPLAIN_OBJECT",
+                        "EXPLAIN_OPERATOR", "EXPLAIN_PREDICATE", "EXPLAIN_STATEMENT", "EXPLAIN_STREAM",
+                        "OBJECT_METRICS");
+                doNothing().when(stmt).close();
+                doNothing().when(rs).close();
+
+                // mock EXPLAIN_GET_MSGS
+                sql = "SELECT count(*) count FROM SYSCAT.ROUTINES WHERE ROUTINETYPE = 'F' " +
+                        "AND ROUTINENAME = ? AND ROUTINESCHEMA = ?";
+                preparedStatement = mock(PreparedStatement.class);
+                ResultSet resultSet = mock(ResultSet.class);
+                when(connection.prepareStatement(sql)).thenReturn(preparedStatement);
+                doNothing().when(preparedStatement).setString(1, "EXPLAIN_GET_MSGS");
+                doNothing().when(preparedStatement).setString(2, "DB2INST1");
+                when(preparedStatement.executeQuery()).thenReturn(resultSet);
+                when(resultSet.next()).thenReturn(true, false);
+                when(resultSet.getInt(1)).thenReturn(1);
+                doNothing().when(preparedStatement).close();
+                doNothing().when(resultSet).close();
+
+                // mock explain query
+                preparedStatement = mock(PreparedStatement.class);
+                resultSet = mock(ResultSet.class);
+                when(connection.prepareStatement(contains("EXPLAIN PLAN SET QUERYNO ="))).thenReturn(preparedStatement);
+                when(preparedStatement.execute()).thenReturn(true);
+                when(connection.prepareStatement(contains("SELECT * FROM DB2INST1.EXPLAIN_STATEMENT WHERE QUERYNO =")))
+                        .thenReturn(preparedStatement);
+                doNothing().when(preparedStatement).setInt(1, 123456);
+                when(preparedStatement.executeQuery()).thenReturn(resultSet);
+                when(resultSet.next()).thenReturn(true, false);
+                when(resultSet.getInt(1)).thenReturn(1);
+                doNothing().when(preparedStatement).close();
+                doNothing().when(resultSet).close();
+
+                // mock query EXPLAIN_STATEMENT
+                sql = "SELECT * FROM DB2INST1.EXPLAIN_STATEMENT WHERE QUERYNO = ";
+                preparedStatement = mock(PreparedStatement.class);
+                rs = mock(ResultSet.class);
+                when(connection.prepareStatement(contains(sql))).thenReturn(preparedStatement);
+                doNothing().when(preparedStatement).setInt(1, 123456);
+                when(preparedStatement.executeQuery()).thenReturn(rs);
+                when(rs.next()).thenReturn(true, false);
+                when(rs.getString("STATEMENT_TYPE")).thenReturn("S");
+                when(rs.getString("EXPLAIN_REQUESTER")).thenReturn("DB2INST1");
+                when(rs.getString("EXPLAIN_TIME"))
+                        .thenReturn(new Timestamp(System.currentTimeMillis()).toString());
+                when(rs.getString("SOURCE_NAME")).thenReturn("SYSSH200");
+                when(rs.getString("SOURCE_SCHEMA")).thenReturn("NULLID");
+                when(rs.getString("SOURCE_VERSION")).thenReturn("");
+                when(rs.getString("EXPLAIN_LEVEL")).thenReturn("P");
+                when(rs.getInt("STMTNO")).thenReturn(1);
+                when(rs.getInt("SECTNO")).thenReturn(2);
+                when(rs.getDouble("TOTAL_COST")).thenReturn(0.0037747863680124283d);
+                when(rs.getInt("QUERY_DEGREE")).thenReturn(1);
+                when(rs.getString("STATEMENT_TEXT")).thenReturn("SELECT Q1.ID AS \"ID\", " +
+                        "Q1.NAME AS \"NAME\" FROM T1.TABLE1 AS Q1");
+                doNothing().when(preparedStatement).close();
+                doNothing().when(rs).close();
+
+                // mock SELECT *  FROM T1.EXPLAIN_OBJECT WHERE EXPLAIN_REQUESTER = ...
+                preparedStatement = mock(PreparedStatement.class);
+                rs = mock(ResultSet.class);
+                when(connection.prepareStatement(contains("SELECT *  FROM DB2INST1.EXPLAIN_OBJECT " +
+                        "WHERE EXPLAIN_REQUESTER ="))).thenReturn(preparedStatement);
+                doNothing().when(preparedStatement).setString(1, "T1");
+                doNothing().when(preparedStatement).setTimestamp(2, null);
+                doNothing().when(preparedStatement).setString(3, "SYSSH200");
+                doNothing().when(preparedStatement).setString(4, "NULLID");
+                doNothing().when(preparedStatement).setString(5, "");
+                doNothing().when(preparedStatement).setString(6, "P");
+                doNothing().when(preparedStatement).setInt(7, 123456);
+                doNothing().when(preparedStatement).setInt(8, 123456);
+                when(preparedStatement.executeQuery()).thenReturn(rs);
+                when(rs.next()).thenReturn(true, true, false);
+                when(rs.getString("OBJECT_SCHEMA")).thenReturn("DB2INST1", "DB2INST1");
+                when(rs.getString("OBJECT_NAME")).thenReturn("TABLE1", "IDX_NAME");
+                when(rs.getString("OBJECT_TYPE")).thenReturn("TA", "IX");
+                when(rs.getTimestamp("CREATE_TIME")).thenReturn(null, null);
+                when(rs.getInt("COLUMN_COUNT")).thenReturn(2, 1);
+                when(rs.getInt("ROW_COUNT")).thenReturn(11, 11);
+                when(rs.getInt("WIDTH")).thenReturn(21, -1);
+                when(rs.getLong("PAGES")).thenReturn(108L, 108L);
+                when(rs.getString("DISTINCT")).thenReturn("N", "N");
+                when(rs.getString("TABLESPACE_NAME"))
+                        .thenReturn("TABLE41_TABLESPACE", "TABLE41_TABLESPACE");
+                when(rs.getDouble("OVERHEAD")).thenReturn(6.724999904632568, 6.724999904632568);
+                when(rs.getDouble("TRANSFER_RATE"))
+                        .thenReturn(0.03999999910593033, 0.03999999910593033);
+                when(rs.getInt("PREFETCHSIZE")).thenReturn(32, 32);
+                when(rs.getInt("EXTENTSIZE")).thenReturn(32, 32);
+                when(rs.getDouble("CLUSTER")).thenReturn(-1.0, 100.0);
+                when(rs.getLong("NLEAF")).thenReturn(-1L, 1L);
+                when(rs.getInt("NLEVELS")).thenReturn(-1, 1);
+                when(rs.getLong("OVERFLOW")).thenReturn(0L, -1L);
+                when(rs.getLong("FIRSTKEYCARD")).thenReturn(-1L, 3L);
+                when(rs.getLong("FIRST2KEYCARD")).thenReturn(-1L, -1L);
+                when(rs.getLong("FIRST3KEYCARD")).thenReturn(-1L, -1L);
+                when(rs.getLong("FIRST4KEYCARD")).thenReturn(-1L, -1L);
+                when(rs.getLong("SEQUENTIAL_PAGES")).thenReturn(-1L, 0L);
+                when(rs.getInt("DENSITY")).thenReturn(-1, 0);
+                when(rs.getString("STATS_SRC")).thenReturn("1","1");
+                when(rs.getDouble("AVERAGE_SEQUENCE_GAP")).thenReturn(-1.0, 0.0);
+                when(rs.getDouble("AVERAGE_SEQUENCE_FETCH_GAP")).thenReturn(-1.0, -1.0);
+                when(rs.getDouble("AVERAGE_SEQUENCE_PAGES")).thenReturn(-1.0, 0.0);
+                when(rs.getDouble("AVERAGE_SEQUENCE_FETCH_PAGES")).thenReturn(-1.0, -1.0);
+                when(rs.getDouble("AVERAGE_RANDOM_FETCH_PAGES")).thenReturn(-1.0, -1.0);
+                when(rs.getLong("NUMRIDS")).thenReturn(-1L, 11L);
+                when(rs.getLong("NUMRIDS_DELETED")).thenReturn(-1L, 0L);
+                when(rs.getLong("NUM_EMPTY_LEAFS")).thenReturn(-1L, 0L);
+                when(rs.getLong("ACTIVE_BLOCKS")).thenReturn(-1l, -1L);
+                when(rs.getLong("NUM_DATA_PARTS")).thenReturn(1l, -1L);
+                when(rs.getString("NULLKEYS")).thenReturn(null, "Y");
+                doNothing().when(preparedStatement).close();
+                doNothing().when(rs).close();
+
+                // mock SELECT *  FROM T1.EXPLAIN_OPERATOR WHERE EXPLAIN_REQUESTER =
+                preparedStatement = mock(PreparedStatement.class);
+                rs = mock(ResultSet.class);
+                when(connection.prepareStatement(contains("SELECT *  FROM DB2INST1.EXPLAIN_OPERATOR " +
+                        "WHERE EXPLAIN_REQUESTER ="))).thenReturn(preparedStatement);
+                doNothing().when(preparedStatement).setString(1, "DB2INST1");
+                doNothing().when(preparedStatement).setTimestamp(2, null);
+                doNothing().when(preparedStatement).setString(3, "SYSSH200");
+                doNothing().when(preparedStatement).setString(4, "NULLID");
+                doNothing().when(preparedStatement).setString(5, "");
+                doNothing().when(preparedStatement).setString(6, "P");
+                doNothing().when(preparedStatement).setInt(7, 123456);
+                doNothing().when(preparedStatement).setInt(8, 123456);
+                when(preparedStatement.executeQuery()).thenReturn(rs);
+                when(rs.next()).thenReturn(true, true, true, false);
+                when(rs.getString("OPERATOR_TYPE")).thenReturn("RETURN","TBSCAN", "IXSCAN");
+                when(rs.getInt("OPERATOR_ID")).thenReturn(1,2, 3);
+                when(rs.getDouble("TOTAL_COST"))
+                        .thenReturn(6.772822856903076, 6.772822856903076, 0.005563176237046719);
+                doNothing().when(preparedStatement).close();
+                doNothing().when(rs).close();
+
+                // mock SELECT * FROM T1.EXPLAIN_ARGUMENT WHERE EXPLAIN_REQUESTER =
+                preparedStatement = mock(PreparedStatement.class);
+                rs = mock(ResultSet.class);
+                when(connection.prepareStatement(contains("SELECT * FROM DB2INST1.EXPLAIN_ARGUMENT " +
+                        "WHERE EXPLAIN_REQUESTER ="))).thenReturn(preparedStatement);
+                doNothing().when(preparedStatement).setString(1, "DB2INST1");
+                doNothing().when(preparedStatement).setTimestamp(2, null);
+                doNothing().when(preparedStatement).setString(3, "SYSSH200");
+                doNothing().when(preparedStatement).setString(4, "NULLID");
+                doNothing().when(preparedStatement).setString(5, "");
+                doNothing().when(preparedStatement).setString(6, "P");
+                doNothing().when(preparedStatement).setInt(7, 123456);
+                doNothing().when(preparedStatement).setInt(8, 123456);
+                doNothing().when(preparedStatement).setInt(9, 1);
+                when(preparedStatement.executeQuery()).thenReturn(rs);
+                when(rs.next()).thenReturn(true, false);
+                //when(rs.getString("OPERATOR_TYPE")).thenReturn("Return");
+                doNothing().when(preparedStatement).close();
+                doNothing().when(rs).close();
+
+                // mock SELECT *  FROM T1.EXPLAIN_STREAM WHERE EXPLAIN_REQUESTER =
+                preparedStatement = mock(PreparedStatement.class);
+                rs = mock(ResultSet.class);
+                when(connection.prepareStatement(contains("SELECT *  FROM DB2INST1.EXPLAIN_STREAM " +
+                        "WHERE EXPLAIN_REQUESTER ="))).thenReturn(preparedStatement);
+                doNothing().when(preparedStatement).setString(1, "T1");
+                doNothing().when(preparedStatement).setTimestamp(2, null);
+                doNothing().when(preparedStatement).setString(3, "SYSSH200");
+                doNothing().when(preparedStatement).setString(4, "NULLID");
+                doNothing().when(preparedStatement).setString(5, "");
+                doNothing().when(preparedStatement).setString(6, "P");
+                doNothing().when(preparedStatement).setInt(7, 123456);
+                doNothing().when(preparedStatement).setInt(8, 123456);
+                doNothing().when(preparedStatement).setInt(9, 1);
+                when(preparedStatement.executeQuery()).thenReturn(rs);
+                when(rs.next()).thenReturn(true, true, true, true, false);
+                when(rs.getInt("STREAM_ID")).thenReturn(1, 2, 3, 4);
+                when(rs.getString("SOURCE_TYPE")).thenReturn("D", "O", "D", "O");
+                when(rs.getInt("SOURCE_ID")).thenReturn(-1, 3, -1, 2);
+                when(rs.getString("TARGET_TYPE")).thenReturn("O","O", "O", "O");
+                when(rs.getInt("TARGET_ID")).thenReturn(3, 2, 2, 1);
+                when(rs.getString("OBJECT_SCHEMA"))
+                        .thenReturn("DB2INST1", "DB2INST1", "DB2INST1", "DB2INST1");
+                when(rs.getString("OBJECT_NAME")).thenReturn("IDX_NAME", "", "TABLE1", "");
+                when(rs.getDouble("STREAM_COUNT")).thenReturn(11.0, 11.0, 11.0, 11.0);
+                when(rs.getInt("STREAM_NAME")).thenReturn(1, 2, 3, 4);
+                doNothing().when(preparedStatement).close();
+                doNothing().when(rs).close();
+
+                // mock SELECT * FROM T1.EXPLAIN_PREDICATE WHERE EXPLAIN_REQUESTER =
+                preparedStatement = mock(PreparedStatement.class);
+                rs = mock(ResultSet.class);
+                when(connection.prepareStatement(contains("SELECT * FROM DB2INST1.EXPLAIN_PREDICATE " +
+                        "WHERE EXPLAIN_REQUESTER ="))).thenReturn(preparedStatement);
+                doNothing().when(preparedStatement).setString(1, "DB2INST1");
+                doNothing().when(preparedStatement).setTimestamp(2, null);
+                doNothing().when(preparedStatement).setString(3, "SYSSH200");
+                doNothing().when(preparedStatement).setString(4, "NULLID");
+                doNothing().when(preparedStatement).setString(5, "");
+                doNothing().when(preparedStatement).setString(6, "P");
+                doNothing().when(preparedStatement).setInt(7, 123456);
+                doNothing().when(preparedStatement).setInt(8, 123456);
+                when(preparedStatement.executeQuery()).thenReturn(rs);
+                when(rs.next()).thenReturn(true, false);
+                //when(rs.getString("OPERATOR_TYPE")).thenReturn("Return");
+                doNothing().when(preparedStatement).close();
+                doNothing().when(rs).close();
+
+                // 模拟连接和执行存储过程
+                CallableStatement callableStatement = mock(CallableStatement.class);
+                when(connection.prepareCall(String.format("{CALL SYSPROC.SYSINSTALLOBJECTS('EXPLAIN', 'C', NULL, ?)}")))
+                        .thenReturn(callableStatement);
+                doNothing().doThrow(new RuntimeException()).when(callableStatement)
+                        .setString(1, "DB2INST1");
+                when(callableStatement.execute()).thenReturn(true);
+                doNothing().doThrow(new RuntimeException()).when(callableStatement).close();
+
+                break;
+            default:
+                break;
+        }
+
+        // mock 从数据中获取对象名称
+        switch (this.ruleName) {
+            case "Db2_060":
+                rs = mock(ResultSet.class);
+                stringArray = new String[]{"TABLE"};
+                when(metaData.getTables(null, schema, "TABLE60", stringArray)).thenReturn(rs);
+                when(rs.next()).thenReturn(true, false);
+                doNothing().when(rs).close();
+
+                rs = mock(ResultSet.class);
+                stringArray = new String[]{"VIEW"};
+                when(metaData.getTables(null, schema, "TABLE60_VIEW", stringArray))
+                        .thenReturn(rs);
+                when(rs.next()).thenReturn(true, false);
+                doNothing().when(rs).close();
+                break;
+            default:
+                break;
+        }
+
+        return connection;
     }
 
     /***

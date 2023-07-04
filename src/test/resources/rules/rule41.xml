@@ -2,18 +2,22 @@
     <ruleName>Db2_041</ruleName>
     <cases>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">ALTER TABLE TABLE41 RENAME COLUMN age TO ages;</sql>
-            <param>
-                <key>first_key</key>
-                <value>0.01</value>
-            </param>
+            <sql desc="规则匹配" isMatchRule="true" isOnlineAudit="true">ALTER TABLE TABLE41 RENAME COLUMN age TO ages;</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>1</value>
+                </param>
+            </params>
         </case>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">alter table TABLE41 alter age set data type varchar(250);</sql>
-            <param>
-                <key>first_key</key>
-                <value>0.01</value>
-            </param>
+            <sql desc="规则匹配" isMatchRule="true" isOnlineAudit="true">alter table TABLE41 alter age set data type varchar(250);</sql>
+            <params>
+                <param>
+                    <key>first_key</key>
+                    <value>5</value>
+                </param>
+            </params>
         </case>
     </cases>
 </rule>

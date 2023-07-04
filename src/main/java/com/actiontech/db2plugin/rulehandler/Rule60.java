@@ -72,11 +72,8 @@ public class Rule60 extends AbstractRuleHandler {
 
     @Data
     static class RuleListener extends DB2ParserBaseListener {
-
         boolean flag = false;
-
         Connection connection;
-
 
         @Override
         public void enterCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
