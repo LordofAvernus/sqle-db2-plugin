@@ -919,7 +919,7 @@ public class SqlParserUtil {
             ColumnInfo columnInfo;
             switch (ctx.getChild(0).getText().toUpperCase()) {
                 case "ADD":
-                    if ( ctx.alterTableColumnDefinition() == null) {
+                    if (ctx.alterTableColumnDefinition() == null) {
                         return;
                     }
                     String columnName = ctx.alterTableColumnDefinition().columnName().getText().trim().toUpperCase();

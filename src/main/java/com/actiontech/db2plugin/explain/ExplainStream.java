@@ -64,7 +64,7 @@ public class ExplainStream {
             return ExplainObject.buildName(objectSchema, objectName);
         }
     }
-    
+
     public Integer getStreamId() {
         return streamId;
     }

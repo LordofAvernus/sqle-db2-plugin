@@ -2,16 +2,28 @@
     <ruleName>Db2_058</ruleName>
     <cases>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">CREATE INDEX TABLE58_index2 ON TABLE58 (id);</sql>
+            <sql desc="规则匹配" isMatchRule="true" isOnlineAudit="true">
+                CREATE TABLE TABLE58
+                (
+                id  bigint NOT NULL UNIQUE,
+                name varchar(25)
+                );
+                CREATE INDEX TABLE58_index2 ON TABLE58 (id, name);
+            </sql>
         </case>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">
+            <sql desc="规则匹配" isMatchRule="true" isOnlineAudit="true">
+                CREATE TABLE TABLE58
+                (
+                id  bigint NOT NULL,
+                name varchar(25)
+                );
                 alter table TABLE58 add constraint uniq_table58Index unique (id,name);
             </sql>
         </case>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">
-                CREATE TABLE TABLE222
+            <sql desc="规则匹配" isMatchRule="true" isOnlineAudit="true">
+                CREATE TABLE TABLE2
                 (
                 ID integer,
                 TABLE1_ID integer,

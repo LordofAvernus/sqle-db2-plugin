@@ -2,7 +2,7 @@
     <ruleName>Db2_034</ruleName>
     <cases>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">SELECT id FROM DB2INST1.TABLE34;</sql>
+            <sql desc="规则匹配" isMatchRule="true" isOnlineAudit="true">SELECT id FROM TABLE34;</sql>
             <params>
                 <param>
                     <key>first_key</key>
@@ -11,11 +11,11 @@
             </params>
         </case>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">delete from table34 where name = '2';</sql>
+            <sql desc="规则匹配" isMatchRule="true" isOnlineAudit="true">delete from TABLE34 where name = '2';</sql>
             <params>
                 <param>
                     <key>first_key</key>
-                    <value>2</value>
+                    <value>5</value>
                 </param>
             </params>
         </case>

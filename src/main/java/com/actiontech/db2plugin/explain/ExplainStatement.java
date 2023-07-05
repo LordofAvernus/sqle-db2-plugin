@@ -156,5 +156,4 @@ public class ExplainStatement {
         sqlStmt.setInt(7, stmtNo);
         sqlStmt.setInt(8, sectNo);
     }
-
 }
