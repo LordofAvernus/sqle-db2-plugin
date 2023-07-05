@@ -40,7 +40,7 @@ public class Rule4 extends AbstractRuleHandler {
     String name = "Db2_004";
     String desc = "禁止除索引外的drop操作";
     String annotation = "存在误删除的风险；建议在执行DROP操作之前，对数据进行备份以及与业务进行操作确认，防止误操作";
-    String category = RuleConstant.RULE_TYPE_DQL_CONVENTION;
+    String category = RuleConstant.RULE_TYPE_USAGE_SUGGESTION;
     String level = RuleConstant.ERROR;
 
     @Override

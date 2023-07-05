@@ -36,8 +36,8 @@ public class Rule20 extends AbstractRuleHandler {
     String name = "Db2_020";
     String desc = "多个条件OR查询";
     String annotation = "多个条件OR查询可能会导致SQL无法使用正确的索引";
-    String category = RuleConstant.RULE_TYPE_DQL_CONVENTION;
-    String level = RuleConstant.ERROR;
+    String category = RuleConstant.RULE_TYPE_DML_CONVENTION;
+    String level = RuleConstant.NOTICE;
 
     @Override
     public void maintenanceParams() {
