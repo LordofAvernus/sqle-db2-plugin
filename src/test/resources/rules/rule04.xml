@@ -2,16 +2,27 @@
     <ruleName>Db2_004</ruleName>
     <cases>
         <case>
-            <sql desc="规则匹配" isMatchRule="true">DROP TABLE TABLE4;</sql>
+            <sql desc="规则匹配" isMatchRule="true">
+                CREATE TABLE TABLE4(id int);
+                DROP TABLE TABLE4;
+            </sql>
         </case>
         <case>
-            <sql desc="标准SQL">DROP INDEX NAME;</sql>
+            <sql desc="标准SQL">
+                CREATE TABLE TABLE4(id int, name varchar(100));
+                create index NAME ON TABLE4(name);
+                DROP INDEX NAME;
+            </sql>
         </case>
         <case>
             <sql desc="规则匹配" isMatchRule="true">DROP VIEW TABLE4_1;</sql>
         </case>
         <case>
-            <sql desc="标准SQL">DROP INDEX AGE;</sql>
+            <sql desc="标准SQL">
+                CREATE TABLE TABLE4(id int, name varchar(100), age int);
+                create index AGE ON TABLE4(age);
+                DROP INDEX AGE;
+            </sql>
         </case>
     </cases>
 </rule>
