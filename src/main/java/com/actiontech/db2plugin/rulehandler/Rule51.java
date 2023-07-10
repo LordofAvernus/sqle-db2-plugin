@@ -99,7 +99,7 @@ public class Rule51 extends AbstractRuleHandler {
                 }
             }
             if (StringUtils.isNotEmpty(tabName) && StringUtils.isNotEmpty(pkColumn)) {
-                String pkN = "PK_" + tabName;
+                String pkN = RuleConstant.PK + tabName;
                 if (!pkN.equalsIgnoreCase(pkColumn)) {
                     pkBoolean = true;
                 }
@@ -119,15 +119,21 @@ public class Rule51 extends AbstractRuleHandler {
                 if (tree instanceof DB2Parser.AlterTableOptionListContext) {
                     DB2Parser.AlterTableOptionListContext alterTableOptionListContext = (DB2Parser.AlterTableOptionListContext) tree;
                     if (alterTableOptionListContext.ADD() != null) {
-                        List<DB2Parser.ColumnNameContext> columns = alterTableOptionListContext.uniqueConstraint().columnName();
-                        columns.stream().forEach(x -> {
-                            pkName.add(x.identifier1().getText());
-                        });
+                        DB2Parser.UniqueConstraintContext uniqueConstraint = alterTableOptionListContext.uniqueConstraint();
+                        DB2Parser.ConstraintNameContext constraintName = uniqueConstraint.constraintName();
+                        if (constraintName != null) {
+                            pkName.add(constraintName.identifier().getText());
+                        } else {
+                            List<DB2Parser.ColumnNameContext> columns = uniqueConstraint.columnName();
+                            columns.stream().forEach(x -> {
+                                pkName.add(x.identifier1().getText());
+                            });
+                        }
                     }
                 }
             }
             if (CollectionUtils.isNotEmpty(pkName) && StringUtils.isNotEmpty(alterTableName)) {
-                String pkN = "PK_" + alterTableName;
+                String pkN = RuleConstant.PK + alterTableName;
                 pkName.stream().forEach(x -> {
                     if (StringUtils.isNotEmpty(x)) {
                         if (!x.equalsIgnoreCase(pkN)) {
