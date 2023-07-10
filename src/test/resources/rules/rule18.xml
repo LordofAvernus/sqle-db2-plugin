@@ -8,6 +8,7 @@
         </case>
         <case>
             <sql desc="标准SQL">
+                create schema DB2INST1;
                 create table DB2INST1.table18 (id char(8) not null primary key, name char(8));
             </sql>
         </case>
@@ -16,6 +17,7 @@
         </case>
         <case>
             <sql desc="标准SQL">
+                create schema DB2INST1;
                 create table DB2INST1.table18
                 (
                 ID INTEGER primary key NOT NULL,
