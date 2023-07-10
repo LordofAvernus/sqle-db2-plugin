@@ -208,13 +208,25 @@ public class Context {
     public Boolean isExistIndex(String owner, String tableName, String indexName) {
         Boolean flag = Boolean.FALSE;
         try {
-            if (StringUtils.isEmpty(tableName)) {
-                tableName = Db2Util.getTableNameByIndexName(connection.get(), owner, indexName);
+            if (StringUtils.isEmpty(tableName.trim())) {
+                // 先从缓存获取表名
+                List<IndexInfo> indexInfoList = schemas.get(owner).getIndexInfoList();
+                if (CollectionUtils.isNotEmpty(indexInfoList)) {
+                    List<IndexInfo> indexList = indexInfoList.stream()
+                            .filter(q -> q.getIndexName().equalsIgnoreCase(indexName)).collect(Collectors.toList());
+                    if (CollectionUtils.isNotEmpty(indexList)) {
+                        tableName = indexList.get(0).getTableName();
+                    }
+                }
+                if (StringUtils.isEmpty(tableName.trim())) {
+                    tableName = Db2Util.getTableNameByIndexName(connection.get(), owner, indexName);
+                }
             }
 
-            if (!isExistTable(owner, tableName.trim().toUpperCase())) {
+            if (StringUtils.isEmpty(tableName.trim()) || !isExistTable(owner, tableName.trim().toUpperCase())) {
                 return Boolean.FALSE;
             }
+            tableName = tableName.trim().toUpperCase();
 
             List<IndexInfo> indexInfoList = schemas.get(owner.trim().toUpperCase()).getIndexInfoList();
             if (CollectionUtils.isEmpty(indexInfoList)) {
