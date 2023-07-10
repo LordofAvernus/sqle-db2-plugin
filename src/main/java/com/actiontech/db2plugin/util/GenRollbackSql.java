@@ -245,11 +245,12 @@ public class GenRollbackSql {
         if (hasSelect) {
             throw new SqlNotSupportException("目前还不支持为包含SELECT查询的INSERT语句类型生成回滚操作");
         }
-        String table = stmt.getTableName().getSimpleName();
+        String table = stmt.getTableName().getSimpleName().trim().toUpperCase();
         String schema = stmt.getTableSource().getSchema();
         if (StringUtils.isEmpty(schema)) {
             schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getCurrentSchema();
         }
+        schema = schema.trim().toUpperCase();
         List<String> pkList = Db2Util.getPkListByCache(table, schema, connection, sessionId);
         if (pkList.isEmpty()) {
             throw new SqlNotSupportException("在没有主键的表中，不支持生成回滚语句来撤销INSERT语句所做的更改");
