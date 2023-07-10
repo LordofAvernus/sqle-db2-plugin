@@ -198,11 +198,12 @@ public class GenRollbackSql {
         if (affectRowNum == 0) {
             throw new SqlNotSupportException("表不存在或没有数据，不生成回滚语句");
         }
-        String table = deleteStmt.getTableName().getSimpleName();
+        String table = deleteStmt.getTableName().getSimpleName().trim().toUpperCase();
         String schema = deleteStmt.getExprTableSource().getSchema();
         if (StringUtils.isEmpty(schema)) {
             schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getCurrentSchema();
         }
+        schema = schema.trim().toUpperCase();
         String tableAlias = deleteStmt.getTableSource().getAlias();
         LinkedList<HashMap<String, String>> rowList = Db2Util.getRowRecordList(connection, schema, table,
                 tableAlias, deleteStmt.getWhere());
