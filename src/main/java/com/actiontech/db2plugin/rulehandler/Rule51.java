@@ -88,13 +88,16 @@ public class Rule51 extends AbstractRuleHandler {
                     tabName = tableNameContext.identifier().getText();
                 }
                 if (tree instanceof DB2Parser.CreateTableColumnDefinitionContext) {
-                    DB2Parser.CreateTableColumnDefinitionContext context = (DB2Parser.CreateTableColumnDefinitionContext) tree;
-                    if (context.PRIMARY() != null) {
-                        if (context.columnName().identifier1().sqlKeyword() != null) {
-                            pkColumn = context.columnName().identifier1().sqlKeyword().getText();
-                        } else if (context.columnName().identifier1() != null) {
-                            pkColumn = context.columnName().identifier1().getText();
-                        }
+                    DB2Parser.CreateTableColumnDefinitionContext context =
+                            (DB2Parser.CreateTableColumnDefinitionContext) tree;
+                    if (context.PRIMARY() != null && context.columnName().identifier1() != null) {
+                        pkColumn = context.columnName().identifier1().getText();
+                    }
+                }
+                if (tree instanceof DB2Parser.UniqueConstraintContext) {
+                    DB2Parser.UniqueConstraintContext uniqueConstraint = (DB2Parser.UniqueConstraintContext) tree;
+                    if (uniqueConstraint.PRIMARY() != null && uniqueConstraint.constraintName() != null) {
+                        pkColumn = uniqueConstraint.constraintName().identifier().getText();
                     }
                 }
             }
