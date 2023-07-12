@@ -498,6 +498,16 @@ public interface DB2ParserListener extends ParseTreeListener {
 	 */
 	void exitCreateSchemaStatement(DB2Parser.CreateSchemaStatementContext ctx);
 	/**
+	 * Enter a parse tree produced by {@link DB2Parser#authorizationClause}.
+	 * @param ctx the parse tree
+	 */
+	void enterAuthorizationClause(DB2Parser.AuthorizationClauseContext ctx);
+	/**
+	 * Exit a parse tree produced by {@link DB2Parser#authorizationClause}.
+	 * @param ctx the parse tree
+	 */
+	void exitAuthorizationClause(DB2Parser.AuthorizationClauseContext ctx);
+	/**
 	 * Enter a parse tree produced by {@link DB2Parser#createDatabaseStatement}.
 	 * @param ctx the parse tree
 	 */

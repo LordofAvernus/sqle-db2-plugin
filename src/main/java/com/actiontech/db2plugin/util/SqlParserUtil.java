@@ -10,7 +10,6 @@ import com.actiontech.db2plugin.context.*;
 import com.actiontech.db2plugin.enums.JdbcSqlTypeEnum;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
-import com.actiontech.db2plugin.grpc.Table;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
@@ -273,29 +272,6 @@ public class SqlParserUtil {
         }
     }
 
-    public static List<Table> extractTableFromSql(String sql, String currentSchema) {
-        List<Table> tables = new ArrayList<>();
-
-        SQLStatement stmt = SQLUtils.parseSingleStatement(sql, RuleConstant.DB_TYPE);
-        TableVisitor visitor = new TableVisitor();
-        stmt.accept(visitor);
-        List<SQLExprTableSource> tablesSources = visitor.getTables();
-
-        for (SQLExprTableSource tableSource : tablesSources) {
-            //  获取表名
-            String tableName = normalizeName(tableSource.getTableName());
-            //  获取库名
-            String schemaName = normalizeName((tableSource.getSchema()));
-
-            Table table = Table.newBuilder().setName(tableName).setSchema(StringUtils.isNotEmpty(schemaName) ? schemaName : currentSchema).build();
-
-            if (!tables.stream().anyMatch(t -> t.equals(table))) {
-                tables.add(table);
-            }
-        }
-        return tables;
-    }
-
     /***
      * 解析sql
      * @param sql sql语句
@@ -380,7 +356,8 @@ public class SqlParserUtil {
         if (CollectionUtils.isNotEmpty(list)) {
             sqlParserResult.setParserTypeEnum(ParserTypeEnum.DRUID);
             for (SQLStatement sqlStatement : list) {
-                if (sqlStatement instanceof SQLCreateStatement || sqlStatement instanceof SQLAlterStatement || sqlStatement instanceof SQLDropStatement) {
+                if (sqlStatement instanceof SQLCreateStatement || sqlStatement instanceof SQLAlterStatement
+                        || sqlStatement instanceof SQLDropStatement) {
                     sqlParserResult.setSqlTypeEnum(SqlTypeEnum.DDL);
                     return sqlParserResult;
                 }
@@ -388,7 +365,8 @@ public class SqlParserUtil {
                     sqlParserResult.setSqlTypeEnum(SqlTypeEnum.DCL);
                     return sqlParserResult;
                 }
-                if (sqlStatement instanceof SQLInsertStatement || sqlStatement instanceof SQLUpdateStatement || sqlStatement instanceof SQLDeleteStatement || sqlStatement instanceof SQLSelectStatement) {
+                if (sqlStatement instanceof SQLInsertStatement || sqlStatement instanceof SQLUpdateStatement
+                        || sqlStatement instanceof SQLDeleteStatement || sqlStatement instanceof SQLSelectStatement) {
                     sqlParserResult.setSqlTypeEnum(SqlTypeEnum.DML);
                     return sqlParserResult;
                 }

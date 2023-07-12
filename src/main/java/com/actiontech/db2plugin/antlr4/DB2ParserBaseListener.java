@@ -604,6 +604,18 @@ public class DB2ParserBaseListener implements DB2ParserListener {
 	 *
 	 * <p>The default implementation does nothing.</p>
 	 */
+	@Override public void enterAuthorizationClause(DB2Parser.AuthorizationClauseContext ctx) { }
+	/**
+	 * {@inheritDoc}
+	 *
+	 * <p>The default implementation does nothing.</p>
+	 */
+	@Override public void exitAuthorizationClause(DB2Parser.AuthorizationClauseContext ctx) { }
+	/**
+	 * {@inheritDoc}
+	 *
+	 * <p>The default implementation does nothing.</p>
+	 */
 	@Override public void enterCreateDatabaseStatement(DB2Parser.CreateDatabaseStatementContext ctx) { }
 	/**
 	 * {@inheritDoc}

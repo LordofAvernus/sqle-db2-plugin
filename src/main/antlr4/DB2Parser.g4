@@ -478,8 +478,12 @@ createAuxiliaryTableStatement
 
 createSchemaStatement
     : (
-    CREATE SCHEMA schemaName (authorization authId=identifier)?
+    CREATE SCHEMA schemaName (authorizationClause)?
     )
+    ;
+
+authorizationClause
+    : AUTHORIZATION identifier
     ;
 
 createDatabaseStatement

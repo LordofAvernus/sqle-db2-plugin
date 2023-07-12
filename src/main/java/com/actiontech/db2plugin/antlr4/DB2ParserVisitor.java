@@ -305,6 +305,12 @@ public interface DB2ParserVisitor<T> extends ParseTreeVisitor<T> {
 	 */
 	T visitCreateSchemaStatement(DB2Parser.CreateSchemaStatementContext ctx);
 	/**
+	 * Visit a parse tree produced by {@link DB2Parser#authorizationClause}.
+	 * @param ctx the parse tree
+	 * @return the visitor result
+	 */
+	T visitAuthorizationClause(DB2Parser.AuthorizationClauseContext ctx);
+	/**
 	 * Visit a parse tree produced by {@link DB2Parser#createDatabaseStatement}.
 	 * @param ctx the parse tree
 	 * @return the visitor result

@@ -4289,6 +4289,10 @@ XMLTABLE
 	: X M L T A B L E
 	;
 
+AUTHORIZATION
+    : A U T H O R I Z A T I O N
+    ;
+
 //end of sql table functions
 /*
 G_CHAR
