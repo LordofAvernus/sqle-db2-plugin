@@ -88,7 +88,8 @@ public class Rule51 extends AbstractRuleHandler {
                     tabName = tableNameContext.identifier().getText();
                 }
                 if (tree instanceof DB2Parser.CreateTableColumnDefinitionContext) {
-                    DB2Parser.CreateTableColumnDefinitionContext context = (DB2Parser.CreateTableColumnDefinitionContext) tree;
+                    DB2Parser.CreateTableColumnDefinitionContext context
+                            = (DB2Parser.CreateTableColumnDefinitionContext) tree;
                     if (context.PRIMARY() != null) {
                         if (context.columnName().identifier1().sqlKeyword() != null) {
                             pkColumn = context.columnName().identifier1().sqlKeyword().getText();
@@ -117,8 +118,10 @@ public class Rule51 extends AbstractRuleHandler {
                     alterTableName = alterTableNameContext.identifier().getText();
                 }
                 if (tree instanceof DB2Parser.AlterTableOptionListContext) {
-                    DB2Parser.AlterTableOptionListContext alterTableOptionListContext = (DB2Parser.AlterTableOptionListContext) tree;
-                    if (alterTableOptionListContext.ADD() != null) {
+                    DB2Parser.AlterTableOptionListContext alterTableOptionListContext
+                            = (DB2Parser.AlterTableOptionListContext) tree;
+                    if (alterTableOptionListContext.ADD() != null
+                            && alterTableOptionListContext.uniqueConstraint() != null) {
                         List<DB2Parser.ColumnNameContext> columns = alterTableOptionListContext.uniqueConstraint().columnName();
                         columns.stream().forEach(x -> {
                             pkName.add(x.identifier1().getText());

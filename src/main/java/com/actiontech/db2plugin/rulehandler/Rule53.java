@@ -99,7 +99,7 @@ public class Rule53 extends AbstractRuleHandler {
         public void enterAlterTableOptionList(DB2Parser.AlterTableOptionListContext ctx) {
             if (ctx.ADD() != null) {
                 DB2Parser.UniqueConstraintContext uniqueConstraint = ctx.uniqueConstraint();
-                if (uniqueConstraint.UNIQUE() != null) {
+                if (uniqueConstraint != null && uniqueConstraint.UNIQUE() != null) {
                     if (uniqueConstraint.UNIQUE().getText().toUpperCase().equals(RuleConstant.CONSTANT_UNIQUE)) {
                         uniqueName = uniqueConstraint.constraintName().identifier().getText();
                     }

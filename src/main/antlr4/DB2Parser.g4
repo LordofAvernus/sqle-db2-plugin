@@ -149,6 +149,7 @@ sqlStatement
 	| valuesIntoStatement
 	| wheneverStatement
 	)
+	(NULL)?
 	(SQL_STATEMENT_TERMINATOR+ | SEMICOLON+ | (END_EXEC DOT?) | EOF)
 	;
 
