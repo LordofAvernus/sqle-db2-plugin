@@ -67,7 +67,8 @@ public class Rule13 extends AbstractRuleHandler {
             }
             if (sqlStatement instanceof SQLInsertStatement) {
                 SQLInsertStatement sqlInsertStatement = (SQLInsertStatement) sqlStatement;
-                if (sqlInsertStatement.getQuery() != null || sqlInsertStatement.getQuery().getQuery() != null) {
+                if (sqlInsertStatement.getQuery() != null ||
+                        (sqlInsertStatement.getQuery() != null && sqlInsertStatement.getQuery().getQuery() != null)) {
                     SQLSelectQuery query = sqlInsertStatement.getQuery().getQuery();
                     DB2SelectQueryBlock queryBlock = (DB2SelectQueryBlock) query;
                     String queryWhere = queryBlock.getWhere().toString();

@@ -69,7 +69,8 @@ public class Rule21 extends AbstractRuleHandler {
             }
             if (sqlStatement instanceof SQLInsertStatement) {
                 SQLInsertStatement sqlInsertStatement = (SQLInsertStatement) sqlStatement;
-                if (sqlInsertStatement.getQuery() != null || sqlInsertStatement.getQuery().getQuery() != null) {
+                if (sqlInsertStatement.getQuery() != null ||
+                        (sqlInsertStatement.getQuery() != null && sqlInsertStatement.getQuery().getQuery() != null)) {
                     SQLSelectQuery query = sqlInsertStatement.getQuery().getQuery();
                     if (query instanceof DB2SelectQueryBlock) {
                         DB2SelectQueryBlock queryBlock = (DB2SelectQueryBlock) query;
