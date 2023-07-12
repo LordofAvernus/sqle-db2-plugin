@@ -4243,6 +4243,7 @@ columnAlterationOptionList
 	| (SET defaultClause)
 	| (SET INLINE LENGTH INTEGERLITERAL)
 	| (SET GENERATED (ALWAYS | (BY DEFAULT)) identityAlteration?)
+	| (SET NOT NULL)
 	| (identityAlteration)
 	| (SET GENERATED ALWAYS? (asRowTransactionTimestampClause | asRowTransactionStartIDClause))
 	| (DROP (DEFAULT | NOT NULL))
