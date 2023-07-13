@@ -91,6 +91,9 @@ public class Rule15 extends AbstractRuleHandler {
         @Override
         public Object visitIdentifier(DB2Parser.IdentifierContext ctx) {
             String name = ctx.getText();
+            if (ctx.sqlKeyword() != null) {
+                return super.visitIdentifier(ctx);
+            }
             objectNames.add(name);
             return super.visitIdentifier(ctx);
         }
@@ -98,6 +101,9 @@ public class Rule15 extends AbstractRuleHandler {
         @Override
         public Object visitIdentifier1(DB2Parser.Identifier1Context ctx) {
             String name = ctx.getText();
+            if (ctx.sqlKeyword() != null) {
+                return super.visitIdentifier1(ctx);
+            }
             objectNames.add(name);
             return super.visitIdentifier1(ctx);
         }
@@ -110,16 +116,7 @@ public class Rule15 extends AbstractRuleHandler {
         }
 
         @Override
-        public Object visitSqlKeyword(DB2Parser.SqlKeywordContext ctx) {
-            String name = ctx.getText();
-            objectNames.add(name);
-            return super.visitSqlKeyword(ctx);
-        }
-
-
-        @Override
         public Object visitSqlRoutineBody(DB2Parser.SqlRoutineBodyContext ctx) {
-            String text = ctx.getText();
             List<DB2Parser.ProbablySQLPLContext> probablySQLPL = ctx.probablySQLPL();
             if (CollectionUtils.isNotEmpty(probablySQLPL)) {
                 for (DB2Parser.ProbablySQLPLContext probably : probablySQLPL) {
@@ -229,6 +226,5 @@ public class Rule15 extends AbstractRuleHandler {
             objectNames.add(name);
             return super.visitFunctionName(ctx);
         }
-
     }
 }
