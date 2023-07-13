@@ -63,7 +63,8 @@ public class SqlParserUtil {
         int start = 0;
         boolean inBlock = false;
         while (token != Token.EOF) {
-            if ((token == Token.IDENTIFIER || token == Token.BEGIN) && lexer.stringVal().equalsIgnoreCase(BEGIN_TOKEN)) {
+            if ((token == Token.IDENTIFIER || token == Token.BEGIN)
+                    && lexer.stringVal().equalsIgnoreCase(BEGIN_TOKEN)) {
                 inBlock = true;
             }
             if ((token == Token.IDENTIFIER || token == Token.END) && lexer.stringVal().equalsIgnoreCase(END_TOKEN)) {
@@ -147,7 +148,8 @@ public class SqlParserUtil {
             ParseTree tree = parser.sqlStatement();
             Db2SqlVisitor visitor = new Db2SqlVisitor();
             visitor.visit(tree);
-            return visitor.parameterizeSql.toString();
+            return visitor.parameterizeSql.toString().replaceAll("\\s+\\(", "(")
+                    .replaceAll("\\(\\s+", "(").replaceAll("\\s+\\)", ")");
         } catch (Throwable e) {
             throw e;
         } finally {
@@ -245,30 +247,10 @@ public class SqlParserUtil {
         private Boolean hasSyntaxError = false;
 
         @Override
-        public void syntaxError(Recognizer<?, ?> recognizer, Object offendingSymbol, int line, int charPositionInLine, String msg, RecognitionException e) {
+        public void syntaxError(Recognizer<?, ?> recognizer, Object offendingSymbol, int line,
+                                int charPositionInLine, String msg, RecognitionException e) {
             log.warn("Syntax error at line " + line + ", position " + charPositionInLine + ": " + msg);
             hasSyntaxError = true;
-        }
-    }
-
-    /**
-     * DB2 里面库表对象命名可能是两种形式，一种是双引号包裹，另一种是无双引号包裹。例如: "t1", t1 都是可行的。
-     * 区别:
-     * 在 DB2 里默认是不区分大小写的, t1、T1 在数据库里都是指代的T1, 即转化为大写形式；只有带双引号才显式的申明大小写，
-     * 即 "t1" 在数据库里为t1, "T1" 在数据库里为T1。另外对象名为数据库关键字时也必须使用双引号, 不过一般不建议这么用。
-     */
-    public static String normalizeName(String name) {
-        if (name == null) {
-            return null;
-        } else {
-            if (name.length() > 2) {
-                char c0 = name.charAt(0);
-                char x0 = name.charAt(name.length() - 1);
-                if (c0 == '"' && x0 == '"') {
-                    return name.substring(1, name.length() - 1);
-                }
-            }
-            return name.toUpperCase();
         }
     }
 
@@ -413,13 +395,20 @@ public class SqlParserUtil {
                 return originalText;
             }
             // 数值替换为?
-            if (node.getSymbol().getType() == 2237 || node.getSymbol().getType() == 2238 || node.getSymbol().getType() == 2239 || node.getSymbol().getType() == 1638 || node.getSymbol().getType() == 1782) {
+            if (node.getSymbol().getType() == 2237 || node.getSymbol().getType() == 2238
+                    || node.getSymbol().getType() == 2239 || node.getSymbol().getType() == 1638
+                    || node.getSymbol().getType() == 1782 || node.getSymbol().getType() == 21
+                    || node.getSymbol().getType() == 22) {
+                if (node.getSymbol().getType() == 21) {
+                    parameterizeSql.append(" ");
+                }
                 parameterizeSql.append("?").append(" ");
                 return "?";
             } else if (node.getSymbol().getType() == -1) {
                 parameterizeSql.append(RuleConstant.SEMICOLON);
             } else {
-                if (!originalText.equals(RuleConstant.SEMICOLON) && !originalText.equalsIgnoreCase("<EOF>")) {
+                if (!originalText.equals(RuleConstant.SEMICOLON)
+                        && !originalText.equalsIgnoreCase("<EOF>")) {
                     if (parameterizeSql.length() > 0 && parameterizeSql.charAt(parameterizeSql.length() - 1) == ' ') {
                         parameterizeSql.deleteCharAt(parameterizeSql.length() - 1);
                     }
@@ -428,6 +417,19 @@ public class SqlParserUtil {
                     }
                     parameterizeSql.append(originalText.trim());
                 }
+            }
+            switch (originalText) {
+                case ">":
+                case ">=":
+                case "<":
+                case "<=":
+                case "=":
+                case "<>":
+                case "!=":
+                    parameterizeSql.append(RuleConstant.BLANK_SPACE);
+                    break;
+                default:
+                    break;
             }
             return originalText;
         }
