@@ -16,10 +16,7 @@ import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.tree.ParseTree;
 import org.apache.commons.collections4.CollectionUtils;
 
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 /**
  * 审核规则15
@@ -62,10 +59,16 @@ public class Rule15 extends AbstractRuleHandler {
         visitor.visit(tree);
         // 获取数据库对象
         Set<String> objectNames = visitor.getObjectNames();
+        List<String> list = visitor.getList();
+        if (CollectionUtils.isNotEmpty(list)) {
+            for (String name : list) {
+                objectNames.remove(name);
+            }
+        }
         if (CollectionUtils.isNotEmpty(objectNames)) {
             for (String objectName : objectNames) {
                 if (CommonUtil.isDb2Keywords(objectName)) {
-                    return new Response(level,desc);
+                    return new Response(level, desc);
                 }
             }
         }
@@ -75,13 +78,22 @@ public class Rule15 extends AbstractRuleHandler {
     static class ObjectNameVisitor extends DB2ParserBaseVisitor {
         private final Set<String> objectNames = new HashSet<>();
 
+        private List<String> list = new ArrayList<>();
+
         public Set<String> getObjectNames() {
             return objectNames;
+        }
+
+        public List<String> getList() {
+            return list;
         }
 
         @Override
         public Object visitIdentifier(DB2Parser.IdentifierContext ctx) {
             String name = ctx.getText();
+            if (ctx.sqlKeyword() != null) {
+                return super.visitIdentifier(ctx);
+            }
             objectNames.add(name);
             return super.visitIdentifier(ctx);
         }
@@ -89,6 +101,9 @@ public class Rule15 extends AbstractRuleHandler {
         @Override
         public Object visitIdentifier1(DB2Parser.Identifier1Context ctx) {
             String name = ctx.getText();
+            if (ctx.sqlKeyword() != null) {
+                return super.visitIdentifier1(ctx);
+            }
             objectNames.add(name);
             return super.visitIdentifier1(ctx);
         }
@@ -101,10 +116,17 @@ public class Rule15 extends AbstractRuleHandler {
         }
 
         @Override
-        public Object visitSqlKeyword(DB2Parser.SqlKeywordContext ctx) {
-            String name = ctx.getText();
-            objectNames.add(name);
-            return super.visitSqlKeyword(ctx);
+        public Object visitSqlRoutineBody(DB2Parser.SqlRoutineBodyContext ctx) {
+            List<DB2Parser.ProbablySQLPLContext> probablySQLPL = ctx.probablySQLPL();
+            if (CollectionUtils.isNotEmpty(probablySQLPL)) {
+                for (DB2Parser.ProbablySQLPLContext probably : probablySQLPL) {
+                    if (probably.identifier() != null) {
+                        String name = probably.identifier().getText();
+                        list.add(name);
+                    }
+                }
+            }
+            return super.visitSqlRoutineBody(ctx);
         }
 
         @Override
@@ -204,6 +226,5 @@ public class Rule15 extends AbstractRuleHandler {
             objectNames.add(name);
             return super.visitFunctionName(ctx);
         }
-
     }
 }

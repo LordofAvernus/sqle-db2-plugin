@@ -76,7 +76,7 @@ public class Rule47 extends AbstractRuleHandler {
                 for (int i = 0; i < split.length; i++) {
                     if (CollectionUtils.isNotEmpty(result)) {
                         for (String type : result) {
-                            if (type.contains(split[i].toLowerCase())) {
+                            if (type.equalsIgnoreCase(split[i])) {
                                 response.setLevel(level);
                                 response.setMessage(desc);
                                 return response;
@@ -106,8 +106,12 @@ public class Rule47 extends AbstractRuleHandler {
                     = ctx.createTableColumnDefinition();
             if (CollectionUtils.isNotEmpty(tableColumnDefinition)) {
                 List<String> dateType = new ArrayList<>();
-                tableColumnDefinition.forEach(s ->{
-                    dateType.add(s.dataType().getText().toLowerCase());
+                tableColumnDefinition.forEach(s -> {
+                    String type = s.dataType().getText().toLowerCase();
+                    if (type.contains("(")) {
+                        type = type.substring(0, type.indexOf("("));
+                    }
+                    dateType.add(type);
                 });
                 result = dateType;
             }
@@ -121,7 +125,7 @@ public class Rule47 extends AbstractRuleHandler {
                         = columnAlterationContext.columnAlterationOptionList();
                 if (CollectionUtils.isNotEmpty(list)) {
                     List<String> dateType = new ArrayList<>();
-                    list.forEach(s ->{
+                    list.forEach(s -> {
                         dateType.add(s.alteredDataType().getText().toLowerCase());
                     });
                     result = dateType;
