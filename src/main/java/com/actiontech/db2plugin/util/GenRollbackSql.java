@@ -15,6 +15,7 @@ import com.alibaba.druid.sql.ast.statement.*;
 import com.alibaba.druid.sql.dialect.db2.ast.stmt.DB2CreateTableStatement;
 import com.alibaba.druid.sql.parser.ParserException;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
 import org.apache.logging.log4j.util.Strings;
 
@@ -198,11 +199,12 @@ public class GenRollbackSql {
         if (affectRowNum == 0) {
             throw new SqlNotSupportException("表不存在或没有数据，不生成回滚语句");
         }
-        String table = deleteStmt.getTableName().getSimpleName();
+        String table = deleteStmt.getTableName().getSimpleName().trim().toUpperCase();
         String schema = deleteStmt.getExprTableSource().getSchema();
         if (StringUtils.isEmpty(schema)) {
             schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getCurrentSchema();
         }
+        schema = schema.trim().toUpperCase();
         String tableAlias = deleteStmt.getTableSource().getAlias();
         LinkedList<HashMap<String, String>> rowList = Db2Util.getRowRecordList(connection, schema, table,
                 tableAlias, deleteStmt.getWhere());
@@ -245,11 +247,12 @@ public class GenRollbackSql {
         if (hasSelect) {
             throw new SqlNotSupportException("目前还不支持为包含SELECT查询的INSERT语句类型生成回滚操作");
         }
-        String table = stmt.getTableName().getSimpleName();
+        String table = stmt.getTableName().getSimpleName().trim().toUpperCase();
         String schema = stmt.getTableSource().getSchema();
         if (StringUtils.isEmpty(schema)) {
             schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getCurrentSchema();
         }
+        schema = schema.trim().toUpperCase();
         List<String> pkList = Db2Util.getPkListByCache(table, schema, connection, sessionId);
         if (pkList.isEmpty()) {
             throw new SqlNotSupportException("在没有主键的表中，不支持生成回滚语句来撤销INSERT语句所做的更改");
@@ -285,12 +288,13 @@ public class GenRollbackSql {
     }
 
     private static String getUpdateStmtRollbackSql(SQLUpdateStatement stmt) throws Throwable {
-        String table = stmt.getTableName().getSimpleName();
+        String table = stmt.getTableName().getSimpleName().trim().toUpperCase();
         SQLExprTableSource tableSource = (SQLExprTableSource) stmt.getTableSource();
         String schema = tableSource.getSchema();
         if (StringUtils.isEmpty(schema)) {
             schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getCurrentSchema();
         }
+        schema = schema.trim().toUpperCase();
         List<String> pkList = Db2Util.getPkListByCache(table, schema, connection, sessionId);
         if (pkList.isEmpty()) {
             throw new SqlNotSupportException("在没有主键的表中，不支持生成回滚语句来撤销UPDATE语句所做的更改");
@@ -299,7 +303,7 @@ public class GenRollbackSql {
         for (String pk : pkList) {
             pkListMap.put(pk, true);
         }
-        int affectRowNum = Db2Util.estimateSqlAffectRows(connection, stmt.toString());
+        int affectRowNum = Db2Util.estimateSqlAffectRows(connection, stmt.toString().toUpperCase());
         int maxRollbackRowNum = Db2PluginGrpcServer.sessionMap.get(sessionId).getMaxRollbackRowNum();
         if (maxRollbackRowNum != -1 && affectRowNum > maxRollbackRowNum) {
             throw new SqlNotSupportException(String.format("当受影响的行数超过了预设的最大值%d时,系统将不生成回滚语句",
@@ -308,6 +312,9 @@ public class GenRollbackSql {
         String tableAlias = tableSource.getAlias();
         LinkedList<HashMap<String, String>> rowList = Db2Util.getRowRecordList(connection, schema, table, tableAlias,
                 stmt.getWhere());
+        if (CollectionUtils.isEmpty(rowList)) {
+            return "";
+        }
         List<String> colNameList = Db2Util.getTableColumnListByCache(connection, sessionId, schema, table);
         List<SQLUpdateSetItem> setItemList = stmt.getItems();
         HashMap<String, String> oldSetList = new HashMap<>();

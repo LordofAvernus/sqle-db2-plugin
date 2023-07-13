@@ -73,7 +73,7 @@ public class Rule42 extends AbstractRuleHandler {
                 for (String size : list) {
                     Long tableSize = Long.valueOf(size);
                     if (tableSize > 0) {
-                        value = value * 1024 * 1024 * 1024;
+                        value = value * 1024 * 1024;
                         if (tableSize > value) {
                             response.setLevel(level);
                             response.setMessage(desc);
