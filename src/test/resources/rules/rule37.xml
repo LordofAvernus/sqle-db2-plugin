@@ -39,13 +39,13 @@
         </case>
         <case>
             <sql desc="标准SQL">
-                CREATE TABLE test.my_table (id INTEGER PRIMARY KEY,name VARCHAR(50));
-                CREATE INDEX test.my_index ON my_table (name);
+                CREATE TABLE my_table (id INTEGER PRIMARY KEY,name VARCHAR(50));
+                CREATE INDEX my_index ON my_table (name);
             </sql>
         </case>
         <case>
             <sql desc="标准SQL">
-                CREATE TABLE test.my_table (id INTEGER PRIMARY KEY,name VARCHAR(50));
+                CREATE TABLE my_table (id INTEGER PRIMARY KEY,name VARCHAR(50));
             </sql>
         </case>
     </cases>
