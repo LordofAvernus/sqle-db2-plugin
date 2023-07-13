@@ -120,6 +120,7 @@ public class RuleConstant {
     public static final String VIEW = "VIEW";
     public static final String TABLE_NAME = "TABLE_NAME";
     public static final String SCHEMA = "sys";
+    public static final String PK = "PK_";
 
 
     /**
