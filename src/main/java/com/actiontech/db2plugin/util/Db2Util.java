@@ -892,7 +892,7 @@ public class Db2Util {
         try {
             statement = conn.createStatement();
             resultSet = statement.executeQuery(sql);
-            if (resultSet.next()) {
+            if (resultSet != null && resultSet.next()) {
                 count = resultSet.getInt(1);
                 return count;
             }
