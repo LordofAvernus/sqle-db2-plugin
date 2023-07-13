@@ -2671,7 +2671,7 @@ createFunctionStatementInlineSqlScalarOptions
 compiledSqlScalarFunctionDefinition
 	: (
 	RETURNS functionDataType versionOption?
-	createFunctionStatementCompiledSqlScalarOptions+
+	createFunctionStatementCompiledSqlScalarOptions*
 	sqlRoutineBody
 	)
 	;

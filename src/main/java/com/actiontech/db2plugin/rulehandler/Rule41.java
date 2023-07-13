@@ -74,7 +74,7 @@ public class Rule41 extends AbstractRuleHandler {
                 tableSize = Long.valueOf(listener.tableSize);
             }
             if (tableSize > 0) {
-                value = value * 1024 * 1024 * 1024;
+                value = value * 1024 * 1024;
                 if (tableSize > value) {
                     response.setLevel(level);
                     response.setMessage(desc);

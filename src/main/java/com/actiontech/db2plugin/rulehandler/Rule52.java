@@ -81,14 +81,20 @@ public class Rule52 extends AbstractRuleHandler {
         public void enterSingleTableReference(DB2Parser.SingleTableReferenceContext ctx) {
             DB2Parser.TableNameContext tableNameContext = ctx.tableName();
             DB2Parser.CorrelationNameContext correlationNameContext = ctx.correlationName();
-            if (tableNameContext != null && correlationNameContext != null) {
+            String correlationName = "";
+            if (tableNameContext != null) {
                 Map<String, String> mapHashMap = new HashMap<>(64);
                 if (tableNameContext.schemaName() != null) {
                     mapHashMap.put(tableNameContext.identifier().getText(), tableNameContext.schemaName().getText());
                 } else {
                     mapHashMap.put(tableNameContext.identifier().getText(), "");
                 }
-                map.put(correlationNameContext.getText(), mapHashMap);
+                if (correlationNameContext == null) {
+                    correlationName = tableNameContext.identifier().getText();
+                } else {
+                    correlationName = correlationNameContext.getText();
+                }
+                map.put(correlationName, mapHashMap);
             }
         }
 

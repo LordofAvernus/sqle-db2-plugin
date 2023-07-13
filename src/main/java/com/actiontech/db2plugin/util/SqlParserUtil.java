@@ -1243,7 +1243,6 @@ public class SqlParserUtil {
             List<String> schemaAndTableName = getSchemaAndTableName(tableName);
             schemaName = schemaAndTableName.get(0);
             tableName = schemaAndTableName.get(1);
-
             TableInfo tableInfo;
             String finalTableName = tableName;
             if (!this.context.getSchemas().containsKey(schemaName.trim().toUpperCase())) {
@@ -1354,6 +1353,14 @@ public class SqlParserUtil {
                     schemaName = this.context.getCurrentSchema().get();
                 } else {
                     schemaName = tableNameContext.schemaName().getText().trim().toUpperCase();
+                    if (StringUtils.isNotEmpty(schemaName)) {
+                        // 校验schema是否存在
+                        Boolean existSchema = context.isExistSchema(schemaName.trim().toUpperCase());
+                        if (!existSchema) {
+                            contextResponse.setCode(0);
+                            contextResponse.setMessage(String.format("schema:%s不存在", schemaName));
+                        }
+                    }
                 }
                 String tableName = tableNameContext.getText()
                         .replaceAll(schemaName, "")
@@ -1376,6 +1383,14 @@ public class SqlParserUtil {
                 schemaName = this.context.getCurrentSchema().get();
             } else {
                 schemaName = tableNameContext.schemaName().getText();
+                if (StringUtils.isNotEmpty(schemaName.trim())) {
+                    // 校验schema是否存在
+                    Boolean existSchema = context.isExistSchema(schemaName.trim().toUpperCase());
+                    if (!existSchema) {
+                        contextResponse.setCode(0);
+                        contextResponse.setMessage(String.format("schema:%s不存在", schemaName));
+                    }
+                }
             }
 
             // 校验表是否存在
@@ -1423,6 +1438,14 @@ public class SqlParserUtil {
                     schemaName = this.context.getCurrentSchema().get();
                 } else {
                     schemaName = tableNameContextOld.schemaName().getText().trim().toUpperCase();
+                    if (StringUtils.isNotEmpty(schemaName)) {
+                        // 校验schema是否存在
+                        Boolean existSchema = context.isExistSchema(schemaName.trim().toUpperCase());
+                        if (!existSchema) {
+                            contextResponse.setCode(0);
+                            contextResponse.setMessage(String.format("schema:%s不存在", schemaName));
+                        }
+                    }
                 }
                 tableNameOld = tableNameContextOld.getText();
                 if (!this.context.isExistTable(schemaName, tableNameOld)) {
@@ -1434,6 +1457,14 @@ public class SqlParserUtil {
                     schemaName = this.context.getCurrentSchema().get();
                 } else {
                     schemaName = tableNameContextNew.schemaName().getText().trim().toUpperCase();
+                    if (StringUtils.isNotEmpty(schemaName)) {
+                        // 校验schema是否存在
+                        Boolean existSchema = context.isExistSchema(schemaName.trim().toUpperCase());
+                        if (!existSchema) {
+                            contextResponse.setCode(0);
+                            contextResponse.setMessage(String.format("schema:%s不存在", schemaName));
+                        }
+                    }
                 }
                 tableNameNew = tableNameContextNew.getText();
                 if (this.context.isExistTable(schemaName, tableNameNew)) {
@@ -1452,6 +1483,14 @@ public class SqlParserUtil {
                     schemaName = this.context.getCurrentSchema().get();
                 } else {
                     schemaName = indexNameContextOld.schemaName().getText().trim().toUpperCase();
+                    if (StringUtils.isNotEmpty(schemaName)) {
+                        // 校验schema是否存在
+                        Boolean existSchema = context.isExistSchema(schemaName.trim().toUpperCase());
+                        if (!existSchema) {
+                            contextResponse.setCode(0);
+                            contextResponse.setMessage(String.format("schema:%s不存在", schemaName));
+                        }
+                    }
                 }
                 indexNameOld = indexNameContextOld.getText();
                 String finalIndexNameOld = indexNameOld;
@@ -1468,6 +1507,14 @@ public class SqlParserUtil {
                     schemaName = this.context.getCurrentSchema().get();
                 } else {
                     schemaName = indexNameContextNew.schemaName().getText().trim().toUpperCase();
+                    if (StringUtils.isNotEmpty(schemaName)) {
+                        // 校验schema是否存在
+                        Boolean existSchema = context.isExistSchema(schemaName.trim().toUpperCase());
+                        if (!existSchema) {
+                            contextResponse.setCode(0);
+                            contextResponse.setMessage(String.format("schema:%s不存在", schemaName));
+                        }
+                    }
                 }
                 String finalIndexNameNew = indexNameNew;
                 indexInfoList = this.context.getSchemas().get(schemaName).getIndexInfoList()
@@ -1489,6 +1536,14 @@ public class SqlParserUtil {
                 schemaName = this.context.getCurrentSchema().get().trim().toUpperCase();
             } else {
                 schemaName = indexNameContext.schemaName().getText().trim().toUpperCase();
+                if (StringUtils.isNotEmpty(schemaName)) {
+                    // 校验schema是否存在
+                    Boolean existSchema = context.isExistSchema(schemaName.trim().toUpperCase());
+                    if (!existSchema) {
+                        contextResponse.setCode(0);
+                        contextResponse.setMessage(String.format("schema:%s不存在", schemaName));
+                    }
+                }
             }
             indexName = indexNameContext.getText().trim().toUpperCase();
             if (this.context.getSchemas().get(schemaName) == null) {
@@ -1519,6 +1574,14 @@ public class SqlParserUtil {
             if (tableNameSplit.length == 2) {
                 result.add(tableNameSplit[0].trim().toUpperCase());
                 result.add(tableNameSplit[1].trim().toUpperCase());
+                if (StringUtils.isNotEmpty(tableNameSplit[0].trim())) {
+                    // 校验schema是否存在
+                    Boolean existSchema = context.isExistSchema(tableNameSplit[0].trim().toUpperCase());
+                    if (!existSchema) {
+                        contextResponse.setCode(0);
+                        contextResponse.setMessage(String.format("schema:%s不存在", tableNameSplit[0].trim()));
+                    }
+                }
             }
             return result;
         }
