@@ -350,7 +350,7 @@ public class RuleUnitTest {
                 doNothing().when(preparedStatement).setString(2, table);
                 when(preparedStatement.executeQuery()).thenReturn(resultSet);
                 when(resultSet.next()).thenReturn(true, false);
-                when(resultSet.getString("DATA_SIZE")).thenReturn("2147483648");
+                when(resultSet.getString("DATA_SIZE")).thenReturn("1048599");
                 doNothing().when(preparedStatement).close();
                 doNothing().when(resultSet).close();
                 break;
