@@ -1108,6 +1108,16 @@ public interface DB2ParserListener extends ParseTreeListener {
 	 */
 	void exitInsertStatement(DB2Parser.InsertStatementContext ctx);
 	/**
+	 * Enter a parse tree produced by {@link DB2Parser#valueItem}.
+	 * @param ctx the parse tree
+	 */
+	void enterValueItem(DB2Parser.ValueItemContext ctx);
+	/**
+	 * Exit a parse tree produced by {@link DB2Parser#valueItem}.
+	 * @param ctx the parse tree
+	 */
+	void exitValueItem(DB2Parser.ValueItemContext ctx);
+	/**
 	 * Enter a parse tree produced by {@link DB2Parser#labelStatement}.
 	 * @param ctx the parse tree
 	 */

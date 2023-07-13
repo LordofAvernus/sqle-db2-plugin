@@ -671,6 +671,12 @@ public interface DB2ParserVisitor<T> extends ParseTreeVisitor<T> {
 	 */
 	T visitInsertStatement(DB2Parser.InsertStatementContext ctx);
 	/**
+	 * Visit a parse tree produced by {@link DB2Parser#valueItem}.
+	 * @param ctx the parse tree
+	 * @return the visitor result
+	 */
+	T visitValueItem(DB2Parser.ValueItemContext ctx);
+	/**
 	 * Visit a parse tree produced by {@link DB2Parser#labelStatement}.
 	 * @param ctx the parse tree
 	 * @return the visitor result

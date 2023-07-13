@@ -1042,13 +1042,18 @@ insertStatement
 	INSERT INTO tableName (LPAREN columnName (COMMA columnName)* RPAREN)?
 	includeColumns?
 	(OVERRIDING USER VALUE)?
-	((VALUES (valuesList1 |
-		(LPAREN valuesList1 (COMMA valuesList1)* RPAREN)(COMMA LPAREN valuesList1 (COMMA valuesList1)* RPAREN)*))
+	((VALUES valueItem (COMMA valueItem)*)
 	| ((WITH commonTableExpression (COMMA commonTableExpression)*)?
 		fullSelect isolationClause? querynoClause?)
 	| multipleRowInsert)
 	)
 	;
+
+valueItem
+    : (
+    LPAREN valuesList1 (COMMA valuesList1)* RPAREN
+    )
+    ;
 
 labelStatement
 	: (

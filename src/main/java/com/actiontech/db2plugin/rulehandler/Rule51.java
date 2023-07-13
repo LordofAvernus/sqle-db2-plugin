@@ -128,6 +128,9 @@ public class Rule51 extends AbstractRuleHandler {
                     if (alterTableOptionListContext.ADD() != null) {
                         DB2Parser.UniqueConstraintContext uniqueConstraint
                                 = alterTableOptionListContext.uniqueConstraint();
+                        if (uniqueConstraint == null) {
+                            continue;
+                        }
                         DB2Parser.ConstraintNameContext constraintName = uniqueConstraint.constraintName();
                         if (constraintName != null && constraintName.identifier() != null) {
                             pkName.add(constraintName.identifier().getText());
