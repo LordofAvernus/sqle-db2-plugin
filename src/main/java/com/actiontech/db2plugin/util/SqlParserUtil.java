@@ -14,7 +14,6 @@ import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLStatement;
 import com.alibaba.druid.sql.ast.statement.*;
-import com.alibaba.druid.sql.dialect.db2.visitor.DB2ASTVisitorAdapter;
 import com.alibaba.druid.sql.parser.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -357,20 +356,6 @@ public class SqlParserUtil {
             }
         }
         return sqlParserResult;
-    }
-
-    private static class TableVisitor extends DB2ASTVisitorAdapter {
-        private final List<SQLExprTableSource> tables = new ArrayList<>();
-
-        @Override
-        public boolean visit(SQLExprTableSource x) {
-            tables.add(x);
-            return super.visit(x);
-        }
-
-        public List<SQLExprTableSource> getTables() {
-            return tables;
-        }
     }
 
     /***
