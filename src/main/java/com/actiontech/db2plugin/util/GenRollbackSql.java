@@ -3,6 +3,10 @@ package com.actiontech.db2plugin.util;
 import com.actiontech.db2plugin.antlr4.DB2Parser;
 import com.actiontech.db2plugin.antlr4.DB2ParserBaseListener;
 import com.actiontech.db2plugin.constants.RuleConstant;
+import com.actiontech.db2plugin.context.ColumnInfo;
+import com.actiontech.db2plugin.context.Context;
+import com.actiontech.db2plugin.context.IndexInfo;
+import com.actiontech.db2plugin.context.TableInfo;
 import com.actiontech.db2plugin.exception.SqlNotSupportException;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.alibaba.druid.sql.SQLUtils;
@@ -24,6 +28,7 @@ import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -409,6 +414,7 @@ public class GenRollbackSql {
     }
 
     private static String getDropTableStmtRollbackSql(SQLDropTableStatement tableStmt) throws Throwable {
+        StringBuilder rollbackSql = new StringBuilder(200);
         List<SQLExprTableSource> tableSources = tableStmt.getTableSources();
         if (tableSources.size() != 1) {
             throw new Exception("drop table statement should have only one table");
@@ -419,10 +425,35 @@ public class GenRollbackSql {
         if (StringUtils.isEmpty(schema)) {
             schema = Db2PluginGrpcServer.sessionMap.get(sessionId).getCurrentSchema();
         }
-        return Db2Util.getTableDDLByCache(connection, sessionId, schema, table.trim().toUpperCase());
+        schema = schema.trim().toUpperCase();
+        table = table.trim().toUpperCase();
+        // 先从上下中获取表的信息，如果获取不到再从数据库中获取
+        Context context = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get();
+        if (context.isExistTable(schema, table)) {
+            String finalTable = table;
+            Optional<TableInfo> tableInfoOptional = context.getSchemas().get(schema).getTableInfoList().stream()
+                    .filter(q -> q.getTableName().equalsIgnoreCase(finalTable)).findFirst();
+            if (tableInfoOptional.isPresent()) {
+                rollbackSql.append(String.format("CREATE TABLE %s.%s(", schema, table));
+                TableInfo tableInfo = tableInfoOptional.get();
+                List<ColumnInfo> columnInfoList = tableInfo.getColumnInfoList();
+                for (ColumnInfo columnInfo : columnInfoList) {
+                    rollbackSql.append(columnInfo.getColumnName()).append(" ").append(columnInfo.getColumnType());
+                    rollbackSql.append(RuleConstant.COMMA);
+                }
+                if (rollbackSql.charAt(rollbackSql.length()-1) == RuleConstant.SINGLE_COMMA) {
+                    rollbackSql.deleteCharAt(rollbackSql.length()-1);
+                }
+                rollbackSql.append(");");
+            }
+        } else {
+            rollbackSql.append(Db2Util.getTableDDLByCache(connection, sessionId, schema, table.trim().toUpperCase()));
+        }
+        return rollbackSql.toString();
     }
 
     private static String getDropIndexRollbackSql(SQLDropIndexStatement stmt) throws Throwable {
+        StringBuilder rollbackSql = new StringBuilder(200);
         String indexName = stmt.getIndexName().getSimpleName();
         String schema = "";
         String[] indexSplit = StringUtils.split(indexName, ".");
@@ -434,7 +465,35 @@ public class GenRollbackSql {
             schema = indexSplit[0].trim().toUpperCase();
             indexName = indexSplit[1].trim().toUpperCase();
         }
-        return Db2Util.getIndexDDLByCache(connection, sessionId, schema, indexName);
+        // 先从上下中获取索引信息，如果获取不到再从数据库中获取
+        Context context = Db2PluginGrpcServer.sessionMap.get(sessionId).getContext().get();
+        if (context.isExistIndex(schema, "", indexName)) {
+            String finalIndexName = indexName;
+            Optional<IndexInfo> indexInfoOptional = context.getSchemas().get(schema).getIndexInfoList().stream()
+                    .filter(q -> q.getIndexName().equalsIgnoreCase(finalIndexName)).findFirst();
+            if (indexInfoOptional.isPresent()) {
+                IndexInfo indexInfo = indexInfoOptional.get();
+                if (RuleConstant.INDEX_TYPE_UNIQUE.equals(indexInfo.getIndexType())) {
+                    rollbackSql.append("CREATE UNIQUE INDEX ");
+                } else {
+                    rollbackSql.append("CREATE INDEX ");
+                }
+                String tableName = indexInfo.getTableName();
+                rollbackSql.append(String.format("%s.%s ON %s.%s(", schema, indexName, schema, tableName));
+                List<String> columnList = indexInfo.getColumnList();
+                for (String columnName : columnList) {
+                    rollbackSql.append(columnName);
+                    rollbackSql.append(RuleConstant.COMMA);
+                }
+                if (rollbackSql.charAt(rollbackSql.length()-1) == RuleConstant.SINGLE_COMMA) {
+                    rollbackSql.deleteCharAt(rollbackSql.length()-1);
+                }
+                rollbackSql.append(");");
+            }
+        } else {
+            rollbackSql.append(Db2Util.getIndexDDLByCache(connection, sessionId, schema, indexName));
+        }
+        return rollbackSql.toString();
     }
 
     private static String getCreateIndexStmtRollbackSql(SQLCreateIndexStatement stmt) {

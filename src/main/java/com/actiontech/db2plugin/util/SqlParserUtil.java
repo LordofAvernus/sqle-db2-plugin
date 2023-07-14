@@ -995,6 +995,8 @@ public class SqlParserUtil {
             }
 
             indexName = indexName.trim().toUpperCase();
+            indexName = indexName.replaceAll(schemaName, "")
+                    .replaceAll("\\.", "").trim().toUpperCase();
             // 校验索引是否存在
             Boolean existIndex = this.context.isExistIndex(schemaName, tableName, indexName);
             if (existIndex) {
@@ -1021,6 +1023,7 @@ public class SqlParserUtil {
             indexInfo.setIndexName(indexName);
             indexInfo.setOwnerName(schemaName);
             indexInfo.setTableName(tableName);
+            indexInfo.setIndexType(ctx.UNIQUE() != null ? RuleConstant.INDEX_TYPE_UNIQUE : "");
             indexInfo.getColumnList().addAll(columnList);
             indexInfo.setIsLoadFromDb(false);
             this.context.getSchemas().get(schemaName).getIndexInfoList().add(indexInfo);
@@ -1118,6 +1121,8 @@ public class SqlParserUtil {
                 schemaName = indexNameContext.schemaName().getText().trim().toUpperCase();
             }
             indexName = indexNameContext.getText().trim().toUpperCase();
+            indexName = indexName.replaceAll(schemaName, "")
+                    .replaceAll("\\.", "").trim().toUpperCase();
             if (this.context.getSchemas().get(schemaName) == null) {
                 return;
             }
@@ -1126,8 +1131,9 @@ public class SqlParserUtil {
                 return;
             }
 
+            String finalIndexName = indexName;
             List<IndexInfo> indexInfoList = this.context.getSchemas().get(schemaName).getIndexInfoList()
-                    .stream().filter(q -> q.getIndexName().equalsIgnoreCase(indexName)).collect(Collectors.toList());
+                    .stream().filter(q -> q.getIndexName().equalsIgnoreCase(finalIndexName)).collect(Collectors.toList());
             if (CollectionUtils.isNotEmpty(indexInfoList)) {
                 for (IndexInfo indexInfo : indexInfoList) {
                     this.context.deleteIndex(schemaName, indexInfo.getTableName(), indexName);

@@ -528,6 +528,8 @@ public class Db2PluginGrpcServer {
                 String sql = StringUtils.trim(request.getSql().getQuery());
                 resp.setSql(RollbackSQL.newBuilder()
                         .setQuery(new GenRollbackSql(connection,sessionId).getRollbackSql(sql)));
+                // 处理上下文
+                SqlParserUtil.handleSqlContext(sessionId, sql);
             } catch (SqlNotSupportException e) {
                 rollbackSqlBuilder.setMessage(e.getMessage());
                 resp.setSql(rollbackSqlBuilder);
