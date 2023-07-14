@@ -1050,7 +1050,7 @@ public class Db2PluginGrpcServer {
                 responseObserver.onCompleted();
             } catch (Throwable e) {
                 log.error("explain method exception:{}", ExceptionUtils.getFullStackTrace(e));
-                responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
+                responseObserver.onError(Status.INTERNAL.withDescription(RuleConstant.GRPC_ERR_SQL_ERROR).asException());
                 return;
             }
         }
@@ -1085,7 +1085,7 @@ public class Db2PluginGrpcServer {
                 responseObserver.onCompleted();
             } catch (Throwable e) {
                 log.error("getTableMeta method exception:{}", ExceptionUtils.getFullStackTrace(e));
-                responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
+                responseObserver.onError(Status.INTERNAL.withDescription(RuleConstant.GRPC_ERR_SQL_ERROR).asException());
                 return;
             }
         }
