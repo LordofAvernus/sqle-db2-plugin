@@ -1013,10 +1013,7 @@ public class Db2PluginGrpcServer {
                 //  因此，这里临时的处理方式是返回空值.
                 SqlParserResult ps = SqlParserUtil.parserSqlResult(sql, null);
                 if (ps == null || ps.getSqlTypeEnum().compareTo(SqlTypeEnum.DML) != 0) {
-                    // return empty.
-                    response.setClassicResult(ExplainClassicResult.newBuilder().setData(TabularData.newBuilder()));
-                    responseObserver.onNext(response.build());
-                    responseObserver.onCompleted();
+                    responseObserver.onError(Status.INTERNAL.withDescription("SQL is not supported").asException());
                     return;
                 }
                 // remove ';' at the end of the sqlStr
