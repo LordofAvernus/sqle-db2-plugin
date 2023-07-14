@@ -55,7 +55,7 @@ public class Rule51 extends AbstractRuleHandler {
         try {
             parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
             ParseTreeWalker walker = new ParseTreeWalker();
-            PKListener listener = new PKListener();
+            PrimaryKeyListener listener = new PrimaryKeyListener();
             walker.walk(listener, parser.sqlStatement());
             boolean pkBoolean = listener.pkBoolean;
             if (pkBoolean) {
@@ -73,7 +73,7 @@ public class Rule51 extends AbstractRuleHandler {
     }
 
     @Data
-    static class PKListener extends DB2ParserBaseListener {
+    static class PrimaryKeyListener extends DB2ParserBaseListener {
 
         boolean pkBoolean = false;
 
@@ -90,13 +90,16 @@ public class Rule51 extends AbstractRuleHandler {
                 if (tree instanceof DB2Parser.CreateTableColumnDefinitionContext) {
                     DB2Parser.CreateTableColumnDefinitionContext context =
                             (DB2Parser.CreateTableColumnDefinitionContext) tree;
-                    if (context.PRIMARY() != null && context.columnName().identifier1() != null) {
+                    if (context.PRIMARY() != null && context.columnName() != null
+                            && context.columnName().identifier1() != null) {
                         pkColumn = context.columnName().identifier1().getText();
                     }
                 }
                 if (tree instanceof DB2Parser.UniqueConstraintContext) {
                     DB2Parser.UniqueConstraintContext uniqueConstraint = (DB2Parser.UniqueConstraintContext) tree;
-                    if (uniqueConstraint.PRIMARY() != null && uniqueConstraint.constraintName() != null) {
+                    if (uniqueConstraint.PRIMARY() != null
+                            && uniqueConstraint.constraintName() != null
+                            && uniqueConstraint.constraintName().identifier() != null) {
                         pkColumn = uniqueConstraint.constraintName().identifier().getText();
                     }
                 }
@@ -120,17 +123,24 @@ public class Rule51 extends AbstractRuleHandler {
                     alterTableName = alterTableNameContext.identifier().getText();
                 }
                 if (tree instanceof DB2Parser.AlterTableOptionListContext) {
-                    DB2Parser.AlterTableOptionListContext alterTableOptionListContext = (DB2Parser.AlterTableOptionListContext) tree;
+                    DB2Parser.AlterTableOptionListContext alterTableOptionListContext
+                            = (DB2Parser.AlterTableOptionListContext) tree;
                     if (alterTableOptionListContext.ADD() != null) {
-                        DB2Parser.UniqueConstraintContext uniqueConstraint = alterTableOptionListContext.uniqueConstraint();
+                        DB2Parser.UniqueConstraintContext uniqueConstraint
+                                = alterTableOptionListContext.uniqueConstraint();
+                        if (uniqueConstraint == null) {
+                            continue;
+                        }
                         DB2Parser.ConstraintNameContext constraintName = uniqueConstraint.constraintName();
-                        if (constraintName != null) {
+                        if (constraintName != null && constraintName.identifier() != null) {
                             pkName.add(constraintName.identifier().getText());
                         } else {
                             List<DB2Parser.ColumnNameContext> columns = uniqueConstraint.columnName();
-                            columns.stream().forEach(x -> {
-                                pkName.add(x.identifier1().getText());
-                            });
+                            if (CollectionUtils.isNotEmpty(columns)) {
+                                columns.stream().forEach(x -> {
+                                    pkName.add(x.identifier1().getText());
+                                });
+                            }
                         }
                     }
                 }

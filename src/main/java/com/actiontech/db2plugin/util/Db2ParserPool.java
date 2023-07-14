@@ -2,9 +2,7 @@ package com.actiontech.db2plugin.util;
 
 import com.actiontech.db2plugin.antlr4.DB2Lexer;
 import com.actiontech.db2plugin.antlr4.DB2Parser;
-import org.antlr.v4.runtime.CharStream;
-import org.antlr.v4.runtime.CharStreams;
-import org.antlr.v4.runtime.CommonTokenStream;
+import org.antlr.v4.runtime.*;
 
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -54,6 +52,13 @@ public class Db2ParserPool {
         try {
             // 从池中获取解析器，并设定超时时间
             DB2Parser parser = parsers.poll(timeout, unit);
+            // 创建自定义错误处理器的实例
+            CustomErrorListener errorListener = new CustomErrorListener();
+            // 将自定义错误处理器添加到解析器
+            // 首先移除默认的错误处理器
+            parser.removeErrorListeners();
+            // 添加自定义错误处理器
+            parser.addErrorListener(errorListener);
             // 如果获取不到解析器，则抛出超时异常
             if (parser == null) {
                 throw new RuntimeException("Timeout waiting for a parser");
@@ -74,6 +79,15 @@ public class Db2ParserPool {
             parser.reset();
             parsers.offer(parser);
         }
+    }
+
+    /***
+     * 无需打印错误信息，语法解析在grpc audit中已经解析
+     */
+    private class CustomErrorListener extends BaseErrorListener {
+        @Override
+        public void syntaxError(Recognizer<?, ?> recognizer, Object offendingSymbol, int line,
+                                int charPositionInLine, String msg, RecognitionException e) {}
     }
 
 }

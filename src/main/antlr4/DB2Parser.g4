@@ -149,6 +149,7 @@ sqlStatement
 	| valuesIntoStatement
 	| wheneverStatement
 	)
+	(NULL)?
 	(SQL_STATEMENT_TERMINATOR+ | SEMICOLON+ | (END_EXEC DOT?) | EOF)
 	;
 
@@ -477,8 +478,12 @@ createAuxiliaryTableStatement
 
 createSchemaStatement
     : (
-    CREATE SCHEMA schemaName (authorization authId=identifier)?
+    CREATE SCHEMA schemaName (authorizationClause)?
     )
+    ;
+
+authorizationClause
+    : AUTHORIZATION identifier
     ;
 
 createDatabaseStatement
@@ -1037,13 +1042,18 @@ insertStatement
 	INSERT INTO tableName (LPAREN columnName (COMMA columnName)* RPAREN)?
 	includeColumns?
 	(OVERRIDING USER VALUE)?
-	((VALUES (valuesList1 |
-		(LPAREN valuesList1 (COMMA valuesList1)* RPAREN)))
+	((VALUES valueItem (COMMA valueItem)*)
 	| ((WITH commonTableExpression (COMMA commonTableExpression)*)?
 		fullSelect isolationClause? querynoClause?)
 	| multipleRowInsert)
 	)
 	;
+
+valueItem
+    : (
+    LPAREN valuesList1 (COMMA valuesList1)* RPAREN
+    )
+    ;
 
 labelStatement
 	: (
@@ -4242,6 +4252,7 @@ columnAlterationOptionList
 	| (SET defaultClause)
 	| (SET INLINE LENGTH INTEGERLITERAL)
 	| (SET GENERATED (ALWAYS | (BY DEFAULT)) identityAlteration?)
+	| (SET NOT NULL)
 	| (identityAlteration)
 	| (SET GENERATED ALWAYS? (asRowTransactionTimestampClause | asRowTransactionStartIDClause))
 	| (DROP (DEFAULT | NOT NULL))

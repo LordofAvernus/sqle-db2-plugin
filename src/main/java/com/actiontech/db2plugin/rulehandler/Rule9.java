@@ -1,20 +1,19 @@
 package com.actiontech.db2plugin.rulehandler;
 
-import com.actiontech.db2plugin.antlr4.DB2Lexer;
 import com.actiontech.db2plugin.antlr4.DB2Parser;
 import com.actiontech.db2plugin.bean.Response;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.enums.ParserTypeEnum;
 import com.actiontech.db2plugin.enums.SqlTypeEnum;
+import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
-import org.antlr.v4.runtime.CharStreams;
-import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.tree.ParseTree;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 审核规则9
@@ -49,22 +48,29 @@ public class Rule9 extends AbstractRuleHandler {
     public Response handle(String sql, List<String> sqlList) throws Throwable {
         Response response = new Response();
         response.setMessage(desc);
-        DB2Lexer lexer = new DB2Lexer(CharStreams.fromString(sql));
-        CommonTokenStream tokens = new CommonTokenStream(lexer);
-        DB2Parser parser = new DB2Parser(tokens);
-        ParseTree tree = parser.query();
-        // 统计select个数
-        int count = hasSubQuery(tree);
-        if (sql.toUpperCase().startsWith(RuleConstant.SELECT)
-                || sql.toUpperCase().startsWith(RuleConstant.DELETE)) {
-            if (count > 1) {
-                return new Response(level, desc);
+        DB2Parser parser = null;
+        try {
+            parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
+            ParseTree tree = parser.query();
+            // 统计select个数
+            int count = hasSubQuery(tree);
+            if (sql.toUpperCase().startsWith(RuleConstant.SELECT)
+                    || sql.toUpperCase().startsWith(RuleConstant.DELETE)) {
+                if (count > 1) {
+                    return new Response(level, desc);
+                }
             }
-        }
-        if (sql.toUpperCase().startsWith(RuleConstant.UPDATE)
-                || sql.toUpperCase().startsWith(RuleConstant.INSERT)) {
-            if (count > 0) {
-                return new Response(level, desc);
+            if (sql.toUpperCase().startsWith(RuleConstant.UPDATE)
+                    || sql.toUpperCase().startsWith(RuleConstant.INSERT)) {
+                if (count > 0) {
+                    return new Response(level, desc);
+                }
+            }
+        } catch (Throwable e) {
+            throw e;
+        } finally {
+            if (parser != null) {
+                Db2PluginGrpcServer.pool.releaseParser(parser);
             }
         }
         return response;

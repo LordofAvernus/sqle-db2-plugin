@@ -111,6 +111,9 @@ public class Rule58 extends AbstractRuleHandler {
                     String tableName;
                     List<String> columnList = new ArrayList<>();
                     DB2Parser.UniqueConstraintContext constraintContext = context.uniqueConstraint();
+                    if (constraintContext == null) {
+                        continue;
+                    }
                     List<DB2Parser.ColumnNameContext> list = constraintContext.columnName();
                     for (DB2Parser.ColumnNameContext columnNameContext : list) {
                         columnList.add(columnNameContext.getText().toUpperCase());

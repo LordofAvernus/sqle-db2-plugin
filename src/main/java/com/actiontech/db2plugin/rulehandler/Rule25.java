@@ -5,7 +5,6 @@ import com.actiontech.db2plugin.constants.RuleConstant;
 import com.alibaba.druid.sql.SQLUtils;
 import com.alibaba.druid.sql.ast.SQLExpr;
 import com.alibaba.druid.sql.ast.SQLStatement;
-import com.alibaba.druid.sql.ast.expr.SQLInSubQueryExpr;
 import com.alibaba.druid.sql.ast.statement.*;
 import com.alibaba.druid.sql.dialect.db2.ast.stmt.DB2SelectQueryBlock;
 import lombok.Data;
@@ -57,7 +56,8 @@ public class Rule25 extends AbstractRuleHandler {
             }
             if (sqlStatement instanceof SQLInsertStatement) {
                 SQLInsertStatement sqlInsertStatement = (SQLInsertStatement) sqlStatement;
-                if (sqlInsertStatement.getQuery() != null || sqlInsertStatement.getQuery().getQuery() != null) {
+                if (sqlInsertStatement.getQuery() != null ||
+                        (sqlInsertStatement.getQuery() != null && sqlInsertStatement.getQuery().getQuery() != null)) {
                     SQLSelectQuery query = sqlInsertStatement.getQuery().getQuery();
                     DB2SelectQueryBlock queryBlock = (DB2SelectQueryBlock) query;
                     SQLExpr where = queryBlock.getWhere();

@@ -108,6 +108,9 @@ public class Rule38 extends AbstractRuleHandler {
         public void enterAlterTableOptionList(DB2Parser.AlterTableOptionListContext ctx) {
             if (ctx.ADD() != null) {
                 DB2Parser.UniqueConstraintContext uniqueConstraint = ctx.uniqueConstraint();
+                if (uniqueConstraint == null) {
+                    return;
+                }
                 if (uniqueConstraint.UNIQUE() == null) {
                     indexName.add(uniqueConstraint.constraintName().getText().toLowerCase());
                 }
