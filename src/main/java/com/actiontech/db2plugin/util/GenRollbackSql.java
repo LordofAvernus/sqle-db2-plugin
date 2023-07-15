@@ -438,8 +438,22 @@ public class GenRollbackSql {
                 TableInfo tableInfo = tableInfoOptional.get();
                 List<ColumnInfo> columnInfoList = tableInfo.getColumnInfoList();
                 for (ColumnInfo columnInfo : columnInfoList) {
-                    rollbackSql.append(columnInfo.getColumnName()).append(" ").append(columnInfo.getColumnType());
+                    rollbackSql.append(columnInfo.getColumnName()).append(" ");
+                    rollbackSql.append(columnInfo.getColumnType().toUpperCase());
+                    rollbackSql.append(!columnInfo.getIsNullable() ? " NOT NULL" : "");
+                    rollbackSql.append(columnInfo.getIsPrimayColumn() ? " PRIMARY KEY" :
+                            columnInfo.getIsUnique() ? " UNIQUE" : "");
+                    if (StringUtils.isNotEmpty(columnInfo.getDefaultValue())) {
+                        rollbackSql.append(" DEFAULT " + columnInfo.getDefaultValue());
+                    }
                     rollbackSql.append(RuleConstant.COMMA);
+                }
+                // 约束信息
+                List<String> constraintNameList = tableInfo.getConstraintNameList();
+                if (CollectionUtils.isNotEmpty(constraintNameList)) {
+                    for (String constraintName : constraintNameList) {
+                        rollbackSql.append(constraintName).append(RuleConstant.COMMA);
+                    }
                 }
                 if (rollbackSql.charAt(rollbackSql.length()-1) == RuleConstant.SINGLE_COMMA) {
                     rollbackSql.deleteCharAt(rollbackSql.length()-1);

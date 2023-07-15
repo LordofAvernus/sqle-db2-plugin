@@ -84,6 +84,22 @@ public class CommonUtil {
         return db2Keywords.get(s.toUpperCase().replace("\"", "")) != null;
     }
 
+    /**
+     * 获取名称（去掉schema)
+     * @param name 名称
+     * @return 实际名称
+     */
+    public static String getNameWithoutSchema(String name) {
+        if (StringUtils.isEmpty(name)) {
+            return name;
+        }
+        name = name.trim().toUpperCase();
+        if (name.lastIndexOf(".") != -1) {
+            return name.substring(name.lastIndexOf(".") + 1);
+        }
+        return name;
+    }
+
     public static Boolean hasPrefixNotCaseSensitive(String s, String prefix) {
         return s.toLowerCase().startsWith(prefix.toLowerCase());
     }
