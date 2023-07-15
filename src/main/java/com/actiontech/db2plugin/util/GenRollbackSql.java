@@ -468,7 +468,7 @@ public class GenRollbackSql {
 
     private static String getDropIndexRollbackSql(SQLDropIndexStatement stmt) throws Throwable {
         StringBuilder rollbackSql = new StringBuilder(200);
-        String indexName = stmt.getIndexName().getSimpleName();
+        String indexName = stmt.getIndexName().toString();
         String schema = "";
         String[] indexSplit = StringUtils.split(indexName, ".");
         if (indexSplit.length == 1) {
