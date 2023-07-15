@@ -145,9 +145,6 @@ public class Context {
                 if (CollectionUtils.isEmpty(tableInfo.getColumnInfoList())) {
                     List<ColumnInfo> columnsByTableName
                             = Db2Util.getColumnsByTableName(connection.get(), owner, tableInfo.getTableName());
-                    if (CollectionUtils.isEmpty(columnsByTableName)) {
-                        return Boolean.FALSE;
-                    }
                     tableInfo.setColumnInfoList(columnsByTableName);
                     tableInfoList.stream()
                             .filter(q -> q.getTableName().equalsIgnoreCase(finalTableName))
