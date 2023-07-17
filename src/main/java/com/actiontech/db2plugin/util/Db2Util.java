@@ -438,14 +438,20 @@ public class Db2Util {
                     closeResultSet(rs);
                 }
 
+                // 唯一索引, key:columnName,value:索引名
+                Map<String,String> uniqueMap = new HashMap<>(20);
                 // 获取该列的索引名
                 String indexName = "";
                 try {
                     rs = metaData.getIndexInfo(null, schema, tableName, false, false);
                     while (rs.next()) {
                         String indexColumnName = rs.getString("COLUMN_NAME");
+                        boolean isUnique = !rs.getBoolean("NON_UNIQUE");
                         if (columnName.equalsIgnoreCase(indexColumnName)) {
                             indexName = rs.getString("INDEX_NAME").trim().toUpperCase();
+                            if (isUnique && !uniqueMap.containsKey(indexColumnName.trim().toUpperCase())) {
+                                uniqueMap.put(indexColumnName.trim().toUpperCase(), indexName);
+                            }
                             break;
                         }
                     }
@@ -471,12 +477,30 @@ public class Db2Util {
                 columnInfo.setOwnerName(schema.trim().toUpperCase());
                 columnInfo.setTableName(tableName.trim().toUpperCase());
                 columnInfo.setColumnName(columnName);
-                columnInfo.setColumnType(columnType);
                 columnInfo.setColumnLength(columnLength);
                 columnInfo.setColumnPrecision(decimalDigits);
+                String columnTypeStr = "";
+                if ("varchar".equalsIgnoreCase(columnType) || "long varchar".equalsIgnoreCase(columnType)
+                        || "clob".equalsIgnoreCase(columnType)) {
+                    columnTypeStr = columnType + "(" + columnLength + ")";
+                    if (StringUtils.isNotEmpty(defaultValue)) {
+                        columnInfo.setDefaultValue("'" + defaultValue + "'");
+                    }
+                } else if ("decimal".equalsIgnoreCase(columnType)) {
+                    columnTypeStr = columnType + "(" + columnLength + "," + decimalDigits + ")";
+                    if (StringUtils.isNotEmpty(defaultValue)) {
+                        columnInfo.setDefaultValue(defaultValue);
+                    }
+                } else {
+                    columnTypeStr = columnType;
+                    if (StringUtils.isNotEmpty(defaultValue)) {
+                        columnInfo.setDefaultValue(defaultValue);
+                    }
+                }
+                columnInfo.setColumnType(columnTypeStr);
                 columnInfo.setIsNullable(isNullable);
-                columnInfo.setDefaultValue(defaultValue);
                 columnInfo.setIsPrimayColumn(isPrimayColumn);
+                columnInfo.setIsUnique(uniqueMap.containsKey(columnName));
                 columnInfo.setIndexName(indexName);
                 columnInfo.setConstraintName(constraintName);
                 columnInfoList.add(columnInfo);
