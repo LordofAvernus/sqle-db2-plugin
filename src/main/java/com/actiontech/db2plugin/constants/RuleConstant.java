@@ -175,6 +175,10 @@ public class RuleConstant {
     public static final String NAMING_REGULAREXPRESSION = "^[a-zA-Z][a-zA-Z0-9_]*$";
     public static final String PLAN_COST_FORMAT = "###,###,###,##0.000";
     public static final String GRPC_ERR_SQL_EMPTY = "sql is empty";
+
+    public static final String GRPC_ERR_SQL_SUPPORTED = "SQL is not supported";
+
+    public static final String GRPC_ERR_SQL_ERROR = "SQL syntax error";
     public static final String GRPC_ERR_DSN_EMPTY = "dsn is empty";
 
     public static final String HIDE_STRING = "VARGRAPHIC|VARCHAR|CLOB|LONG VARCHAR|LONG VARGRAPHIC";
