@@ -41,4 +41,9 @@ public class TableInfo {
      * table对应的column信息列表
      */
     private List<ColumnInfo> columnInfoList = new CopyOnWriteArrayList<>();
+
+    /**
+     * table对应的约束列表
+     */
+    private List<String> constraintNameList = new CopyOnWriteArrayList<>();
 }

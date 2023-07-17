@@ -7,8 +7,6 @@ import com.actiontech.db2plugin.context.IndexInfo;
 import com.actiontech.db2plugin.context.TableInfo;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.actiontech.db2plugin.util.SqlParserUtil;
-import com.alibaba.druid.mock.MockConnection;
-import com.alibaba.druid.mock.MockDriver;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang.exception.ExceptionUtils;
@@ -18,15 +16,17 @@ import org.junit.runners.Parameterized;
 import org.junit.runners.Parameterized.Parameters;
 
 import java.sql.Connection;
-import java.sql.SQLException;
+import java.sql.DatabaseMetaData;
+import java.sql.ResultSet;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
-import java.util.Properties;
 import java.util.stream.Collectors;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.fail;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * sql上下文测试类
@@ -73,9 +73,25 @@ public class SqlContextTest {
     public void testContext() {
         String result = "";
         List<TableInfo> tableList = null;
-        MockDriver mockDriver = new MockDriver();
-        Connection mockConn = new TestMockConnection(mockDriver, null, null, "T1");
         try {
+            DatabaseMetaData metaData = mock(DatabaseMetaData.class);
+            Connection mockConn = mock(Connection.class);
+            ResultSet rs = mock(ResultSet.class);
+            when(mockConn.getMetaData()).thenReturn(metaData);
+            when(metaData.getColumns(null, "T1", "T1", null))
+                    .thenReturn(rs);
+            when(rs.next()).thenReturn(true, true, false);
+            // 模拟循环遍历 rs 的逻辑
+            when(rs.getString("COLUMN_NAME")).thenReturn("ID", "NAME");
+            when(metaData.getPrimaryKeys(null, "T1", "T1"))
+                    .thenReturn(rs);
+            when(rs.next()).thenReturn(true, false);
+            when(metaData.getIndexInfo(null, "T1", "T1", false, false))
+                    .thenReturn(rs);
+            when(rs.next()).thenReturn(true, false);
+            when(metaData.getImportedKeys(null, "T1", "T1")).thenReturn(rs);
+            when(rs.next()).thenReturn(true, false);
+
             String sessionId = "123e4567-e89b-12d3-a456-426614174000";
             PluginCache pluginCache = new PluginCache();
             pluginCache.setCurrentSchema("T1");
@@ -148,22 +164,6 @@ public class SqlContextTest {
             assertEquals(expectedResult, result);
         } catch (Throwable e) {
             fail(ExceptionUtils.getFullStackTrace(e) + "测试sql:" + inputSql + "\n目标结果:" + expectedResult);
-        }
-    }
-
-    private static class TestMockConnection extends MockConnection {
-        private final String schema;
-        public TestMockConnection(MockDriver driver, String url, Properties connectProperties, String schema) {
-            super(driver, url, connectProperties);
-            this.schema = schema;
-        }
-        @Override
-        public void setSchema(String schema) throws SQLException {
-            super.setSchema(schema);
-        }
-        @Override
-        public String getSchema() {
-            return this.schema;
         }
     }
 }

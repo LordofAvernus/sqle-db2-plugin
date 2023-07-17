@@ -140,10 +140,12 @@ public class Context {
             if (CollectionUtils.isEmpty(currentTableList)) {
                 return Boolean.FALSE;
             }
+
             for (TableInfo tableInfo : currentTableList) {
                 if (CollectionUtils.isEmpty(tableInfo.getColumnInfoList())) {
-                    tableInfo.setColumnInfoList(
-                            Db2Util.getColumnsByTableName(connection.get(), owner, tableInfo.getTableName()));
+                    List<ColumnInfo> columnsByTableName
+                            = Db2Util.getColumnsByTableName(connection.get(), owner, tableInfo.getTableName());
+                    tableInfo.setColumnInfoList(columnsByTableName);
                     tableInfoList.stream()
                             .filter(q -> q.getTableName().equalsIgnoreCase(finalTableName))
                             .findFirst()

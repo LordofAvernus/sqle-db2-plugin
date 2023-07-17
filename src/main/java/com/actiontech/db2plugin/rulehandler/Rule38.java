@@ -69,7 +69,9 @@ public class Rule38 extends AbstractRuleHandler {
             List<String> list = listener.indexName;
             if (CollectionUtils.isNotEmpty(list)) {
                 for (String name : list) {
-                    if (!name.startsWith(idxValue.toLowerCase())) {
+                    // 去掉schema
+                    name = CommonUtil.getNameWithoutSchema(name);
+                    if (!name.startsWith(idxValue.toUpperCase())) {
                         response.setLevel(level);
                         response.setMessage(desc);
                         return response;
