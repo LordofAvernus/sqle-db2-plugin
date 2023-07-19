@@ -625,6 +625,11 @@ public class SqlParserUtil {
         public void enterDropSchemaClause(DB2Parser.DropSchemaClauseContext ctx) {
             sqlTypeEnum = SqlTypeEnum.DDL;
         }
+
+        @Override
+        public void enterCallStatement(DB2Parser.CallStatementContext ctx) {
+            sqlTypeEnum = SqlTypeEnum.UNKNOWN;
+        }
     }
 
     @Data
