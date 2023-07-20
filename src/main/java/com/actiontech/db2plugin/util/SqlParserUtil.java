@@ -827,6 +827,9 @@ public class SqlParserUtil {
             if (CollectionUtils.isNotEmpty(ctx.uniqueConstraint())) {
                 StringBuilder builder = new StringBuilder(200);
                 for (DB2Parser.UniqueConstraintContext constraintContext : ctx.uniqueConstraint()) {
+                    if (constraintContext.constraintName() == null) {
+                        continue;
+                    }
                     builder.append("CONSTRAINT " + constraintContext.constraintName().getText().toUpperCase());
                     if (constraintContext.PRIMARY() != null) {
                         builder.append(" PRIMARY KEY (");
@@ -852,7 +855,7 @@ public class SqlParserUtil {
             if (CollectionUtils.isNotEmpty(ctx.referentialConstraint())) {
                 StringBuilder builder = new StringBuilder(200);
                 for (DB2Parser.ReferentialConstraintContext constraintContext : ctx.referentialConstraint()) {
-                    if (constraintContext.FOREIGN() != null) {
+                    if (constraintContext != null && constraintContext.FOREIGN() != null) {
                         builder.append("FOREIGN KEY (");
                         List<DB2Parser.ColumnNameContext> columnNameContextsList
                                 = constraintContext.columnName();
