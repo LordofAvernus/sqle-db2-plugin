@@ -112,7 +112,7 @@ public class GenRollbackSql {
             // 使用antlr生成创建和删除schema的回滚SQL
             return generateSchemaRollbackSql(sql, "目前还不支持生成该类型的回滚语句");
         } catch (Throwable e) {
-            throw new SqlNotSupportException(e.getMessage());
+            throw new SqlNotSupportException("目前还不支持生成该类型的回滚语句");
         }
     }
 
