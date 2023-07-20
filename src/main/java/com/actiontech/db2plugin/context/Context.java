@@ -10,6 +10,7 @@ import org.apache.commons.lang.exception.ExceptionUtils;
 import java.sql.Connection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
@@ -405,6 +406,17 @@ public class Context {
         }
         schemaInfo.getTableInfoList().addAll(tableInfoList);
         context.schemas.put(schema, schemaInfo);
+        // 放入从数据库中获取的所有schema
+        Set<String> schemasSet = Db2Util.getSchemas(connection);
+        for (String schemaName : schemasSet) {
+            if (context.schemas.containsKey(schemaName)) {
+                continue;
+            }
+            schemaInfo = new SchemaInfo();
+            schemaInfo.setSchemaName(schemaName);
+            schemaInfo.setIsLoadFromDb(true);
+            context.schemas.put(schemaName, schemaInfo);
+        }
         context.schemaHasLoad.set(Boolean.TRUE);
     }
 }

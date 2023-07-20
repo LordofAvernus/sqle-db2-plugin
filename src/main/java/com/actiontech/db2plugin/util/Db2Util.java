@@ -600,6 +600,34 @@ public class Db2Util {
     }
 
     /***
+     * 从数据库中获取所有schema
+     * @return schema集合
+     * @throws SQLException sql异常
+     */
+    public static Set<String> getSchemas(Connection connection) throws Throwable {
+        Set<String> schemaSet = new HashSet<>();
+        PreparedStatement st = null;
+        ResultSet rs = null;
+        try {
+            String sql = "SELECT NAME FROM SYSIBM.SYSSCHEMATA WHERE NAME NOT LIKE ? AND NAME NOT LIKE ? " +
+                         "AND NAME NOT IN(?, ?)";
+            st = connection.prepareStatement(sql);
+            st.setString(1, "SYS%");
+            st.setString(2, "SYSC%");
+            st.setString(3, "NULLID");
+            st.setString(4, "SQLJ");
+            rs = st.executeQuery();
+            while (rs.next()) {
+                schemaSet.add(rs.getString(1).trim());
+            }
+        } finally {
+            closeStatement(st);
+            closeResultSet(rs);
+        }
+        return schemaSet;
+    }
+
+    /***
      * 从数据库中获取schema下的所有表
      * @return 表集合
      * @throws SQLException sql异常
