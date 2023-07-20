@@ -84,6 +84,7 @@ message MetasResponse {
   repeated Param databaseAdditionalParams = 3;
   repeated Rule rules = 4;
   repeated OptionalModule enabledOptionalModule = 5;
+  bytes logo = 6;
 }
 
 // Init
