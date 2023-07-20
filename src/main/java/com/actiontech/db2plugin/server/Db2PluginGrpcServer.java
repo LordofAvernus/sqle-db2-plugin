@@ -1016,9 +1016,10 @@ public class Db2PluginGrpcServer {
                 }
                 // TODO: Java gRPC 库无法定义返回的 status code. 导致无法实现SQLE侧自定义的错误码.
                 //  因此，这里临时的处理方式是返回空值.
-                SqlParserResult ps = SqlParserUtil.parserSqlResult(sql, null);
+                SqlParserResult ps = SqlParserUtil.parserSqlResult(sql, ParserTypeEnum.ANTLR);
                 if (ps == null || ps.getSqlTypeEnum().compareTo(SqlTypeEnum.DML) != 0) {
-                    responseObserver.onError(Status.PERMISSION_DENIED.withDescription(RuleConstant.GRPC_ERR_SQL_SUPPORTED).asException());
+                    responseObserver.onError(Status.PERMISSION_DENIED
+                            .withDescription(RuleConstant.GRPC_ERR_SQL_SUPPORTED).asException());
                     return;
                 }
                 // remove ';' at the end of the sqlStr
