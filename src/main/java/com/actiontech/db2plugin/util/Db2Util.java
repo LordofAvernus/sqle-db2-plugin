@@ -1493,6 +1493,9 @@ public class Db2Util {
                 rows.addItems(vRemarks != null ? vRemarks : "-");
                 tabularData.addRows(rows);
             }
+            if (CollectionUtils.isEmpty(tabularData.getRowsList())) {
+                tabularData = TabularData.newBuilder();
+            }
         } finally {
             if (rs != null) {
                 rs.close();
@@ -1556,6 +1559,9 @@ public class Db2Util {
                 String vRemarks = rs.getString(remarks);
                 rows.addItems(vRemarks != null ? vRemarks : "");
                 tabularData.addRows(rows);
+            }
+            if (CollectionUtils.isEmpty(tabularData.getRowsList())) {
+                tabularData = TabularData.newBuilder();
             }
         } finally {
             if (rs != null) {

@@ -1018,8 +1018,10 @@ public class Db2PluginGrpcServer {
                 //  因此，这里临时的处理方式是返回空值.
                 SqlParserResult ps = SqlParserUtil.parserSqlResult(sql, ParserTypeEnum.ANTLR);
                 if (ps == null || ps.getSqlTypeEnum().compareTo(SqlTypeEnum.DML) != 0) {
-                    responseObserver.onError(Status.PERMISSION_DENIED
-                            .withDescription(RuleConstant.GRPC_ERR_SQL_SUPPORTED).asException());
+                    // return empty.
+                    response.setClassicResult(ExplainClassicResult.newBuilder().setData(TabularData.newBuilder()));
+                    responseObserver.onNext(response.build());
+                    responseObserver.onCompleted();
                     return;
                 }
                 // remove ';' at the end of the sqlStr
