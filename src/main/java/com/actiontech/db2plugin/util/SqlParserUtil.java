@@ -255,6 +255,9 @@ public class SqlParserUtil {
 
     /***
      * 解析sql
+     * 说明：1.如果不传解析器类型，默认解析顺序：先druid解析，解析报错，使用antlr解析
+     *      2.如果传解析器类型，使用当前解析器解析。
+     *      3.为什么选择druid和antlr两种解析器类型，因为druid解析dml语句会比较快，所以首选druid解析
      * @param sql sql语句
      * @param parserTypeEnum 指定接卸器类型
      * @return sql类型，ddl,dml,dql,dcl的枚举类型
@@ -624,11 +627,6 @@ public class SqlParserUtil {
         @Override
         public void enterDropSchemaClause(DB2Parser.DropSchemaClauseContext ctx) {
             sqlTypeEnum = SqlTypeEnum.DDL;
-        }
-
-        @Override
-        public void enterCallStatement(DB2Parser.CallStatementContext ctx) {
-            sqlTypeEnum = SqlTypeEnum.UNKNOWN;
         }
     }
 
