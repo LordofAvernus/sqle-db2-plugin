@@ -217,6 +217,8 @@ public class Db2PluginGrpcServer {
                 additionalParam.setValue(RuleConstant.DATABASE_NAME_DEFAULT_VALUE);
                 additionalParam.setDesc(RuleConstant.DATABASE_DESC);
                 additionalParam.setType(RuleConstant.DATABASE_TYPE);
+                resp.setLogo(ByteString.copyFrom(Logo.logo));
+
                 // 定义插件已实现的可行功能，显式的告知SQLE
                 resp.addAllEnabledOptionalModule(Arrays.asList(
                         OptionalModule.GenRollbackSQL,
