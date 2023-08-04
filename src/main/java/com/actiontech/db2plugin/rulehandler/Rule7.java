@@ -11,6 +11,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.extern.slf4j.Slf4j;
 import org.antlr.v4.runtime.tree.ParseTree;
+import org.springframework.util.CollectionUtils;
 
 import java.util.Arrays;
 import java.util.List;
@@ -82,6 +83,11 @@ public class Rule7 extends AbstractRuleHandler {
                     hasPrimaryKey = true;
                     break;
                 }
+            }
+            // 主键定义在约束里的情况
+            if (!CollectionUtils.isEmpty(ctx.uniqueConstraint())
+                    && ctx.uniqueConstraint().stream().anyMatch(q->q.PRIMARY() != null)) {
+                hasPrimaryKey = true;
             }
             if (!hasPrimaryKey) {
                 this.response.setLevel(this.level);
