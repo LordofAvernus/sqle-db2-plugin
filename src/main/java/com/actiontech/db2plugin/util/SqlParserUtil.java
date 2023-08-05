@@ -1357,11 +1357,10 @@ public class SqlParserUtil {
             String[] tableNameSplit = StringUtils.split(tableName, ".");
             if (tableNameSplit.length == 1) {
                 result.add(this.context.getCurrentSchema().get());
-                result.add(tableNameSplit[0].trim().toUpperCase());
-            }
-            if (tableNameSplit.length == 2) {
-                result.add(tableNameSplit[0].trim().toUpperCase());
-                result.add(tableNameSplit[1].trim().toUpperCase());
+                result.add(tableNameSplit[0].replaceAll("\"", "").trim().toUpperCase());
+            } else if (tableNameSplit.length == 2) {
+                result.add(tableNameSplit[0].replaceAll("\"", "").trim().toUpperCase());
+                result.add(tableNameSplit[1].replaceAll("\"", "").trim().toUpperCase());
             }
             return result;
         }
@@ -1401,7 +1400,8 @@ public class SqlParserUtil {
         @Override
         public void enterCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
             String schemaName = "";
-            String tableName = ctx.tableName(0).getText();
+            String tableName = "";
+            tableName = ctx.tableName(0).getText();
             List<String> schemaAndTableName = getSchemaAndTableName(tableName);
             schemaName = schemaAndTableName.get(0);
             tableName = schemaAndTableName.get(1);
@@ -1737,24 +1737,27 @@ public class SqlParserUtil {
          * @return schema和tableName的列表
          */
         private List<String> getSchemaAndTableName(String tableName) {
+            String schemaName = "";
+            String realTableName = "";
             List<String> result = new ArrayList<>();
             String[] tableNameSplit = StringUtils.split(tableName, ".");
             if (tableNameSplit.length == 1) {
-                result.add(this.context.getCurrentSchema().get());
-                result.add(tableNameSplit[0].trim().toUpperCase());
-            }
-            if (tableNameSplit.length == 2) {
-                result.add(tableNameSplit[0].trim().toUpperCase());
-                result.add(tableNameSplit[1].trim().toUpperCase());
-                if (StringUtils.isNotEmpty(tableNameSplit[0].trim())) {
+                schemaName = this.context.getCurrentSchema().get();
+                realTableName = tableNameSplit[0].replaceAll("\"", "").trim().toUpperCase();
+            } else if (tableNameSplit.length == 2) {
+                schemaName = tableNameSplit[0].replaceAll("\"", "").trim().toUpperCase();
+                realTableName = tableNameSplit[1].replaceAll("\"", "").trim().toUpperCase();
+                if (StringUtils.isNotEmpty(schemaName)) {
                     // 校验schema是否存在
-                    Boolean existSchema = context.isExistSchema(tableNameSplit[0].trim().toUpperCase());
+                    Boolean existSchema = context.isExistSchema(schemaName);
                     if (!existSchema) {
                         contextResponse.setCode(0);
-                        contextResponse.setMessage(String.format("schema:%s不存在", tableNameSplit[0].trim()));
+                        contextResponse.setMessage(String.format("schema:%s不存在", schemaName));
                     }
                 }
             }
+            result.add(schemaName);
+            result.add(realTableName);
             return result;
         }
     }
