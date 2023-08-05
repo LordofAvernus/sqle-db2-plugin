@@ -92,7 +92,7 @@ public class Db2PluginGrpcServer {
 
             server.awaitTermination();
         } catch (Throwable e) {
-            log.error("start db2 plugin exception:{}", ExceptionUtils.getFullStackTrace(e));
+            System.err.println("start db2 plugin exception:" + ExceptionUtils.getFullStackTrace(e));
         }
     }
 
@@ -157,7 +157,8 @@ public class Db2PluginGrpcServer {
             try {
                 server.shutdown().awaitTermination(30, TimeUnit.SECONDS);
             } catch (Throwable e) {
-                log.error("The grpc Server Db2PluginGrpcServer stop exception:{}", ExceptionUtils.getFullStackTrace(e));
+                System.err.println("The grpc Server Db2PluginGrpcServer stop exception:"
+                        + ExceptionUtils.getFullStackTrace(e));
             }
             log.info("The grpc Server Db2PluginGrpcServer has been stopped.");
         }
@@ -253,7 +254,8 @@ public class Db2PluginGrpcServer {
                     ruleList.add(ruleBuilder.build());
                 }
                 resp.addAllRules(ruleList);
-            } catch (Exception e) {
+            } catch (Throwable e) {
+                System.err.println("metas method error:" + ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
                         .asException());
                 return;
@@ -286,6 +288,7 @@ public class Db2PluginGrpcServer {
                         preparedStatement.executeUpdate();
                     }
                 } catch (Throwable e) {
+                    System.err.println("init method dsn error:" + ExceptionUtils.getFullStackTrace(e));
                     responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
                             .asException());
                 } finally {
@@ -326,10 +329,12 @@ public class Db2PluginGrpcServer {
                 }
                 sessionMap.put(sessionId, pluginCache);
             } catch (Throwable e) {
+                System.err.println("init method error:" + ExceptionUtils.getFullStackTrace(e));
                 if (conn != null) {
                     try {
                         conn.close();
                     } catch (SQLException ex) {
+                        System.err.println("init method connection close error:" + ExceptionUtils.getFullStackTrace(e));
                         responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(ex))
                                 .asException());
                         return;
@@ -385,7 +390,7 @@ public class Db2PluginGrpcServer {
                 }
                 sessionMap.remove(sessionId);
             } catch (Throwable e) {
-                log.error("invoke close exception:" + ExceptionUtils.getFullStackTrace(e));
+                System.err.println("close method error:" + ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
                         .asException());
                 return;
@@ -411,7 +416,7 @@ public class Db2PluginGrpcServer {
                 }
                 resp.addAllNodes(nodes);
             } catch (Throwable e) {
-                log.error("parse method exception:{}", ExceptionUtils.getFullStackTrace(e));
+                System.err.println("parse method error:" + ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
                         .asException());
                 return;
@@ -511,7 +516,7 @@ public class Db2PluginGrpcServer {
                     SqlParserUtil.handleSqlContext(sessionId, sql);
                 }
             } catch (Throwable e) {
-                log.error("audit method exception:{}", ExceptionUtils.getFullStackTrace(e));
+                System.err.println("audit method error:" + ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
                         .asException());
                 return;
@@ -533,10 +538,12 @@ public class Db2PluginGrpcServer {
                 // 处理上下文
                 SqlParserUtil.handleSqlContext(sessionId, sql);
             } catch (SqlNotSupportException e) {
+                System.err.println("genRollbackSql method SqlNotSupportException:"
+                        + ExceptionUtils.getFullStackTrace(e));
                 rollbackSqlBuilder.setMessage(e.getMessage());
                 resp.setSql(rollbackSqlBuilder);
             } catch (Throwable e) {
-                log.error("genRollbackSql method exception:{}", ExceptionUtils.getFullStackTrace(e));
+                System.err.println("genRollbackSql method error:" + ExceptionUtils.getFullStackTrace(e));
                 if (e instanceof ParserException) {
                     rollbackSqlBuilder.setMessage(RuleConstant.NOT_SUPPORT_SQL);
                 } else {
@@ -634,7 +641,7 @@ public class Db2PluginGrpcServer {
                         rule.getName(),
                         rule.getDesc(),
                         ExceptionUtils.getFullStackTrace(e));
-                log.error(errMsg);
+                System.err.println(errMsg);
             }
             log.info(String.format("Audit规则：[%s][%s]结束;", rule.getName(), rule.getDesc()));
         }
@@ -662,7 +669,7 @@ public class Db2PluginGrpcServer {
                     throw new RuntimeException("failed to ping");
                 }
             } catch (Throwable e) {
-                log.error("ping method exception:{}", ExceptionUtils.getFullStackTrace(e));
+                System.err.println("ping method exception:" + ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
                         .asException());
                 return;
@@ -693,7 +700,7 @@ public class Db2PluginGrpcServer {
                 execResult.setRowsAffected(resultMap.get(RuleConstant.ROWS_AFFECTED));
                 resp.setResult(execResult);
             } catch (Throwable e) {
-                log.error("exec method exception:{}", ExceptionUtils.getFullStackTrace(e));
+                System.err.println("exec method exception:" + ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
                         .asException());
                 return;
@@ -740,12 +747,13 @@ public class Db2PluginGrpcServer {
                 }
                 connection.commit();
             } catch (Throwable e) {
-                log.error("tx method exception:{}", ExceptionUtils.getFullStackTrace(e));
+                System.err.println("tx method exception:" + ExceptionUtils.getFullStackTrace(e));
                 try {
                     if (connection != null) {
                         connection.rollback();
                     }
                 } catch (SQLException ex) {
+                    System.err.println("tx method rollback exception:" + ExceptionUtils.getFullStackTrace(e));
                     responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(ex))
                             .asException());
                     return;
@@ -835,7 +843,7 @@ public class Db2PluginGrpcServer {
                 responseObserver.onNext(response.build());
                 responseObserver.onCompleted();
             } catch (Throwable e) {
-                log.error("query method exception:{}", ExceptionUtils.getFullStackTrace(e));
+                System.err.println("query method exception:" + ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
                         .asException());
                 return;
@@ -982,7 +990,7 @@ public class Db2PluginGrpcServer {
                     databases.add(database.build());
                 }
             } catch (Throwable e) {
-                log.error("getDatabases method exception:{}", ExceptionUtils.getFullStackTrace(e));
+                System.err.println("getDatabases method exception:" + ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
                         .asException());
                 return;
@@ -1056,7 +1064,7 @@ public class Db2PluginGrpcServer {
                 responseObserver.onNext(response.build());
                 responseObserver.onCompleted();
             } catch (Throwable e) {
-                log.error("explain method exception:{}", ExceptionUtils.getFullStackTrace(e));
+                System.err.println("explain method exception:" + ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.INTERNAL.withDescription(RuleConstant.GRPC_ERR_SQL_ERROR).asException());
                 return;
             }
@@ -1091,7 +1099,7 @@ public class Db2PluginGrpcServer {
                 responseObserver.onNext(response.build());
                 responseObserver.onCompleted();
             } catch (Throwable e) {
-                log.error("getTableMeta method exception:{}", ExceptionUtils.getFullStackTrace(e));
+                System.err.println("getTableMeta method exception:" + ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.INTERNAL.withDescription(RuleConstant.GRPC_ERR_SQL_ERROR).asException());
                 return;
             }
@@ -1131,7 +1139,7 @@ public class Db2PluginGrpcServer {
                 responseObserver.onNext(response.build());
                 responseObserver.onCompleted();
             } catch (Throwable e) {
-                log.error("extractTableFromSQL method exception:{}", ExceptionUtils.getFullStackTrace(e));
+                System.err.println("extractTableFromSQL method exception:" + ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
                 return;
             }
@@ -1165,12 +1173,14 @@ public class Db2PluginGrpcServer {
                 responseObserver.onNext(response.build());
                 responseObserver.onCompleted();
             } catch (SqlNotSupportException e) {
+                System.err.println("estimateSQLAffectRows method SqlNotSupportException:"
+                        + ExceptionUtils.getFullStackTrace(e));
                 response.setErrMessage(e.getMessage());
                 responseObserver.onNext(response.build());
                 responseObserver.onCompleted();
                 return;
             } catch (Throwable e) {
-                log.error("estimateSQLAffectRows method exception:{}", ExceptionUtils.getFullStackTrace(e));
+                System.err.println("estimateSQLAffectRows method exception:" + ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
                 return;
             }
