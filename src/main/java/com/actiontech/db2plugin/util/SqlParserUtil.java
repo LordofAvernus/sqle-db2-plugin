@@ -1371,8 +1371,8 @@ public class SqlParserUtil {
      * 校验基础对象Listener
      */
     public static class ValidateBasicObjectListener extends DB2ParserBaseListener {
-        private Context context;
-        private ContextResponse contextResponse = new ContextResponse(1, "");
+        private final Context context;
+        private final ContextResponse contextResponse = new ContextResponse(1, "");
 
         public ValidateBasicObjectListener(Context context) {
             this.context = context;
@@ -1405,6 +1405,12 @@ public class SqlParserUtil {
             List<String> schemaAndTableName = getSchemaAndTableName(tableName);
             schemaName = schemaAndTableName.get(0);
             tableName = schemaAndTableName.get(1);
+            Boolean existSchema = context.isExistSchema(schemaName);
+            if (!existSchema) {
+                contextResponse.setCode(0);
+                contextResponse.setMessage(String.format("schema:%s不存在", schemaName));
+                return;
+            }
             Boolean existTable = context.isExistTable(schemaName, tableName);
             if (existTable) {
                 contextResponse.setCode(0);
@@ -1444,6 +1450,12 @@ public class SqlParserUtil {
             List<String> schemaAndTableName = getSchemaAndTableName(tableName);
             schemaName = schemaAndTableName.get(0);
             tableName = schemaAndTableName.get(1);
+            Boolean existSchema = context.isExistSchema(schemaName);
+            if (!existSchema) {
+                contextResponse.setCode(0);
+                contextResponse.setMessage(String.format("schema:%s不存在", schemaName));
+                return;
+            }
             Boolean existTable = context.isExistTable(schemaName, tableName);
             if (!existTable) {
                 contextResponse.setCode(0);
@@ -1728,6 +1740,42 @@ public class SqlParserUtil {
                 contextResponse.setCode(0);
                 contextResponse.setMessage(String.format("Drop索引:%s不存在", indexNameContext.getText()));
             }
+        }
+
+        /**
+         * 1.基础对象校验增加对schema和table的insert、update、delete，select校验
+         * 2.对于列的修改要求如下：
+         * update：只检查set后的列是否存在，列后面条件中的列不校验，where条件中的列不校验
+         * delete：校验where后面的列，列关联子查询中列不校验
+         * insert：校验insert into test(column1,...),中的column1...，where条件后的列不校验
+         * select：列不校验
+         */
+        @Override
+        public void enterInsertStatement(DB2Parser.InsertStatementContext ctx) {
+            DB2Parser.TableNameContext tableNameContext = ctx.tableName();
+            DB2Parser.SchemaNameContext schemaNameContext = tableNameContext.schemaName();
+            if (schemaNameContext != null) {
+                String schemaName = schemaNameContext.getText()
+                        .replaceAll("\"", "").trim().toUpperCase();
+                Boolean existSchema = context.isExistSchema(schemaName);
+                if (!existSchema) {
+                    contextResponse.setCode(0);
+                    contextResponse.setMessage(String.format("schema:%s不存在", schemaName));
+                }
+            }
+        }
+
+        @Override
+        public void enterUpdateStatement(DB2Parser.UpdateStatementContext ctx) {
+
+        }
+
+        @Override public void enterDeleteStatement(DB2Parser.DeleteStatementContext ctx) {
+
+        }
+
+        @Override public void enterSelectStatement(DB2Parser.SelectStatementContext ctx) {
+
         }
 
         /**
