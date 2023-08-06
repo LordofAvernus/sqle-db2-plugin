@@ -817,9 +817,8 @@ public class SqlParserUtil {
                 tableInfo.setIsLoadFromDb(false);
             } else {
                 isExistTable = true;
-                String finalTableName = tableName;
                 List<TableInfo> tableInfoList = this.context.getSchemas().get(schemaName).getTableInfoList().stream()
-                        .filter(q -> q.getTableName().equalsIgnoreCase(finalTableName)).collect(Collectors.toList());
+                        .filter(q -> q.getTableName().equalsIgnoreCase(tableName)).collect(Collectors.toList());
                 if (CollectionUtils.isNotEmpty(tableInfoList)) {
                     tableInfo = tableInfoList.get(0);
                 }
@@ -1473,11 +1472,11 @@ public class SqlParserUtil {
             }
 
             String finalTableName = tableName;
+            String columnName = "";
             tableInfo = this.context.getSchemas().get(schemaName).getTableInfoList().stream()
                     .filter(q -> q.getTableName().equals(finalTableName)).collect(Collectors.toList()).get(0);
             switch (ctx.getChild(0).getText().toUpperCase()) {
                 case "ADD":
-                    String columnName = "";
                     if (ctx.columnAlteration() != null && ctx.columnAlteration().columnName() != null) {
                         columnName = ctx.columnAlteration().columnName().getText().trim().toUpperCase();
                     }
@@ -1512,10 +1511,10 @@ public class SqlParserUtil {
                     break;
                 case "DROP":
                     columnName = ctx.columnName().getText();
-                    finalColumnName = columnName;
                     // 列不存在，不能删除
+                    String realColumnName = columnName;
                     if (tableInfo.getColumnInfoList()
-                            .stream().noneMatch(q -> q.getColumnName().equalsIgnoreCase(finalColumnName))) {
+                            .stream().noneMatch(q -> q.getColumnName().equalsIgnoreCase(realColumnName))) {
                         contextResponse.setCode(0);
                         contextResponse.setMessage(String.format("列名:%s不存在", columnName));
                         return;
