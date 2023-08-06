@@ -40,10 +40,7 @@ import plugin.GRPCStdioGrpc;
 import plugin.GrpcController;
 import plugin.GrpcStdio;
 
-import java.io.BufferedReader;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
+import java.io.*;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.sql.*;
@@ -118,7 +115,13 @@ public class Db2PluginGrpcServer {
                     .getLogger(ch.qos.logback.classic.Logger.ROOT_LOGGER_NAME);
             rootLog.setLevel(Level.OFF);
 
+            // 删除socket文件
             socketPath = "/tmp/sqle-db2-plugin.socket";
+            File file = new File(socketPath);
+            if (file.exists()) {
+                file.delete();
+            }
+
             EpollEventLoopGroup group = new EpollEventLoopGroup();
             server = NettyServerBuilder.forAddress(new DomainSocketAddress(socketPath))
                     .channelType(EpollServerDomainSocketChannel.class)
