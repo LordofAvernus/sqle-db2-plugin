@@ -73,7 +73,7 @@ public class SqlParserUtil {
             }
             if (token == Token.SEMI && !inBlock) {
                 int pos = lexer.pos();
-                stringBuilder.append(sql.substring(start, pos));
+                stringBuilder.append(sql, start, pos);
                 if (stringBuilder.charAt(stringBuilder.length() - 1) == RuleConstant.SINGLE_SEMICOLON) {
                     stringBuilder.deleteCharAt(stringBuilder.length() - 1);
                 }
@@ -152,7 +152,7 @@ public class SqlParserUtil {
             return visitor.parameterizeSql.toString().replaceAll("\\s+\\(", "(")
                     .replaceAll("\\(\\s+", "(").replaceAll("\\s+\\)", ")");
         } catch (Throwable e) {
-            throw e;
+            throw new Throwable(e);
         } finally {
             if (parser != null) {
                 Db2PluginGrpcServer.pool.releaseParser(parser);
@@ -173,10 +173,7 @@ public class SqlParserUtil {
             Db2ErrorListener errorListener = new Db2ErrorListener();
             parser.addErrorListener(errorListener);
             parser.sqlStatement();
-            if (errorListener.hasSyntaxError) {
-                return false;
-            }
-            return true;
+            return !errorListener.hasSyntaxError;
         } catch (Throwable e) {
             return false;
         } finally {
@@ -243,6 +240,7 @@ public class SqlParserUtil {
         return contextResponse;
     }
 
+    @EqualsAndHashCode(callSuper = true)
     @Data
     private static class Db2ErrorListener extends BaseErrorListener {
         private Boolean hasSyntaxError = false;
@@ -327,7 +325,7 @@ public class SqlParserUtil {
             sqlParserResult.setSqlTypeEnum(extractor.getSqlTypeEnum());
             return sqlParserResult;
         } catch (Throwable e) {
-            throw e;
+            throw new Throwable(e);
         } finally {
             if (parser != null) {
                 Db2PluginGrpcServer.pool.releaseParser(parser);
@@ -335,7 +333,7 @@ public class SqlParserUtil {
         }
     }
 
-    private static SqlParserResult druidParserSql(String sql) throws Throwable {
+    private static SqlParserResult druidParserSql(String sql) {
         SqlParserResult sqlParserResult = new SqlParserResult(ParserTypeEnum.UNKNOWN, SqlTypeEnum.UNKNOWN);
         // 用druid进行解析
         List<SQLStatement> list = SQLUtils.parseStatements(sql, RuleConstant.DB_TYPE);
@@ -398,7 +396,7 @@ public class SqlParserUtil {
                 parameterizeSql.append(RuleConstant.SEMICOLON);
             } else {
                 if (!originalText.equals(RuleConstant.SEMICOLON)
-                        && !originalText.equalsIgnoreCase("<EOF>")) {
+                        && !"<EOF>".equalsIgnoreCase(originalText)) {
                     if (parameterizeSql.length() > 0 && parameterizeSql.charAt(parameterizeSql.length() - 1) == ' ') {
                         parameterizeSql.deleteCharAt(parameterizeSql.length() - 1);
                     }
@@ -771,7 +769,7 @@ public class SqlParserUtil {
      * sql上下文Listener
      */
     public static class SqlContextListener extends DB2ParserBaseListener {
-        private Context context;
+        private final Context context;
 
         public SqlContextListener(Context context) {
             this.context = context;
@@ -801,8 +799,8 @@ public class SqlParserUtil {
         @Override
         public void enterCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
             boolean isExistTable = false;
-            String schemaName = "";
-            String tableName = "";
+            String schemaName;
+            String tableName;
             DB2Parser.TableNameContext tableNameContext = ctx.tableName().get(0);
             schemaName = tableNameContext.schemaName() != null ? tableNameContext.schemaName().getText() : "";
             schemaName = schemaName.trim();
@@ -835,7 +833,7 @@ public class SqlParserUtil {
                     if (constraintContext.constraintName() == null) {
                         continue;
                     }
-                    builder.append("CONSTRAINT " + constraintContext.constraintName().getText().toUpperCase());
+                    builder.append("CONSTRAINT ").append(constraintContext.constraintName().getText().toUpperCase());
                     if (constraintContext.PRIMARY() != null) {
                         builder.append(" PRIMARY KEY (");
                     } else if (constraintContext.UNIQUE() != null) {
@@ -922,6 +920,7 @@ public class SqlParserUtil {
 
             if (CollectionUtils.isNotEmpty(constraintList)) {
                 if (isExistTable) {
+                    assert tableInfo != null;
                     tableInfo.getConstraintNameList().clear();
                 }
                 tableInfo.getConstraintNameList().addAll(constraintList);
@@ -940,9 +939,7 @@ public class SqlParserUtil {
             if (isExistTable) {
                 String finalSchemaName = schemaName;
                 tableInfoList.stream().filter(q -> q.getTableName().equalsIgnoreCase(finalTableName)).findFirst()
-                        .ifPresent(q->{
-                            this.context.getSchemas().get(finalSchemaName).getTableInfoList().remove(q);
-                        });
+                        .ifPresent(q-> this.context.getSchemas().get(finalSchemaName).getTableInfoList().remove(q));
             }
             this.context.getSchemas().get(schemaName).getTableInfoList().add(tableInfo);
         }
@@ -950,7 +947,7 @@ public class SqlParserUtil {
         @Override
         public void enterCreateTableColumnDefinition(DB2Parser.CreateTableColumnDefinitionContext ctx) {
             boolean isExistTable = false;
-            String schemaName = "";
+            String schemaName;
             String tableName = ctx.getParent().getChild(2).getText();
             List<String> schemaAndTableName = getSchemaAndTableName(tableName);
             if (CollectionUtils.isEmpty(schemaAndTableName)) {
@@ -1009,11 +1006,8 @@ public class SqlParserUtil {
             List<TableInfo> tableInfoList = this.context.getSchemas().get(schemaName).getTableInfoList();
             String finalTableName = tableName;
             if (isExistTable) {
-                String finalSchemaName = schemaName;
                 tableInfoList.stream().filter(q -> q.getTableName().equalsIgnoreCase(finalTableName)).findFirst()
-                        .ifPresent(q->{
-                            this.context.getSchemas().get(finalSchemaName).getTableInfoList().remove(q);
-                        });
+                        .ifPresent(q-> this.context.getSchemas().get(schemaName).getTableInfoList().remove(q));
             }
             this.context.getSchemas().get(schemaName).getTableInfoList().add(tableInfo);
         }
@@ -1023,7 +1017,7 @@ public class SqlParserUtil {
             if (ctx.ADD() == null && ctx.RENAME() == null && ctx.DROP() == null) {
                 return;
             }
-            String schemaName = "";
+            String schemaName;
             String tableName = ctx.getParent().getChild(2).getText().trim().toUpperCase();
             List<String> schemaAndTableName = getSchemaAndTableName(tableName);
             schemaName = schemaAndTableName.get(0);
@@ -1053,12 +1047,11 @@ public class SqlParserUtil {
                         return;
                     }
 
-                    String finalColumnName = columnName;
                     // 列不存在，才插入该列
                     if (tableInfo.getColumnInfoList()
-                            .stream().noneMatch(q -> q.getColumnName().equalsIgnoreCase(finalColumnName))) {
+                            .stream().noneMatch(q -> q.getColumnName().equalsIgnoreCase(columnName))) {
                         columnInfo = new ColumnInfo();
-                        columnInfo.setColumnName(finalColumnName);
+                        columnInfo.setColumnName(columnName);
                         columnInfo.setColumnType(ctx.alterTableColumnDefinition().builtInType().getText());
                         columnInfo.setTableName(tableName);
                         columnInfo.setOwnerName(schemaName);
@@ -1072,12 +1065,11 @@ public class SqlParserUtil {
                         return;
                     }
 
-                    String finalColumnNameDrop = columnNameDrop;
                     // 列不存在，才插入该列
                     if (tableInfo.getColumnInfoList()
-                            .stream().anyMatch(q -> q.getColumnName().equalsIgnoreCase(finalColumnNameDrop))) {
+                            .stream().anyMatch(q -> q.getColumnName().equalsIgnoreCase(columnNameDrop))) {
                         List<ColumnInfo> columnInfoList = tableInfo.getColumnInfoList().stream()
-                                .filter(q -> !q.getColumnName().equalsIgnoreCase(finalColumnNameDrop))
+                                .filter(q -> !q.getColumnName().equalsIgnoreCase(columnNameDrop))
                                 .collect(Collectors.toList());
                         tableInfo.setColumnInfoList(columnInfoList);
                     }
@@ -1190,7 +1182,7 @@ public class SqlParserUtil {
             String tableNameOld;
             String tableNameNew;
             String indexNameOld;
-            String indexNameNew = "";
+            String indexNameNew;
             List<DB2Parser.TableNameContext> tableNameContexts = ctx.tableName();
             if (CollectionUtils.isNotEmpty(tableNameContexts)) {
                 DB2Parser.TableNameContext tableNameContextOld = tableNameContexts.get(0);
@@ -1216,7 +1208,7 @@ public class SqlParserUtil {
 
                 String finalTableNameOld = tableNameOld;
                 String finalTableNameNew = tableNameNew;
-                this.context.getSchemas().get(schemaName).getTableInfoList().stream().forEach(tableInfo -> {
+                this.context.getSchemas().get(schemaName).getTableInfoList().forEach(tableInfo -> {
                     if (finalTableNameOld.equalsIgnoreCase(tableInfo.getTableName())) {
                         tableInfo.setTableName(finalTableNameNew.trim().toUpperCase());
                     }
@@ -1256,7 +1248,7 @@ public class SqlParserUtil {
                     return;
                 }
 
-                this.context.getSchemas().get(schemaName).getIndexInfoList().stream().forEach(indexInfo -> {
+                this.context.getSchemas().get(schemaName).getIndexInfoList().forEach(indexInfo -> {
                     if (finalIndexNameOld.equalsIgnoreCase(indexInfo.getIndexName())) {
                         indexInfo.setIndexName(finalIndexNameNew);
                     }
@@ -1297,8 +1289,8 @@ public class SqlParserUtil {
 
         /***
          * 递归方法用于获取实际的CHECK条件
-         * @param searchConditionContext
-         * @return
+         * @param searchConditionContext 搜索条件上下文
+         * @return 条件字符串
          */
         private String getCheckCondition(DB2Parser.SearchConditionContext searchConditionContext) {
             StringBuilder builder = new StringBuilder();
@@ -1325,8 +1317,8 @@ public class SqlParserUtil {
 
         /***
          * 递归方法用于获取实际的谓词条件
-         * @param predicateContext
-         * @return
+         * @param predicateContext 上下文
+         * @return 字符串
          */
         private String getPredicate(DB2Parser.PredicateContext predicateContext) {
             StringBuilder builder = new StringBuilder(100);
@@ -1334,6 +1326,7 @@ public class SqlParserUtil {
             for (int i = 0; i < childCount; i++) {
                 ParseTree child = predicateContext.getChild(i);
                 if (child instanceof DB2Parser.PredicateContext || child instanceof DB2Parser.SearchConditionContext) {
+                    assert child instanceof DB2Parser.SearchConditionContext;
                     builder.append("(").append(getCheckCondition((DB2Parser.SearchConditionContext) child)).append(")");
                 } else {
                     int size = child.getChildCount();
@@ -1402,7 +1395,7 @@ public class SqlParserUtil {
 
         @Override
         public void enterCreateTableStatement(DB2Parser.CreateTableStatementContext ctx) {
-            String schemaName = "";
+            String schemaName;
             String tableName = ctx.tableName(0).getText();
             List<String> schemaAndTableName = getSchemaAndTableName(tableName);
             schemaName = schemaAndTableName.get(0);
@@ -1447,7 +1440,7 @@ public class SqlParserUtil {
 
         @Override
         public void enterAlterTableStatement(DB2Parser.AlterTableStatementContext ctx) {
-            String schemaName = "";
+            String schemaName;
             String tableName = ctx.alterTableName().getText();
             List<String> schemaAndTableName = getSchemaAndTableName(tableName);
             schemaName = schemaAndTableName.get(0);
@@ -1467,7 +1460,7 @@ public class SqlParserUtil {
 
         @Override
         public void enterAlterTableOptionList(DB2Parser.AlterTableOptionListContext ctx) {
-            String schemaName = "";
+            String schemaName;
             String tableName = ctx.getParent().getChild(2).getText();
             List<String> schemaAndTableName = getSchemaAndTableName(tableName);
             schemaName = schemaAndTableName.get(0);
@@ -1489,8 +1482,8 @@ public class SqlParserUtil {
                         columnName = ctx.columnAlteration().columnName().getText().trim().toUpperCase();
                     }
 
-                    String finalColumnName = columnName;
                     // 列已存在，不能新增
+                    String finalColumnName = columnName;
                     if (tableInfo.getColumnInfoList()
                             .stream().anyMatch(q -> q.getColumnName().equalsIgnoreCase(finalColumnName))) {
                         contextResponse.setCode(0);
@@ -1613,8 +1606,8 @@ public class SqlParserUtil {
             String schemaName;
             String tableNameOld;
             String tableNameNew;
-            String indexNameOld = "";
-            String indexNameNew = "";
+            String indexNameOld;
+            String indexNameNew;
             List<DB2Parser.TableNameContext> tableNameContexts = ctx.tableName();
             if (CollectionUtils.isNotEmpty(tableNameContexts)) {
                 DB2Parser.TableNameContext tableNameContextOld = tableNameContexts.get(0);
@@ -1754,8 +1747,8 @@ public class SqlParserUtil {
          */
         @Override
         public void enterInsertStatement(DB2Parser.InsertStatementContext ctx) {
-            String schemaName = "";
-            String tableName = "";
+            String schemaName;
+            String tableName;
             DB2Parser.TableNameContext tableNameContext = ctx.tableName();
             List<String> schemaAndTableName = getSchemaAndTableName(tableNameContext.getText());
             schemaName = schemaAndTableName.get(0);
@@ -1772,8 +1765,8 @@ public class SqlParserUtil {
 
         @Override
         public void enterUpdateStatement(DB2Parser.UpdateStatementContext ctx) {
-            String schemaName = "";
-            String tableName = "";
+            String schemaName;
+            String tableName;
             DB2Parser.TableNameContext tableNameContext = ctx.searchedUpdate().tableName();
             List<String> schemaAndTableName = getSchemaAndTableName(tableNameContext.getText());
             schemaName = schemaAndTableName.get(0);
@@ -1790,8 +1783,8 @@ public class SqlParserUtil {
 
         @Override 
         public void enterDeleteStatement(DB2Parser.DeleteStatementContext ctx) {
-            String schemaName = "";
-            String tableName = "";
+            String schemaName;
+            String tableName;
             DB2Parser.TableNameContext tableNameContext = ctx.searchedDelete().tableName();
             List<String> schemaAndTableName = getSchemaAndTableName(tableNameContext.getText());
             schemaName = schemaAndTableName.get(0);
@@ -1811,8 +1804,8 @@ public class SqlParserUtil {
         
         @Override 
         public void enterSqlStatement(DB2Parser.SqlStatementContext ctx) {
-            String schemaName = "";
-            String tableName = "";
+            String schemaName;
+            String tableName;
             if (ctx.query() != null) {
                 List<DB2Parser.TableReferenceContext> tableReferenceContexts
                         = ctx.query().subSelect().fromClause().tableReference();
