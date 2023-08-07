@@ -1796,12 +1796,13 @@ public class SqlParserUtil {
             List<DB2Parser.PredicateContext> predicateContextList = ctx.searchedDelete().searchCondition().predicate();
             if (CollectionUtils.isNotEmpty(predicateContextList)) {
                 List<String> columnNameList = predicateContextList.stream()
-                        .map(DB2Parser.PredicateContext::getText).collect(Collectors.toList());
+                        .map(q->q.getChild(0).getChild(0).getText()).collect(Collectors.toList());
                 validateColumnExist(columnNameList, schemaName, tableName);
             }
         }
-        
-        @Override 
+
+        // select：列不校验,只校验from后的schema和table是否存在
+        @Override
         public void enterSqlStatement(DB2Parser.SqlStatementContext ctx) {
             String schemaName;
             String tableName;
@@ -1820,6 +1821,9 @@ public class SqlParserUtil {
                         }
                     }
                 }
+                // 子查询中的schema和table是否存在
+                // TODO
+                DB2Parser.WhereClauseContext whereClauseContext = ctx.query().subSelect().whereClause();
             }
         }
 
