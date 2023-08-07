@@ -71,7 +71,7 @@ public class Context {
             context.getCurrentSchema().set(connection.getSchema().trim().toUpperCase());
             fillContextData(context,null);
         } catch (Throwable e) {
-            log.warn("context init failed:{}", ExceptionUtils.getFullStackTrace(e));
+            System.err.println("context init failed:" + ExceptionUtils.getFullStackTrace(e));
         }
         return context;
     }
