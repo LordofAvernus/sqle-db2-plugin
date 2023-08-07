@@ -28,28 +28,31 @@ public class Context {
     /**
      * 数据库连接
      */
-    private AtomicReference<Connection> connection = new AtomicReference<>();
+    private AtomicReference<Connection> connection;
 
     /**
      * 当前schema
      */
-    private AtomicReference<String> currentSchema = new AtomicReference<>("");
+    private AtomicReference<String> currentSchema;
 
     /**
      * schema数组,key=schema,value=SchemaInfo
      */
-    private Map<String, SchemaInfo> schemas = new ConcurrentHashMap<>(100);
+    private Map<String, SchemaInfo> schemas;
 
     /**
      * schema是否装载，true:已装载；false:未装载；默认：false
      */
-    private AtomicReference<Boolean> schemaHasLoad = new AtomicReference<>(Boolean.FALSE);
+    private AtomicReference<Boolean> schemaHasLoad;
 
     /**
      * 禁止使用默认构造器创建context
      */
     private Context() {
-
+        connection = new AtomicReference<>();
+        currentSchema = new AtomicReference<>("");
+        schemas = new ConcurrentHashMap<>(100);
+        schemaHasLoad = new AtomicReference<>(Boolean.FALSE);
     }
 
     /**
@@ -150,7 +153,7 @@ public class Context {
                     tableInfoList.stream()
                             .filter(q -> q.getTableName().equalsIgnoreCase(finalTableName))
                             .findFirst()
-                            .ifPresent(q -> tableInfoList.remove(q));
+                            .ifPresent(tableInfoList::remove);
                     tableInfoList.add(tableInfo);
                 }
             }
@@ -325,7 +328,7 @@ public class Context {
         tableInfoList.stream()
                 .filter(tableInfo -> tableInfo.getTableName().equalsIgnoreCase(tableName))
                 .findFirst()
-                .ifPresent(tableInfo -> tableInfoList.remove(tableInfo));
+                .ifPresent(tableInfoList::remove);
         schemas.get(schema).setTableInfoList(tableInfoList);
         return contextResponse;
     }
@@ -367,7 +370,7 @@ public class Context {
         indexInfoList.stream()
                 .filter(indexInfo -> indexInfo.getIndexName().equalsIgnoreCase(indexName))
                 .findFirst()
-                .ifPresent(indexInfo -> indexInfoList.remove(indexInfo));
+                .ifPresent(indexInfoList::remove);
         schemas.get(schema).setIndexInfoList(indexInfoList);
         return contextResponse;
     }
