@@ -71,7 +71,7 @@ public class Context {
             context.getCurrentSchema().set(connection.getSchema().trim().toUpperCase());
             fillContextData(context,null);
         } catch (Throwable e) {
-            log.warn("context init failed:{}", ExceptionUtils.getFullStackTrace(e));
+            System.err.println("context init failed:" + ExceptionUtils.getFullStackTrace(e));
         }
         return context;
     }
@@ -380,21 +380,36 @@ public class Context {
     private static void fillContextData(Context context, String schema) throws Throwable {
         // 当前数据库连接
         Connection connection = context.getConnection().get();
+        if (connection.isClosed()) {
+            throw new RuntimeException("current db2 connect is closed.");
+        }
+
+        SchemaInfo schemaInfo;
+        // 放入从数据库中获取的所有schema
+        Set<String> schemasSet = Db2Util.getSchemas(connection);
+        for (String schemaName : schemasSet) {
+            schemaInfo = new SchemaInfo();
+            schemaInfo.setSchemaName(schemaName);
+            schemaInfo.setIsLoadFromDb(true);
+            context.schemas.put(schemaName, schemaInfo);
+        }
+        context.schemaHasLoad.set(Boolean.TRUE);
 
         // schema为空，就使用当前的schema，获取数据库的数据
         if (StringUtils.isEmpty(schema)) {
             schema = context.getCurrentSchema().get();
         }
-        SchemaInfo schemaInfo;
-        schemaInfo = new SchemaInfo();
-        schemaInfo.setSchemaName(schema);
-        schemaInfo.setIsLoadFromDb(true);
+
+        if (StringUtils.isEmpty(schema)) {
+            return;
+        }
 
         // 设置表信息
         List<String> tables = Db2Util.getTableNames(connection, schema);
         if (CollectionUtils.isEmpty(tables)) {
             return;
         }
+
         List<TableInfo> tableInfoList = new CopyOnWriteArrayList<>();
         TableInfo tableInfo;
         for (String tableName : tables) {
@@ -404,19 +419,12 @@ public class Context {
             tableInfo.setIsLoadFromDb(Boolean.TRUE);
             tableInfoList.add(tableInfo);
         }
+
+        // 设置当前schema的表信息
+        schemaInfo = new SchemaInfo();
+        schemaInfo.setSchemaName(schema);
+        schemaInfo.setIsLoadFromDb(true);
         schemaInfo.getTableInfoList().addAll(tableInfoList);
         context.schemas.put(schema, schemaInfo);
-        // 放入从数据库中获取的所有schema
-        Set<String> schemasSet = Db2Util.getSchemas(connection);
-        for (String schemaName : schemasSet) {
-            if (context.schemas.containsKey(schemaName)) {
-                continue;
-            }
-            schemaInfo = new SchemaInfo();
-            schemaInfo.setSchemaName(schemaName);
-            schemaInfo.setIsLoadFromDb(true);
-            context.schemas.put(schemaName, schemaInfo);
-        }
-        context.schemaHasLoad.set(Boolean.TRUE);
     }
 }

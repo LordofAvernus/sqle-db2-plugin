@@ -167,9 +167,6 @@ public class Db2PluginGrpcServer {
      * Driver实现类
      */
     public static class DriverImpl extends DriverGrpc.DriverImplBase {
-        public static Dsn dsn = new Dsn();
-        private static Connection conn = null;
-
         /***
          * 从缓存中获取数据库连接
          * @param sessionId 会话id
@@ -268,14 +265,10 @@ public class Db2PluginGrpcServer {
             DSN dsn = request.getDsn();
             String userSchema = "";
             String currentSchema = "";
+            Connection conn = null;
             if (!Db2Util.isEmpty(dsn)) {
                 PreparedStatement preparedStatement = null;
                 try {
-                    DriverImpl.dsn.host = dsn.getHost();
-                    DriverImpl.dsn.port = dsn.getPort();
-                    DriverImpl.dsn.user = dsn.getUser();
-                    DriverImpl.dsn.password = dsn.getPassword();
-                    DriverImpl.dsn.databaseName = dsn.getDatabase().trim();
                     conn = Db2Util.newConn(dsn);
                     userSchema = dsn.getUser().trim().toUpperCase();
                     currentSchema = dsn.getDatabase().trim().toUpperCase();
@@ -309,7 +302,7 @@ public class Db2PluginGrpcServer {
                 pluginCache.setConn(conn);
                 // 规则list增加安全控制
                 List<AbstractRuleHandler> ruleList = new CopyOnWriteArrayList<>();
-                ruleList.addAll(addRequestRules(request));
+                ruleList.addAll(addRequestRules(request, conn));
                 pluginCache.setRules(ruleList);
                 pluginCache.setExplainMap(new ConcurrentHashMap<>(20));
                 // 用户schema
@@ -321,10 +314,7 @@ public class Db2PluginGrpcServer {
                 pluginCache.setSchemaIndexDDLMap(new ConcurrentHashMap<>());
                 // 初始化context数据
                 pluginCache.setContext(new AtomicReference<>(Context.init(conn)));
-                if (sessionMap.containsKey(sessionId)) {
-                    throw new RuntimeException("sessionId already exists");
-                }
-                sessionMap.put(sessionId, pluginCache);
+                sessionMap.putIfAbsent(sessionId, pluginCache);
             } catch (Throwable e) {
                 if (conn != null) {
                     try {
@@ -343,7 +333,7 @@ public class Db2PluginGrpcServer {
             responseObserver.onCompleted();
         }
 
-        private static List<AbstractRuleHandler> addRequestRules(InitRequest request) throws Throwable {
+        private static List<AbstractRuleHandler> addRequestRules(InitRequest request, Connection conn) throws Throwable {
             List<AbstractRuleHandler> ruleList = new ArrayList<>();
             for (Rule rule : request.getRulesList()) {
                 int ruleNo = Integer.parseInt(rule.getName().split(RuleConstant.UNDERLINE)[RuleConstant.CONST_1]);
@@ -647,13 +637,11 @@ public class Db2PluginGrpcServer {
                 responseObserver.onCompleted();
                 return;
             }
-            if (DriverImpl.dsn == null) {
-                responseObserver.onError(Status.INTERNAL.withDescription("dsn is null").asException());
-                responseObserver.onCompleted();
-                return;
-            }
             try {
                 PluginCache ruleCache = sessionMap.get(sessionId);
+                if (ruleCache == null || ruleCache.getDsn() == null) {
+                    throw new RuntimeException("dsn is null");
+                }
                 if (ruleCache == null || ruleCache.getConn() == null) {
                     throw new RuntimeException("failed to ping");
                 }
@@ -661,6 +649,7 @@ public class Db2PluginGrpcServer {
                 if (isConnClosed) {
                     throw new RuntimeException("failed to ping");
                 }
+
             } catch (Throwable e) {
                 log.error("ping method exception:{}", ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
