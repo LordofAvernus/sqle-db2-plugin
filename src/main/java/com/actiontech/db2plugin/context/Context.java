@@ -1,20 +1,18 @@
 package com.actiontech.db2plugin.context;
 
 import com.actiontech.db2plugin.util.Db2Util;
+import java.sql.Connection;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang.exception.ExceptionUtils;
-
-import java.sql.Connection;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.stream.Collectors;
 
 /**
  * 上下文类
@@ -28,28 +26,31 @@ public class Context {
     /**
      * 数据库连接
      */
-    private AtomicReference<Connection> connection = new AtomicReference<>();
+    private AtomicReference<Connection> connection;
 
     /**
      * 当前schema
      */
-    private AtomicReference<String> currentSchema = new AtomicReference<>("");
+    private AtomicReference<String> currentSchema;
 
     /**
      * schema数组,key=schema,value=SchemaInfo
      */
-    private Map<String, SchemaInfo> schemas = new ConcurrentHashMap<>(100);
+    private Map<String, SchemaInfo> schemas;
 
     /**
      * schema是否装载，true:已装载；false:未装载；默认：false
      */
-    private AtomicReference<Boolean> schemaHasLoad = new AtomicReference<>(Boolean.FALSE);
+    private AtomicReference<Boolean> schemaHasLoad;
 
     /**
      * 禁止使用默认构造器创建context
      */
     private Context() {
-
+        connection = new AtomicReference<>();
+        currentSchema = new AtomicReference<>("");
+        schemas = new ConcurrentHashMap<>(100);
+        schemaHasLoad = new AtomicReference<>(Boolean.FALSE);
     }
 
     /**
@@ -71,7 +72,7 @@ public class Context {
             context.getCurrentSchema().set(connection.getSchema().trim().toUpperCase());
             fillContextData(context,null);
         } catch (Throwable e) {
-            log.warn("context init failed:{}", ExceptionUtils.getFullStackTrace(e));
+            System.err.println("context init failed:" + ExceptionUtils.getFullStackTrace(e));
         }
         return context;
     }
@@ -150,7 +151,7 @@ public class Context {
                     tableInfoList.stream()
                             .filter(q -> q.getTableName().equalsIgnoreCase(finalTableName))
                             .findFirst()
-                            .ifPresent(q -> tableInfoList.remove(q));
+                            .ifPresent(tableInfoList::remove);
                     tableInfoList.add(tableInfo);
                 }
             }
@@ -325,7 +326,7 @@ public class Context {
         tableInfoList.stream()
                 .filter(tableInfo -> tableInfo.getTableName().equalsIgnoreCase(tableName))
                 .findFirst()
-                .ifPresent(tableInfo -> tableInfoList.remove(tableInfo));
+                .ifPresent(tableInfoList::remove);
         schemas.get(schema).setTableInfoList(tableInfoList);
         return contextResponse;
     }
@@ -367,7 +368,7 @@ public class Context {
         indexInfoList.stream()
                 .filter(indexInfo -> indexInfo.getIndexName().equalsIgnoreCase(indexName))
                 .findFirst()
-                .ifPresent(indexInfo -> indexInfoList.remove(indexInfo));
+                .ifPresent(indexInfoList::remove);
         schemas.get(schema).setIndexInfoList(indexInfoList);
         return contextResponse;
     }
@@ -406,17 +407,6 @@ public class Context {
         }
         schemaInfo.getTableInfoList().addAll(tableInfoList);
         context.schemas.put(schema, schemaInfo);
-        // 放入从数据库中获取的所有schema
-        Set<String> schemasSet = Db2Util.getSchemas(connection);
-        for (String schemaName : schemasSet) {
-            if (context.schemas.containsKey(schemaName)) {
-                continue;
-            }
-            schemaInfo = new SchemaInfo();
-            schemaInfo.setSchemaName(schemaName);
-            schemaInfo.setIsLoadFromDb(true);
-            context.schemas.put(schemaName, schemaInfo);
-        }
         context.schemaHasLoad.set(Boolean.TRUE);
     }
 }
