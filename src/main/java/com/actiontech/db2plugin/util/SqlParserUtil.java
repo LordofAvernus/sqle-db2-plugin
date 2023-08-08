@@ -203,7 +203,7 @@ public class SqlParserUtil {
             SqlContextListener listener = new SqlContextListener(context);
             walker.walk(listener, parser.sqlStatement());
         } catch (Throwable e) {
-            log.warn("sql上下文校验库表索引异常:{}", ExceptionUtils.getFullStackTrace(e));
+            System.err.println("sql上下文校验库表索引异常:" + ExceptionUtils.getFullStackTrace(e));
         } finally {
             if (parser != null) {
                 Db2PluginGrpcServer.pool.releaseParser(parser);
@@ -232,7 +232,7 @@ public class SqlParserUtil {
             walker.walk(listener, parser.sqlStatement());
             return listener.contextResponse;
         } catch (Throwable e) {
-            log.warn("sql上下文校验库表索引异常:{}", ExceptionUtils.getFullStackTrace(e));
+            System.err.println("sql上下文校验库表索引异常:" + ExceptionUtils.getFullStackTrace(e));
         } finally {
             if (parser != null) {
                 Db2PluginGrpcServer.pool.releaseParser(parser);
@@ -248,7 +248,7 @@ public class SqlParserUtil {
         @Override
         public void syntaxError(Recognizer<?, ?> recognizer, Object offendingSymbol, int line,
                                 int charPositionInLine, String msg, RecognitionException e) {
-            log.warn("Syntax error at line " + line + ", position " + charPositionInLine + ": " + msg);
+            System.err.println("Syntax error at line " + line + ", position " + charPositionInLine + ": " + msg);
             hasSyntaxError = true;
         }
     }
@@ -275,7 +275,8 @@ public class SqlParserUtil {
                         break;
                 }
             } catch (Throwable e) {
-                log.error("{} parser failed:{},sql={}", parserTypeEnum.name(), ExceptionUtils.getFullStackTrace(e), sql);
+                System.err.printf("%s parser failed:%s,sql=%s\n",
+                        parserTypeEnum.name(), ExceptionUtils.getFullStackTrace(e), sql);
                 // 解析器无法解析类型
                 sqlParserResult.setParserTypeEnum(ParserTypeEnum.UNKNOWN);
                 sqlParserResult.setSqlTypeEnum(SqlTypeEnum.UNKNOWN);
@@ -284,7 +285,7 @@ public class SqlParserUtil {
             try {
                 return druidParserSql(sql);
             } catch (Throwable e) {
-                log.error("druid parser failed:{},sql={}", ExceptionUtils.getFullStackTrace(e), sql);
+                System.err.printf("druid parser failed:%s,sql=%s\n", ExceptionUtils.getFullStackTrace(e), sql);
                 // 判断是否为db2 sql,不是db2就报语法不支持；是继续后面的操作
                 if (!SqlParserUtil.isDb2Sql(sql)) {
                     return sqlParserResult;
@@ -292,7 +293,7 @@ public class SqlParserUtil {
                 try {
                     return antlrParserSql(sql);
                 } catch (Throwable exc) {
-                    log.error("antlr parser failed:{},sql={}", ExceptionUtils.getFullStackTrace(exc), sql);
+                    System.err.printf("antlr parser failed:%s,sql=%s\n", ExceptionUtils.getFullStackTrace(exc), sql);
                     // 解析器无法解析类型
                     sqlParserResult.setParserTypeEnum(ParserTypeEnum.UNKNOWN);
                     sqlParserResult.setSqlTypeEnum(SqlTypeEnum.UNKNOWN);
