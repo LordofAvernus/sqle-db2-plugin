@@ -9,13 +9,13 @@ import com.alibaba.druid.DbType;
  * @Date 2023-03-03
  */
 public class RuleConstant {
-    public final static String DEFAULT_SINGLE_PARAM_KEY_NAME = "first_key";
-    public final static String PARAM_TYPE_STRING = "string";
-    public final static String PARAM_TYPE_INT = "int";
-    public final static String PARAM_TYPE_BOOL = "bool";
-    public final static String INDEX_COUNT = "index_count";
-    public final static String LIKE_LEFT = " like '%";
-    public final static String HINT = "/*+";
+    public static final String DEFAULT_SINGLE_PARAM_KEY_NAME = "first_key";
+    public static final String PARAM_TYPE_STRING = "string";
+    public static final String PARAM_TYPE_INT = "int";
+    public static final String PARAM_TYPE_BOOL = "bool";
+    public static final String INDEX_COUNT = "index_count";
+    public static final String LIKE_LEFT = " like '%";
+    public static final String HINT = "/*+";
     public static final String HINT_STR = "--+";
     public static final String PERCENT_SIGN = "%";
     public static final String UNION = "union";
@@ -122,7 +122,6 @@ public class RuleConstant {
     public static final String SCHEMA = "sys";
     public static final String PK = "PK_";
 
-
     /**
      * 整型常量
      */
@@ -130,7 +129,6 @@ public class RuleConstant {
     public static final int CONST_2 = 2;
     public static final int CONST_3 = 3;
     public static final int DB2_DEFAULT_PORT = 50000;
-
     /**
      * 执行计划
      */
@@ -140,12 +138,10 @@ public class RuleConstant {
     public static final String BYTES = "BYTES";
     public static final String OTHER = "OTHER";
     public static final String EXPLAIN_PLAN_FOR = "explain plan for ";
-
     /**
      * 规则校验语法不支持
      */
     public static final String NOT_SUPPORT_SQL = "不支持的SQL：语法错误或者解析器不支持，请人工确认SQL正确性";
-
     /**
      * Db2连接相关
      */
@@ -154,7 +150,6 @@ public class RuleConstant {
     public static final String DATABASE_NAME_DEFAULT_VALUE = "";
     public static final String DATABASE_DESC = "数据库名";
     public static final String DATABASE_TYPE = "string";
-
     /**
      * ';'
      */
@@ -164,32 +159,21 @@ public class RuleConstant {
      */
     public static final String ROW = "row";
     public static final String ROWS_AFFECTED = "rowsAffected";
-
     public static final String SELECT_ALL = "select*";
-
     public static final String EMPTY = "空";
-
     public static final String INDEX_COLUMN_COUNT = "index_column_count";
-
     public static final String LIMIT_ROW_COUNT = "limit_row_count";
     public static final String NAMING_REGULAREXPRESSION = "^[a-zA-Z][a-zA-Z0-9_]*$";
     public static final String PLAN_COST_FORMAT = "###,###,###,##0.000";
     public static final String GRPC_ERR_SQL_EMPTY = "sql is empty";
-
     public static final String GRPC_ERR_SQL_SUPPORTED = "SQL is not supported";
-
     public static final String GRPC_ERR_SQL_ERROR = "SQL syntax error";
     public static final String GRPC_ERR_DSN_EMPTY = "dsn is empty";
-
     public static final String HIDE_STRING = "VARGRAPHIC|VARCHAR|CLOB|LONG VARCHAR|LONG VARGRAPHIC";
     public static final String HIDE_TIME = "DATE|TIME|TIMESTAMP";
     public static final String HIDE_FLOAT = "DECFLOAT|DOUBLE|REAL|DECIMAL";
     public static final String HIDE_INTEGER = "INTEGER|SMALLINT";
-
     public static final String INDEX_TYPE_UNIQUE = "U";
-
     public static final String SCHEMA_NOT_EXIST = "schema:%s不存在";
     public static final String TABLENAME_NOT_EXIST = "表名:%s不存在";
-
-
 }
