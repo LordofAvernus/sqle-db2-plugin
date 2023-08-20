@@ -472,7 +472,7 @@ public class Db2PluginGrpcServer {
                     }
 
                     // 校验基础对象(schema、table、索引)
-                    ContextResponse contextResponse = SqlParserUtil.validateBasicObject(sessionId, sql);
+                    ContextResponse contextResponse = ValidateBasicObject.validateBasicObject(sessionId, sql);
                     if (contextResponse.getCode() == 0 && StringUtils.isNotEmpty(contextResponse.getMessage())) {
                         AuditResult auditResult = AuditResult.newBuilder().setLevel(RuleConstant.WARN)
                                 .setMessage(contextResponse.getMessage()).build();
@@ -506,7 +506,7 @@ public class Db2PluginGrpcServer {
                     }
                     auditResponse.addAuditResults(auditResults);
                     // 处理上下文
-                    SqlParserUtil.handleSqlContext(sessionId, sql);
+                    SqlContext.handleSqlContext(sessionId, sql);
                 }
             } catch (Throwable e) {
                 System.err.println("audit method error:" + ExceptionUtils.getFullStackTrace(e));
@@ -529,7 +529,7 @@ public class Db2PluginGrpcServer {
                 resp.setSql(RollbackSQL.newBuilder()
                         .setQuery(new GenRollbackSql(connection,sessionId).getRollbackSql(sql)));
                 // 处理上下文
-                SqlParserUtil.handleSqlContext(sessionId, sql);
+                SqlContext.handleSqlContext(sessionId, sql);
             } catch (SqlNotSupportException e) {
                 System.err.println("genRollbackSql method SqlNotSupportException:"
                         + ExceptionUtils.getFullStackTrace(e));

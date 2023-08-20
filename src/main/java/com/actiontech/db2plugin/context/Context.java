@@ -4,6 +4,7 @@ import com.actiontech.db2plugin.util.Db2Util;
 import java.sql.Connection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
@@ -11,6 +12,7 @@ import java.util.stream.Collectors;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang.exception.ExceptionUtils;
 
@@ -95,6 +97,12 @@ public class Context {
             }
 
             if (schemas.containsKey(schema.trim().toUpperCase())) {
+                return Boolean.TRUE;
+            }
+            // 如果context中没有，那么去查询数据库
+            fillContextData(this, schema);
+
+            if (MapUtils.isNotEmpty(schemas) && schemas.containsKey(schema.trim().toUpperCase())) {
                 flag = Boolean.TRUE;
             }
         } catch (Throwable e) {
@@ -115,7 +123,7 @@ public class Context {
         try {
             owner = owner.trim().toUpperCase();
             String finalTableName = tableName.trim().toUpperCase();
-            if (!isExistSchema(owner)) {
+            if (Boolean.FALSE.equals(isExistSchema(owner))) {
                 return Boolean.FALSE;
             }
 
@@ -379,21 +387,48 @@ public class Context {
      * @throws Throwable 异常
      */
     private static void fillContextData(Context context, String schema) throws Throwable {
+        if (context.getConnection() == null || context.getConnection().get() == null) {
+            if (StringUtils.isEmpty(schema)) {
+                schema = context.getCurrentSchema().get();
+            }
+            if (StringUtils.isEmpty(schema)) {
+                return;
+            }
+            schema = schema.replaceAll("\"", "").trim().toUpperCase();
+            SchemaInfo schemaInfo;
+            schemaInfo = new SchemaInfo();
+            schemaInfo.setSchemaName(schema);
+            schemaInfo.setIsLoadFromDb(true);
+            context.getSchemas().putIfAbsent(schema, schemaInfo);
+            return;
+        }
         // 当前数据库连接
         Connection connection = context.getConnection().get();
-
+        Set<String> schemaSet = Db2Util.getSchemas(connection);
+        if (CollectionUtils.isEmpty(schemaSet)) {
+            return;
+        }
         // schema为空，就使用当前的schema，获取数据库的数据
         if (StringUtils.isEmpty(schema)) {
             schema = context.getCurrentSchema().get();
         }
+        if (StringUtils.isEmpty(schema)) {
+            return;
+        }
+        String finalSchema = schema.replaceAll("\"", "").trim().toUpperCase();
+        if (schemaSet.stream().noneMatch(q->q.equalsIgnoreCase(finalSchema))) {
+            return;
+        }
+
         SchemaInfo schemaInfo;
         schemaInfo = new SchemaInfo();
-        schemaInfo.setSchemaName(schema);
+        schemaInfo.setSchemaName(finalSchema);
         schemaInfo.setIsLoadFromDb(true);
 
         // 设置表信息
-        List<String> tables = Db2Util.getTableNames(connection, schema);
+        List<String> tables = Db2Util.getTableNames(connection, finalSchema);
         if (CollectionUtils.isEmpty(tables)) {
+            context.getSchemas().putIfAbsent(finalSchema, schemaInfo);
             return;
         }
         List<TableInfo> tableInfoList = new CopyOnWriteArrayList<>();
@@ -401,12 +436,13 @@ public class Context {
         for (String tableName : tables) {
             tableInfo = new TableInfo();
             tableInfo.setTableName(tableName);
-            tableInfo.setOwnerName(schema);
+            tableInfo.setOwnerName(finalSchema);
             tableInfo.setIsLoadFromDb(Boolean.TRUE);
             tableInfoList.add(tableInfo);
         }
+        // 添加表到schema中
         schemaInfo.getTableInfoList().addAll(tableInfoList);
-        context.schemas.put(schema, schemaInfo);
+        context.schemas.put(finalSchema, schemaInfo);
         context.schemaHasLoad.set(Boolean.TRUE);
     }
 }

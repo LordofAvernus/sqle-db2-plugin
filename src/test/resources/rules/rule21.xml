@@ -16,7 +16,7 @@
         </case>
         <case>
             <sql desc="标准SQL">
-                UPDATE table21 SET COLUMN1 = (select id from table21_1 where id =10);
+                UPDATE table21 SET col1 = (select id from table21_1 where id =10);
             </sql>
         </case>
     </cases>

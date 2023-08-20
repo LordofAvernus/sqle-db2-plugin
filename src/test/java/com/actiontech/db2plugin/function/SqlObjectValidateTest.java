@@ -1,26 +1,25 @@
 package com.actiontech.db2plugin.function;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.fail;
+
 import com.actiontech.db2plugin.bean.PluginCache;
 import com.actiontech.db2plugin.context.Context;
 import com.actiontech.db2plugin.context.ContextResponse;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
-import com.actiontech.db2plugin.util.SqlParserUtil;
+import com.actiontech.db2plugin.util.ValidateBasicObject;
 import com.alibaba.druid.mock.MockConnection;
 import com.alibaba.druid.mock.MockDriver;
-import org.apache.commons.lang.exception.ExceptionUtils;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.junit.runners.Parameterized;
-import org.junit.runners.Parameterized.Parameters;
-
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Properties;
-
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.fail;
+import org.apache.commons.lang.exception.ExceptionUtils;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.junit.runners.Parameterized;
+import org.junit.runners.Parameterized.Parameters;
 
 /**
  * sql基本对象校验测试类
@@ -69,7 +68,7 @@ public class SqlObjectValidateTest {
             context.getCurrentSchema().set("T1");
             pluginCache.getContext().set(context);
             Db2PluginGrpcServer.sessionMap.put(sessionId, pluginCache);
-            ContextResponse contextResponse = SqlParserUtil.validateBasicObject(sessionId, inputSql);
+            ContextResponse contextResponse = ValidateBasicObject.validateBasicObject(sessionId, inputSql);
             switch (inputSql) {
                 case "create schema schema1;":
                 case "drop schema schema1;":

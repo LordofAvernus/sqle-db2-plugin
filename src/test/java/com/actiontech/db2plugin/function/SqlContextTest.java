@@ -1,20 +1,17 @@
 package com.actiontech.db2plugin.function;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.fail;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 import com.actiontech.db2plugin.bean.PluginCache;
 import com.actiontech.db2plugin.context.ColumnInfo;
 import com.actiontech.db2plugin.context.Context;
 import com.actiontech.db2plugin.context.IndexInfo;
 import com.actiontech.db2plugin.context.TableInfo;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
-import com.actiontech.db2plugin.util.SqlParserUtil;
-import org.apache.commons.collections4.CollectionUtils;
-import org.apache.commons.lang.StringUtils;
-import org.apache.commons.lang.exception.ExceptionUtils;
-import org.junit.Test;
-import org.junit.runner.RunWith;
-import org.junit.runners.Parameterized;
-import org.junit.runners.Parameterized.Parameters;
-
+import com.actiontech.db2plugin.util.SqlContext;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
@@ -22,11 +19,13 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.stream.Collectors;
-
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.fail;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang.StringUtils;
+import org.apache.commons.lang.exception.ExceptionUtils;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.junit.runners.Parameterized;
+import org.junit.runners.Parameterized.Parameters;
 
 /**
  * sql上下文测试类
@@ -102,7 +101,7 @@ public class SqlContextTest {
             Db2PluginGrpcServer.sessionMap.put(sessionId, pluginCache);
             String[] sqls = inputSql.split(";");
             for (String sql : sqls) {
-                SqlParserUtil.handleSqlContext(sessionId, sql);
+                SqlContext.handleSqlContext(sessionId, sql);
             }
             switch (inputSql) {
                 case "create schema schema1;":

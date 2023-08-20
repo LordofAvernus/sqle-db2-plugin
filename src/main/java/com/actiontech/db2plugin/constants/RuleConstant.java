@@ -176,4 +176,5 @@ public class RuleConstant {
     public static final String INDEX_TYPE_UNIQUE = "U";
     public static final String SCHEMA_NOT_EXIST = "schema:%s不存在";
     public static final String TABLENAME_NOT_EXIST = "表名:%s不存在";
+    public static final String COLUMN_NOT_EXIST = "列:%s不存在";
 }
