@@ -1399,12 +1399,6 @@ public class SqlParserUtil {
             List<String> schemaAndTableName = getSchemaAndTableName(tableName);
             schemaName = schemaAndTableName.get(0);
             tableName = schemaAndTableName.get(1);
-            Boolean existSchema = context.isExistSchema(schemaName);
-            if (Boolean.FALSE.equals(existSchema)) {
-                contextResponse.setCode(0);
-                contextResponse.setMessage(String.format(RuleConstant.SCHEMA_NOT_EXIST, schemaName));
-                return;
-            }
             Boolean existTable = context.isExistTable(schemaName, tableName);
             if (Boolean.TRUE.equals(existTable)) {
                 contextResponse.setCode(0);
@@ -1444,12 +1438,6 @@ public class SqlParserUtil {
             List<String> schemaAndTableName = getSchemaAndTableName(tableName);
             schemaName = schemaAndTableName.get(0);
             tableName = schemaAndTableName.get(1);
-            Boolean existSchema = context.isExistSchema(schemaName);
-            if (Boolean.FALSE.equals(existSchema)) {
-                contextResponse.setCode(0);
-                contextResponse.setMessage(String.format(RuleConstant.SCHEMA_NOT_EXIST, schemaName));
-                return;
-            }
             Boolean existTable = context.isExistTable(schemaName, tableName);
             if (Boolean.FALSE.equals(existTable)) {
                 contextResponse.setCode(0);
