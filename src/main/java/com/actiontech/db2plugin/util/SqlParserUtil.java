@@ -198,7 +198,7 @@ public class SqlParserUtil {
             SqlContextListener listener = new SqlContextListener(context);
             walker.walk(listener, parser.sqlStatement());
         } catch (Throwable e) {
-            log.warn("sql上下文校验库表索引异常:{}", ExceptionUtils.getFullStackTrace(e));
+            System.err.println("sql上下文校验库表索引异常:" + ExceptionUtils.getFullStackTrace(e));
         } finally {
             if (parser != null) {
                 Db2PluginGrpcServer.pool.releaseParser(parser);
@@ -227,7 +227,7 @@ public class SqlParserUtil {
             walker.walk(listener, parser.sqlStatement());
             return listener.contextResponse;
         } catch (Throwable e) {
-            log.warn("sql上下文校验库表索引异常:{}", ExceptionUtils.getFullStackTrace(e));
+            System.err.println("sql上下文校验库表索引异常:" + ExceptionUtils.getFullStackTrace(e));
         } finally {
             if (parser != null) {
                 Db2PluginGrpcServer.pool.releaseParser(parser);
@@ -236,7 +236,6 @@ public class SqlParserUtil {
         return contextResponse;
     }
 
-    @EqualsAndHashCode(callSuper = true)
     @Data
     private static class Db2ErrorListener extends BaseErrorListener {
         private Boolean hasSyntaxError = false;
@@ -244,7 +243,7 @@ public class SqlParserUtil {
         @Override
         public void syntaxError(Recognizer<?, ?> recognizer, Object offendingSymbol, int line,
                                 int charPositionInLine, String msg, RecognitionException e) {
-            log.warn("Syntax error at line " + line + ", position " + charPositionInLine + ": " + msg);
+            System.err.println("Syntax error at line " + line + ", position " + charPositionInLine + ": " + msg);
             hasSyntaxError = true;
         }
     }
@@ -271,7 +270,8 @@ public class SqlParserUtil {
                         break;
                 }
             } catch (Throwable e) {
-                log.error("{} parser failed:{},sql={}", parserTypeEnum.name(), ExceptionUtils.getFullStackTrace(e), sql);
+                System.err.printf("%s parser failed:%s,sql=%s\n",
+                        parserTypeEnum.name(), ExceptionUtils.getFullStackTrace(e), sql);
                 // 解析器无法解析类型
                 sqlParserResult.setParserTypeEnum(ParserTypeEnum.UNKNOWN);
                 sqlParserResult.setSqlTypeEnum(SqlTypeEnum.UNKNOWN);
@@ -280,7 +280,7 @@ public class SqlParserUtil {
             try {
                 return druidParserSql(sql);
             } catch (Throwable e) {
-                log.error("druid parser failed:{},sql={}", ExceptionUtils.getFullStackTrace(e), sql);
+                System.err.printf("druid parser failed:%s,sql=%s\n", ExceptionUtils.getFullStackTrace(e), sql);
                 // 判断是否为db2 sql,不是db2就报语法不支持；是继续后面的操作
                 if (!SqlParserUtil.isDb2Sql(sql)) {
                     return sqlParserResult;
@@ -288,7 +288,7 @@ public class SqlParserUtil {
                 try {
                     return antlrParserSql(sql);
                 } catch (Throwable exc) {
-                    log.error("antlr parser failed:{},sql={}", ExceptionUtils.getFullStackTrace(exc), sql);
+                    System.err.printf("antlr parser failed:%s,sql=%s\n", ExceptionUtils.getFullStackTrace(exc), sql);
                     // 解析器无法解析类型
                     sqlParserResult.setParserTypeEnum(ParserTypeEnum.UNKNOWN);
                     sqlParserResult.setSqlTypeEnum(SqlTypeEnum.UNKNOWN);
@@ -320,8 +320,8 @@ public class SqlParserUtil {
             sqlParserResult.setParserTypeEnum(ParserTypeEnum.ANTLR);
             sqlParserResult.setSqlTypeEnum(extractor.getSqlTypeEnum());
             return sqlParserResult;
-        } catch (Exception e) {
-            throw new Exception(e);
+        } catch (Throwable e) {
+            throw new Throwable(e);
         } finally {
             if (parser != null) {
                 Db2PluginGrpcServer.pool.releaseParser(parser);
@@ -1477,6 +1477,7 @@ public class SqlParserUtil {
                         contextResponse.setCode(0);
                         contextResponse.setMessage(String.format("列名:%s已存在",
                                 ctx.columnAlteration().columnName().getText()));
+                        return;
                     }
                     break;
                 case "RENAME":
@@ -1768,7 +1769,7 @@ public class SqlParserUtil {
             validateColumnExist(columnNameList, schemaName, tableName);
         }
 
-        @Override 
+        @Override
         public void enterDeleteStatement(DB2Parser.DeleteStatementContext ctx) {
             String schemaName;
             String tableName;
@@ -1863,6 +1864,8 @@ public class SqlParserUtil {
          * @return schema和tableName的列表
          */
         private List<String> getSchemaAndTableName(String tableName) {
+            String schemaName = "";
+            String realTableName = "";
             List<String> result = new ArrayList<>();
             String[] tableNameSplit = StringUtils.split(tableName, ".");
             if (tableNameSplit.length == 1) {
@@ -1873,19 +1876,30 @@ public class SqlParserUtil {
                 result.add(tableNameSplit[0].trim().toUpperCase());
                 result.add(tableNameSplit[1].trim().toUpperCase());
                 if (StringUtils.isNotEmpty(tableNameSplit[0].trim())) {
+                schemaName = this.context.getCurrentSchema().get();
+                realTableName = tableNameSplit[0].replaceAll("\"", "").trim().toUpperCase();
+            } else if (tableNameSplit.length == 2) {
+                schemaName = tableNameSplit[0].replaceAll("\"", "").trim().toUpperCase();
+                realTableName = tableNameSplit[1].replaceAll("\"", "").trim().toUpperCase();
+                if (StringUtils.isNotEmpty(schemaName)) {
                     // 校验schema是否存在
                     Boolean existSchema = context.isExistSchema(tableNameSplit[0].trim().toUpperCase());
                     if (Boolean.FALSE.equals(existSchema)) {
+                    Boolean existSchema = context.isExistSchema(schemaName);
+                    if (!existSchema) {
                         contextResponse.setCode(0);
                         contextResponse.setMessage(String.format(RuleConstant.SCHEMA_NOT_EXIST,
                                 tableNameSplit[0].trim()));
+                        contextResponse.setMessage(String.format("schema:%s不存在", schemaName));
                     }
                 }
             }
+            result.add(schemaName);
+            result.add(realTableName);
             return result;
         }
 
-        /***
+        /**
          * 校验schema和table是否存在
          * @param schemaName schema名
          * @param tableName 表名
@@ -1906,7 +1920,7 @@ public class SqlParserUtil {
             return false;
         }
 
-        /***
+        /**
          * 校验列是否存在
          * @param columnNameList 列列表
          * @param schemaName schema名

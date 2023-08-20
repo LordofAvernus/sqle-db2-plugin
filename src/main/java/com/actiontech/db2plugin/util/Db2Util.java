@@ -233,7 +233,7 @@ public class Db2Util {
             String url = String.format("jdbc:db2://%s:%s/%s", dsn.getHost(), dsn.getPort(), databaseName);
             conn = DriverManager.getConnection(url, dsn.getUser(), dsn.getPassword());
         } catch (Throwable e) {
-            log.error("create db2 connection failed:" + ExceptionUtils.getFullStackTrace(e));
+            System.err.println("create db2 connection failed:" + ExceptionUtils.getFullStackTrace(e));
             throw e;
         }
         return conn;
@@ -533,7 +533,7 @@ public class Db2Util {
                 tableName = resultSet.getString("TABNAME");
             }
         } catch (SQLException e) {
-            log.error("getTableNameByIndexName error:{}", ExceptionUtils.getFullStackTrace(e));
+            System.err.println("getTableNameByIndexName error:" + ExceptionUtils.getFullStackTrace(e));
         }
         return tableName;
     }
@@ -779,7 +779,7 @@ public class Db2Util {
                     break;
             }
         } catch (SQLException e) {
-            log.error(ExceptionUtils.getFullStackTrace(e));
+            System.err.println(ExceptionUtils.getFullStackTrace(e));
         } finally {
             closeStatement(st);
             closeResultSet(rs);
@@ -829,7 +829,7 @@ public class Db2Util {
                 indexCount++;
             }
         } catch (SQLException e) {
-            log.error(ExceptionUtils.getFullStackTrace(e));
+            System.err.println(ExceptionUtils.getFullStackTrace(e));
         } finally {
             closeStatement(st);
             closeResultSet(rs);
@@ -880,7 +880,7 @@ public class Db2Util {
                 indexCount++;
             }
         } catch (SQLException e) {
-            log.error(ExceptionUtils.getFullStackTrace(e));
+            System.err.println(ExceptionUtils.getFullStackTrace(e));
         } finally {
             closeStatement(st);
             closeResultSet(rs);
@@ -917,7 +917,7 @@ public class Db2Util {
                 flag = rs.getString("DATA_SIZE");
             }
         } catch (SQLException e) {
-            log.error(ExceptionUtils.getFullStackTrace(e));
+            System.err.println(ExceptionUtils.getFullStackTrace(e));
         } finally {
             closeStatement(preparedStatement);
             closeResultSet(rs);
@@ -949,7 +949,7 @@ public class Db2Util {
                 return count;
             }
         } catch (SQLException e) {
-            log.error("getCount错误：{}", ExceptionUtils.getFullStackTrace(e));
+            System.err.println("getCount错误" + ExceptionUtils.getFullStackTrace(e));
             return count;
         } finally {
             closeStatement(statement);
@@ -999,7 +999,7 @@ public class Db2Util {
                 columns.add(rs.getString("COLNAMES"));
             }
         } catch (SQLException e) {
-            log.error("getIndexInfos异常：{}", ExceptionUtils.getFullStackTrace(e));
+            System.err.println("getIndexInfos异常：" + ExceptionUtils.getFullStackTrace(e));
         } finally {
             closeResultSet(rs);
         }
@@ -1025,7 +1025,7 @@ public class Db2Util {
                 }
             }
         } catch (Throwable e) {
-            log.error(ExceptionUtils.getFullStackTrace(e));
+            System.err.println(ExceptionUtils.getFullStackTrace(e));
         }
         return result;
     }
@@ -1119,7 +1119,7 @@ public class Db2Util {
                 flag = true;
             }
         } catch (SQLException e) {
-            log.error(ExceptionUtils.getFullStackTrace(e));
+            System.err.println(ExceptionUtils.getFullStackTrace(e));
         } finally {
             closeResultSet(rs);
             closeStatement(st);
