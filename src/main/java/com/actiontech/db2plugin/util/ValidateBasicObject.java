@@ -42,6 +42,19 @@ public class ValidateBasicObject {
             ParseTreeWalker walker = new ParseTreeWalker();
             ValidateBasicObjectListener listener = new ValidateBasicObjectListener(context);
             walker.walk(listener, parser.sqlStatement());
+            // schema不存在
+            if (CollectionUtils.isNotEmpty(listener.notExistSchemaList)) {
+                contextResponse.setCode(0);
+                String msg = String.format(RuleConstant.SCHEMA_NOT_EXIST,
+                        StringUtils.join(listener.notExistSchemaList, RuleConstant.COMMA));
+                if (CollectionUtils.isNotEmpty(listener.notExistTableList)) {
+                    msg += RuleConstant.SEMICOLON + String.format(RuleConstant.TABLENAME_NOT_EXIST,
+                            StringUtils.join(listener.notExistTableList, RuleConstant.COMMA));
+                }
+                contextResponse.setMessage(msg);
+                return contextResponse;
+            }
+            // table不存在
             if (CollectionUtils.isNotEmpty(listener.notExistTableList)) {
                 contextResponse.setCode(0);
                 contextResponse.setMessage(String.format(RuleConstant.TABLENAME_NOT_EXIST,
@@ -69,6 +82,7 @@ public class ValidateBasicObject {
         private boolean isSelect = false;
         private final Context context;
         private final ContextResponse contextResponse = new ContextResponse(1, "");
+        private final Set<String> notExistSchemaList = new LinkedHashSet<>(100);
         private final Set<String> notExistTableList = new LinkedHashSet<>(100);
         public ValidateBasicObjectListener(Context context) {
             this.context = context;
@@ -630,11 +644,12 @@ public class ValidateBasicObject {
                 if ("dual".equalsIgnoreCase(tableName)) {
                     return;
                 }
-                // 校验schema和table是否存在
+                // 校验schema是否存在
                 if (Boolean.FALSE.equals(context.isExistSchema(schemaName))) {
-                    notExistTableList.add(schemaName + "." + tableName);
+                    notExistSchemaList.add(schemaName);
                     continue;
                 }
+                // 校验table是否存在
                 List<TableInfo> tableInfoList = context.getSchemas().get(schemaName).getTableInfoList();
                 if (CollectionUtils.isEmpty(tableInfoList) ||
                         tableInfoList.stream().noneMatch(q->q.getTableName().equalsIgnoreCase(tableName))) {
