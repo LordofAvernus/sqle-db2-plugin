@@ -9,15 +9,11 @@ import com.actiontech.db2plugin.context.Context;
 import com.actiontech.db2plugin.context.ContextResponse;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.actiontech.db2plugin.util.ValidateBasicObject;
-import com.alibaba.druid.mock.MockConnection;
-import com.alibaba.druid.mock.MockDriver;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.Properties;
 import org.apache.commons.lang.exception.ExceptionUtils;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -159,22 +155,6 @@ public class SqlObjectValidateTest {
             assertEquals(expectedResult, result);
         } catch (Throwable e) {
             fail(ExceptionUtils.getFullStackTrace(e) + "测试sql:" + inputSql + "\n目标结果:" + expectedResult);
-        }
-    }
-
-    private static class TestMockConnection extends MockConnection {
-        private final String schema;
-        public TestMockConnection(MockDriver driver, String url, Properties connectProperties, String schema) {
-            super(driver, url, connectProperties);
-            this.schema = schema;
-        }
-        @Override
-        public void setSchema(String schema) throws SQLException {
-            super.setSchema(schema);
-        }
-        @Override
-        public String getSchema() {
-            return this.schema;
         }
     }
 }
