@@ -121,6 +121,9 @@ public class ValidateBasicObject {
 
         @Override
         public void enterCreateTableColumnDefinition(DB2Parser.CreateTableColumnDefinitionContext ctx) {
+            if (contextResponse.getCode() == 0) {
+                return;
+            }
             String schemaName;
             String tableName = ctx.getParent().getChild(2).getText();
             List<String> schemaAndTableName = getSchemaAndTableName(tableName);
@@ -137,9 +140,9 @@ public class ValidateBasicObject {
             if (CollectionUtils.isNotEmpty(tableInfoList)) {
                 tableInfo = tableInfoList.get(0);
                 if (tableInfo.getColumnInfoList().stream()
-                        .anyMatch(q -> q.getColumnName().equals(ctx.columnName().getText()))) {
+                        .anyMatch(q -> q.getColumnName().equalsIgnoreCase(ctx.columnName().getText()))) {
                     contextResponse.setCode(0);
-                    contextResponse.setMessage(String.format("列:%s已存在", tableName));
+                    contextResponse.setMessage(String.format("列:%s已存在", ctx.columnName().getText()));
                 }
             }
         }
