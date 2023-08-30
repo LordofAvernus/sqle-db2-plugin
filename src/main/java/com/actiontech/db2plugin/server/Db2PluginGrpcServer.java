@@ -649,11 +649,14 @@ public class Db2PluginGrpcServer {
             }
             try {
                 PluginCache ruleCache = sessionMap.get(sessionId);
-                if (ruleCache == null || ruleCache.getDsn() == null) {
+                if (ruleCache == null) {
+                    throw new RuntimeException("ruleCache is null");
+                }
+                if (ruleCache.getDsn() == null) {
                     throw new RuntimeException("dsn is null");
                 }
-                if (ruleCache == null || ruleCache.getConn() == null) {
-                    throw new RuntimeException("failed to ping");
+                if (ruleCache.getConn() == null) {
+                    throw new RuntimeException("connection is null");
                 }
                 boolean isConnClosed = ruleCache.getConn().isClosed();
                 if (isConnClosed) {
