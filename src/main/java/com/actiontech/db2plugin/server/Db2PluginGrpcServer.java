@@ -659,7 +659,6 @@ public class Db2PluginGrpcServer {
                 if (isConnClosed) {
                     throw new RuntimeException("failed to ping");
                 }
-
             } catch (Throwable e) {
                 System.err.println("ping method exception:" + ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
