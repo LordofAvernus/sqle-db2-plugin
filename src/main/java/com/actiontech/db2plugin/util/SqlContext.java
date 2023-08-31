@@ -115,14 +115,18 @@ public class SqlContext {
             // 将主键约束，唯一约束写到表中
             if (CollectionUtils.isNotEmpty(ctx.uniqueConstraint())) {
                 StringBuilder builder = new StringBuilder(200);
+                boolean isUniqueIndex = false;
+                String constraintName = "";
                 for (DB2Parser.UniqueConstraintContext constraintContext : ctx.uniqueConstraint()) {
                     if (constraintContext.constraintName() == null) {
                         continue;
                     }
-                    builder.append("CONSTRAINT ").append(constraintContext.constraintName().getText().toUpperCase());
+                    constraintName = constraintContext.constraintName().getText().toUpperCase();
+                    builder.append("CONSTRAINT ").append(constraintName);
                     if (constraintContext.PRIMARY() != null) {
                         builder.append(" PRIMARY KEY (");
                     } else if (constraintContext.UNIQUE() != null) {
+                        isUniqueIndex = true;
                         builder.append(" UNIQUE (");
                     } else {
                         continue;
@@ -138,6 +142,22 @@ public class SqlContext {
                     builder.append(")");
                     constraintList.add(builder.toString());
                     builder.setLength(0);
+
+                    // 唯一索引写到当前schema的indexInfoList中
+                    if (isUniqueIndex) {
+                        String finalConstraintName = constraintName;
+                        if (this.context.getSchemas().get(schemaName).getIndexInfoList()
+                                .stream().noneMatch(q->q.getIndexName().equalsIgnoreCase(finalConstraintName))) {
+                            IndexInfo indexInfo = new IndexInfo();
+                            indexInfo.setIndexType(RuleConstant.INDEX_TYPE_UNIQUE);
+                            indexInfo.setIndexName(constraintName);
+                            indexInfo.setOwnerName(schemaName);
+                            indexInfo.setTableName(tableName);
+                            indexInfo.setColumnList(columnNameContexts.stream()
+                                    .map(q->q.getText().toUpperCase()).collect(Collectors.toList()));
+                            this.context.getSchemas().get(schemaName).getIndexInfoList().add(indexInfo);
+                        }
+                    }
                 }
             }
             // 将外键约束写到表中

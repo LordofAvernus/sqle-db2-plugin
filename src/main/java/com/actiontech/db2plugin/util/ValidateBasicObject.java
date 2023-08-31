@@ -6,15 +6,16 @@ import com.actiontech.db2plugin.bean.PluginCache;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.context.*;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
-import java.util.*;
-import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
 import org.antlr.v4.runtime.RuleContext;
 import org.antlr.v4.runtime.tree.ParseTreeWalker;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang.exception.ExceptionUtils;
+
+import java.util.*;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 /***
  * 校验基础对象
@@ -255,8 +256,17 @@ public class ValidateBasicObject {
 
         @Override
         public void enterCreateIndexStatement(DB2Parser.CreateIndexStatementContext ctx) {
+            // 表的schema
             String schemaName;
+            // 表名
             String tableName;
+            // 索引的schema
+            String indexSchemaName;
+            if (ctx.indexName().getText().contains(".")) {
+                indexSchemaName = ctx.indexName().getText().substring(0, ctx.indexName().getText().indexOf("."));
+            } else {
+                indexSchemaName = this.context.getCurrentSchema().get();
+            }
             String indexName = CommonUtil.getNameWithoutSchema(ctx.indexName().getText());
             DB2Parser.TableNameContext tableNameContext = ctx.tableName();
             if (tableNameContext.schemaName() == null) {
@@ -271,6 +281,14 @@ public class ValidateBasicObject {
                         contextResponse.setMessage(String.format(RuleConstant.SCHEMA_NOT_EXIST, schemaName));
                     }
                 }
+            }
+
+            // 校验schema是否一致
+            if (!indexSchemaName.equalsIgnoreCase(schemaName)) {
+                contextResponse.setCode(0);
+                contextResponse.setMessage(String.format("索引的schema=%s和表的schema=%s不一致",
+                        indexSchemaName, schemaName));
+                return;
             }
 
             // 校验表是否存在
@@ -291,14 +309,32 @@ public class ValidateBasicObject {
             }
 
             // 校验列是否存在
+            Set<String> columnNameSet = new HashSet<>();
             List<DB2Parser.ColumnNameContext> columnNameContexts = ctx.columnName();
             for (DB2Parser.ColumnNameContext columnNameContext : columnNameContexts) {
                 String columnName = columnNameContext.getText().trim().toUpperCase();
+                columnNameSet.add(columnName);
                 if (Boolean.FALSE.equals(this.context.isExistColumn(schemaName, tableName, columnName))) {
                     contextResponse.setCode(0);
                     contextResponse.setMessage(String.format("列:%s不存在", columnNameContext.getText()));
                     return;
                 }
+            }
+
+            // 校验索引的schema对应的索引列表中，是否表+列名的索引
+            if (this.context.getSchemas().get(schemaName).getIndexInfoList().stream()
+                    .anyMatch(q->q.getTableName().equalsIgnoreCase(tableName)
+                            && columnNameSet.containsAll(q.getColumnList()))) {
+                Optional<IndexInfo> indexOptional = this.context.getSchemas().get(schemaName).getIndexInfoList()
+                        .stream().filter(q -> q.getTableName().equalsIgnoreCase(tableName)
+                                && columnNameSet.containsAll(q.getColumnList())).findFirst();
+                String existIndexName = "";
+                if (indexOptional.isPresent()) {
+                    existIndexName = indexOptional.get().getIndexName();
+                }
+                contextResponse.setCode(0);
+                contextResponse.setMessage(String.format("索引%s作用的列[%s]，在表%s上已存在索引%s",
+                        indexName, StringUtils.join(columnNameSet, RuleConstant.COMMA), tableName, existIndexName));
             }
         }
 
