@@ -8,7 +8,7 @@ PROJECT_VERSION = $(shell if [ "$$(git tag --points-at HEAD | tail -n1)" ]; then
 default: docker_install
 
 upload:
-	curl -T $(TARGET_DIR)/$(PLUGIN_NAME) ftp://$(RELEASE_FTPD_HOST)/actiontech-sqle/plugins/$(PROJECT_VERSION)/$(PLUGIN_NAME) --ftp-create-dirs
+	curl -T $(TARGET_DIR)/$(JAR_NAME) ftp://$(RELEASE_FTPD_HOST)/actiontech-sqle/plugins/$(PROJECT_VERSION)/$(PLUGIN_NAME) --ftp-create-dirs
 
 docker_install:
 	docker run --rm -v $(shell pwd):/sqle-plugin -v /tmp/mvn_tmp/repository:/root/.m2/repository reg.actiontech.com/actiontech-dev/maven:3.8-openjdk-8-slim sh -c "cd /sqle-plugin && mvn install"
