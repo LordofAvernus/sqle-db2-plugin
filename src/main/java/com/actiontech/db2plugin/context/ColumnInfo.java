@@ -50,7 +50,7 @@ public class ColumnInfo {
     /**
      * 是否主键列，默认：false
      */
-    private Boolean isPrimayColumn = Boolean.FALSE;
+    private Boolean isPrimaryColumn = Boolean.FALSE;
     /**
      * 是否唯一约束，默认：false
      */

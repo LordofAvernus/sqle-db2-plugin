@@ -293,7 +293,7 @@ public class SqlContext {
             columnInfo.setOwnerName(schemaName);
             columnInfo.setIsNullable(ctx.NOT() == null);
             columnInfo.setIsLoadFromDb(false);
-            columnInfo.setIsPrimayColumn(ctx.PRIMARY() != null);
+            columnInfo.setIsPrimaryColumn(ctx.PRIMARY() != null);
             if (ctx.createTableColumnConstraint() != null && ctx.createTableColumnConstraint().UNIQUE() != null) {
                 columnInfo.setIsUnique(true);
             }

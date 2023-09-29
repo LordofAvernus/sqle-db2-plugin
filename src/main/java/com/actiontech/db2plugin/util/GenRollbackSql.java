@@ -441,7 +441,7 @@ public class GenRollbackSql {
                     rollbackSql.append(columnInfo.getColumnName()).append(" ");
                     rollbackSql.append(columnInfo.getColumnType().toUpperCase());
                     rollbackSql.append(!columnInfo.getIsNullable() ? " NOT NULL" : "");
-                    rollbackSql.append(columnInfo.getIsPrimayColumn() ? " PRIMARY KEY" :
+                    rollbackSql.append(columnInfo.getIsPrimaryColumn() ? " PRIMARY KEY" :
                             columnInfo.getIsUnique() ? " UNIQUE" : "");
                     if (StringUtils.isNotEmpty(columnInfo.getDefaultValue())) {
                         rollbackSql.append(" DEFAULT " + columnInfo.getDefaultValue());

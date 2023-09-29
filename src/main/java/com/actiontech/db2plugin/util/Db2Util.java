@@ -499,7 +499,7 @@ public class Db2Util {
                 }
                 columnInfo.setColumnType(columnTypeStr);
                 columnInfo.setIsNullable(isNullable);
-                columnInfo.setIsPrimayColumn(isPrimayColumn);
+                columnInfo.setIsPrimaryColumn(isPrimayColumn);
                 columnInfo.setIsUnique(uniqueMap.containsKey(columnName));
                 columnInfo.setIndexName(indexName);
                 columnInfo.setConstraintName(constraintName);
