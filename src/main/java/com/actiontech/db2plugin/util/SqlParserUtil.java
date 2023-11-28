@@ -98,8 +98,7 @@ public class SqlParserUtil {
             token = lexer.token();
         }
         if (start < sql.length()) {
-            String lastSql = sql.substring(start);
-            lastSql = StringUtils.removeEnd(lastSql, RuleConstant.SEMICOLON);
+            String lastSql = StringUtils.removeEnd(sql.substring(start), RuleConstant.SEMICOLON);
             if (StringUtils.isNotEmpty(lastSql)) {
                 lastSql = StringUtils.removeEnd(lastSql, RuleConstant.SEMICOLON);
                 pieces.add(lastSql);
@@ -957,7 +956,7 @@ public class SqlParserUtil {
             if (isExistTable) {
                 String finalSchemaName = schemaName;
                 tableInfoList.stream().filter(q -> q.getTableName().equalsIgnoreCase(finalTableName)).findFirst()
-                        .ifPresent(q->{
+                        .ifPresent(q -> {
                             this.context.getSchemas().get(finalSchemaName).getTableInfoList().remove(q);
                         });
             }
@@ -1028,7 +1027,7 @@ public class SqlParserUtil {
             if (isExistTable) {
                 String finalSchemaName = schemaName;
                 tableInfoList.stream().filter(q -> q.getTableName().equalsIgnoreCase(finalTableName)).findFirst()
-                        .ifPresent(q->{
+                        .ifPresent(q -> {
                             this.context.getSchemas().get(finalSchemaName).getTableInfoList().remove(q);
                         });
             }
@@ -1332,7 +1331,7 @@ public class SqlParserUtil {
                         builder.append(child.getText()).append(RuleConstant.BLANK_SPACE);
                         continue;
                     }
-                    for (int j = 0;j < size;j++) {
+                    for (int j = 0; j < size; j++) {
                         builder.append(child.getChild(j).getText().toUpperCase()).append(RuleConstant.BLANK_SPACE);
                     }
                 }
@@ -1357,7 +1356,7 @@ public class SqlParserUtil {
                     if (size == 0) {
                         continue;
                     }
-                    for (int j = 0;j < size;j++) {
+                    for (int j = 0; j < size; j++) {
                         builder.append(child.getChild(j).getText().toUpperCase()).append(RuleConstant.BLANK_SPACE);
                     }
                 }
