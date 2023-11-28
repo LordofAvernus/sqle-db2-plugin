@@ -52,45 +52,55 @@ public class SqlParserUtil {
         if (StringUtils.isEmpty(sql)) {
             return Collections.emptyList();
         }
-        final String BEGIN_TOKEN = "BEGIN";
-        final String END_TOKEN = "END";
+        // 如果sql结尾没有分号，添加一个分号，避免解析sql不完整
+        if (!sql.endsWith(RuleConstant.SEMICOLON)) {
+            sql += RuleConstant.SEMICOLON;
+        }
         List<String> pieces = new ArrayList<>();
-        StringBuilder stringBuilder = new StringBuilder(sql.length());
+        StringBuilder stringBuilder = new StringBuilder();
         SQLParser sqlParser = new SQLParser(sql, RuleConstant.DB_TYPE);
         Lexer lexer = sqlParser.getLexer();
         Token token = lexer.token();
         int start = 0;
-        boolean inBlock = false;
+        // 新增标志，用于判断当前是否在 PL/SQL 代码块中
+        boolean inPlSqlBlock = false;
+        final String BEGIN_TOKEN = "BEGIN";
+        final String DECLARE_TOKEN = "DECLARE";
+        final String END_TOKEN = "END";
         while (token != Token.EOF) {
-            if ((token == Token.IDENTIFIER || token == Token.BEGIN)
-                    && lexer.stringVal().equalsIgnoreCase(BEGIN_TOKEN)) {
-                inBlock = true;
-            }
-            if ((token == Token.IDENTIFIER || token == Token.END) && lexer.stringVal().equalsIgnoreCase(END_TOKEN)) {
-                inBlock = false;
-            }
-            if (token == Token.SEMI && !inBlock) {
+            if (((token == Token.IDENTIFIER || token == Token.BEGIN) && lexer.stringVal().equalsIgnoreCase(BEGIN_TOKEN))
+                    || (token == Token.IDENTIFIER || token == Token.DECLARE)
+                    && lexer.stringVal().equalsIgnoreCase(DECLARE_TOKEN)) {
+                // 进入 PL/SQL 代码块
+                inPlSqlBlock = true;
+                stringBuilder.append(sql, start, lexer.pos()).append(RuleConstant.BLANK_SPACE);
+                start = lexer.pos();
+            } else if (inPlSqlBlock && ((token == Token.IDENTIFIER || token == Token.END)
+                    && lexer.stringVal().equalsIgnoreCase(END_TOKEN))) {
+                // 离开 PL/SQL 代码块
+                inPlSqlBlock = false;
+                stringBuilder.append(sql, start, lexer.pos());
+                start = lexer.pos();
+            } else if (!inPlSqlBlock && token == Token.SEMI) {
+                // 查找分号
                 int pos = lexer.pos();
-                stringBuilder.append(sql.substring(start, pos));
-                if (stringBuilder.charAt(stringBuilder.length() - 1) == RuleConstant.SINGLE_SEMICOLON) {
-                    stringBuilder.deleteCharAt(stringBuilder.length() - 1);
-                }
-                start = pos;
-                if (StringUtils.isNotEmpty(stringBuilder.toString())) {
-                    pieces.add(stringBuilder.toString());
+                String sqlStatement = sql.substring(start, pos);
+                // 忽略空 SQL 语句
+                if (!StringUtils.isEmpty(sqlStatement)) {
+                    stringBuilder.append(sqlStatement);
+                    String currentSql = StringUtils.removeEnd(stringBuilder.toString(), RuleConstant.SEMICOLON);
+                    pieces.add(currentSql);
                     stringBuilder.delete(0, stringBuilder.length());
+                    start = pos;
                 }
             }
             lexer.nextToken();
             token = lexer.token();
         }
-        // 处理剩余的sql
         if (start < sql.length()) {
-            String lastSql = sql.substring(start);
-            if (lastSql.charAt(lastSql.length() - 1) == RuleConstant.SINGLE_SEMICOLON) {
-                lastSql = lastSql.substring(0, lastSql.length() - 1);
-            }
+            String lastSql = StringUtils.removeEnd(sql.substring(start), RuleConstant.SEMICOLON);
             if (StringUtils.isNotEmpty(lastSql)) {
+                lastSql = StringUtils.removeEnd(lastSql, RuleConstant.SEMICOLON);
                 pieces.add(lastSql);
             }
         }
@@ -143,21 +153,26 @@ public class SqlParserUtil {
      */
     public static String parameterizeDb2Sql(String sql) throws Throwable {
         DB2Parser parser = null;
-        try {
-            parser = Db2PluginGrpcServer.pool.borrowParser(sql, 5, TimeUnit.SECONDS);
-            // 解析SQL为语法树
-            ParseTree tree = parser.sqlStatement();
-            Db2SqlVisitor visitor = new Db2SqlVisitor();
-            visitor.visit(tree);
-            return visitor.parameterizeSql.toString().replaceAll("\\s+\\(", "(")
-                    .replaceAll("\\(\\s+", "(").replaceAll("\\s+\\)", ")");
-        } catch (Throwable e) {
-            throw e;
-        } finally {
-            if (parser != null) {
-                Db2PluginGrpcServer.pool.releaseParser(parser);
+        StringBuilder builder = new StringBuilder(200);
+        String[] sqls = StringUtils.split(sql, RuleConstant.SEMICOLON);
+        for (String sqlStr : sqls) {
+            try {
+                parser = Db2PluginGrpcServer.pool.borrowParser(sqlStr, 5, TimeUnit.SECONDS);
+                // 解析SQL为语法树
+                ParseTree tree = parser.sqlStatement();
+                Db2SqlVisitor visitor = new Db2SqlVisitor();
+                visitor.visit(tree);
+                builder.append(visitor.parameterizeSql.toString().replaceAll("\\s+\\(", "(")
+                        .replaceAll("\\(\\s+", "(").replaceAll("\\s+\\)", ")"));
+            } catch (Throwable e) {
+                throw e;
+            } finally {
+                if (parser != null) {
+                    Db2PluginGrpcServer.pool.releaseParser(parser);
+                }
             }
         }
+        return builder.toString();
     }
 
     /**

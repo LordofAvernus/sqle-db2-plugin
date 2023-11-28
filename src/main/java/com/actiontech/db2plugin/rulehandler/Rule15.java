@@ -67,7 +67,7 @@ public class Rule15 extends AbstractRuleHandler {
         }
         if (CollectionUtils.isNotEmpty(objectNames)) {
             for (String objectName : objectNames) {
-                if (CommonUtil.isDb2Keywords(objectName)) {
+                if (CommonUtil.isDb2Keywords(objectName) || CommonUtil.isDb2SqlPlKeywords(objectName)) {
                     return new Response(level, desc);
                 }
             }

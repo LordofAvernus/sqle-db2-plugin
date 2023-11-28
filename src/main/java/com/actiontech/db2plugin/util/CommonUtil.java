@@ -84,6 +84,73 @@ public class CommonUtil {
         return db2Keywords.get(s.toUpperCase().replace("\"", "")) != null;
     }
 
+    public static Boolean isDb2SqlPlKeywords(String s) {
+        Map<String, String> db2Keywords = Stream.of(new String[][]{
+                {"ABSOLUTE",""},{"ACQUIRE",""},{"ACTION",""},{"ADD",""},{"AFTER",""},{"ALL",""},{"ALLOCATE",""},
+                {"ALTER",""},{"AND",""},{"ANY",""},{"ARE",""},{"ARRAY",""},{"AS",""},{"ASC",""},{"ASENSITIVE",""},
+                {"ASSOCIATE",""},{"ASUTIME",""},{"ASYMMETRIC",""},{"AT",""},{"ATOMIC",""},{"ATTRIBUTE",""},
+                {"AUTHORIZATION",""},{"AVG",""},{"BEFORE",""},{"BEGIN",""},{"BETWEEN",""},{"BIGINT",""},{"BINARY",""},
+                {"BLOB",""},{"BOOLEAN",""},{"BOTH",""},{"BUFFERPOOL",""},{"BY",""},{"CACHE",""},{"CALL",""},
+                {"CALLED",""},{"CARDINALITY",""},{"CASCADE",""},{"CASCADED",""},{"CASE",""},{"CAST",""},{"CCSID",""},
+                {"CHAR",""},{"CHARACTER",""},{"CHECK",""},{"CLOSE",""},{"CLUSTER",""},{"COLLECTION",""},{"COLLID",""},
+                {"COLUMN",""},{"COMMENT",""},{"COMMIT",""},{"COMMITTED",""},{"COMMUNICATION",""},{"COMPACTION",""},
+                {"COMPARE",""},{"COMPRESS",""},{"CONCAT",""},{"CONDITION",""},{"CONNECT",""},{"CONSIDER",""},
+                {"CONSTANT",""},{"CONSTRUCTOR",""},{"CONTAINS",""},{"CONTINUE",""},{"CORR",""},{"CORRESPONDING",""},
+                {"COUNT",""},{"COVAR_POP",""},{"COVAR_SAMP",""},{"CREATE",""},{"CROSS",""},{"CURRENT",""},
+                {"CURRENT_DATE",""},{"CURRENT_DEFAULT_TRANSFORM_GROUP",""},{"CURRENT_TRANSFORM_GROUP_FOR_TYPE",""},
+                {"CURSOR",""},{"CYCLE",""},{"DATA",""},{"DATABASE",""},{"DAY",""},{"DAYS",""},{"DB2GENERAL",""},
+                {"DB2GENRL",""},{"DB2SQL",""},{"DBINFO",""},{"DEALLOCATE",""},{"DEC",""},{"DECIMAL",""},{"DECLARE",""},
+                {"DEFAULT",""},{"DELETE",""},{"DENSE_RANK",""},{"DENSELY",""},{"DEREF",""},{"DESC",""},{"DESCRIBE",""},
+                {"DESCRIPTOR",""},{"DETERMINED",""},{"DETERMINISTIC",""},{"DIAGNOSTICS",""},{"DISABLE",""},
+                {"DISALLOW",""},{"DISCONNECT",""},{"DISTINCT",""},{"DO",""},{"DROP",""},{"DYNAMIC",""},{"EACH",""},
+                {"EDITPROC",""},{"ELEMENT",""},{"ELSE",""},{"ELSEIF",""},{"ENCODING",""},{"END",""},{"END-EXEC",""},
+                {"ENDING",""},{"ERASE",""},{"ESCAPE",""},{"EVERY",""},{"EXCEPT",""},{"EXCEPTION",""},{"EXCLUDING",""},
+                {"exclusive",""},{"EXEC",""},{"EXECUTE",""},{"EXISTS",""},{"EXIT",""},{"EXPLAIN",""},{"EXTENDED",""},
+                {"EXTERNAL",""},{"EXTRACT",""},{"FALSE",""},{"FENCED",""},{"FETCH",""},{"FILE",""},{"FINAL",""},
+                {"FIRST",""},{"FIXED",""},{"FLOAT",""},{"FLOOR",""},{"FOR",""},{"FOREIGN",""},{"FREE",""},{"FROM",""},
+                {"FULL",""},{"FUNCTION",""},{"GENERAL",""},{"GENERATED",""},{"GET",""},{"GLOBAL",""},{"GO",""},
+                {"GOTO",""},{"GRANT",""},{"GRAPHIC",""},{"GROUP",""},{"HANDLER",""},{"HAVING",""},{"HOLD",""},
+                {"HOUR",""},{"HOURS",""},{"IDENTITY",""},{"IF",""},{"IMMEDIATE",""},{"IN",""},{"INCLUDING",""},
+                {"INCREMENT",""},{"INDEX",""},{"INDICATOR",""},{"INHERIT",""},{"INLINE",""},{"INNER",""},{"INOUT",""},
+                {"INPUT",""},{"INSENSITIVE",""},{"INSERT",""},{"INTEGRITY",""},{"INTEGER",""},{"INTERSECT",""},
+                {"INTERSECTION",""},{"INTERVAL",""},{"INTO",""},{"IS",""},{"ISA",""},{"ISOBID",""},{"ITERATE",""},
+                {"JAR",""},{"JOIN",""},{"KEY",""},{"KIND",""},{"LABEL",""},{"LANGUAGE",""},{"LARGE",""},{"LAST",""},
+                {"LATERAL",""},{"LC_CTYPE",""},{"LEADING",""},{"LEAVE",""},{"LEFT",""},{"LIKE",""},{"LIMIT",""},
+                {"LINKTYPE",""},{"LOCAL",""},{"LOCALDATE",""},{"LOCALE",""},{"LOCALTIME",""},{"LOCALTIMESTAMP",""},
+                {"LOCATOR",""},{"LOCATORS",""},{"LOCK",""},{"LOCKMAX",""},{"LOCKSIZE",""},{"LONG",""},{"LOOP",""},
+                {"LOWER",""},{"MAP",""},{"MATCHED",""},{"MAX",""},{"METHOD",""},{"MICROSECOND",""},
+                {"MICROSECONDS",""},{"MIN",""},{"MINUTE",""},{"MINUTES",""},{"MINVALUE",""},{"MOD",""},{"MODE",""},
+                {"MODIFIES",""},{"MONTH",""},{"MONTHS",""},{"NEW",""},{"NEW_TABLE",""},{"NEXTVAL",""},{"NICKNAME",""},
+                {"NO",""},{"NOCACHE",""},{"NOCYCLE",""},{"NODENAME",""},{"NODENUMBER",""},{"NOMAXVALUE",""},
+                {"NOMINVALUE",""},{"NONE",""},{"NOORDER",""},{"NOT",""},{"NULL",""},{"NULLS",""},{"NUMERIC",""},
+                {"OBID",""},{"OCTET",""},{"OF",""},{"OFF",""},{"OLD",""},{"OLD_TABLE",""},{"ON",""},{"ONLY",""},
+                {"OPEN",""},{"OPTIMIZATION",""},{"ORDER",""},{"OUT",""},{"OUTER",""},{"OVER",""},{"OVERRIDING",""},
+                {"PACKAGE",""},{"PADDED",""},{"PARAMETER",""},{"PARTITION",""},{"PARTITIONED",""},{"PARTITIONING",""},
+                {"PASSWORD",""},{"PATH",""},{"POSITION",""},{"PRECEDES",""},{"PRECISION",""},{"PREPARE",""},
+                {"PREVVAL",""},{"PRIMARY",""},{"PRIOR",""},{"PRIVILEGES",""},{"PROCEDURE",""},{"PROGRAM",""},
+                {"PSID",""},{"PUBLIC",""},{"RAISE",""},{"RANGE",""},{"RANK",""},{"READ",""},{"READS",""},{"REAL",""},
+                {"RECURSIVE",""},{"REF",""},{"REFERENCES",""},{"REFERENCING",""},{"RELEASE",""},{"REPEAT",""},
+                {"RESET",""},{"RESIGNAL",""},{"RESTART",""},{"RESTRICT",""},{"RESULT",""},{"RESULT_SET_LOCATOR",""},
+                {"RETURN",""},{"RETURNS",""},{"REVOKE",""},{"RIGHT",""},{"ROLE",""},{"ROLLBACK",""},{"ROLLUP",""},
+                {"ROUTINE",""},{"ROW",""},{"ROW_NUMBER",""},{"ROWNUMBER",""},{"ROWS",""},{"RRN",""},{"RUN",""},
+                {"SAVEPOINT",""},{"SCHEMA",""},{"SCOPE",""},{"SCROLL",""},{"SEARCH",""},{"SECOND",""},{"SECONDS",""},
+                {"SECQTY",""},{"SECURITY",""},{"SELECT",""},{"SENSITIVE",""},{"SEQUENCE",""},{"SESSION",""},
+                {"SESSION_USER",""},{"SET",""},{"SIGNAL",""},{"SIMPLE",""},{"SMALLINT",""},{"SOME",""},{"SOURCE",""},
+                {"SPECIFIC",""},{"SQL",""},{"SQLEXCEPTION",""},{"SQLID",""},{"SQLSTATE",""},{"SQLWARNING",""},
+                {"START",""},{"STATEMENT",""},{"STATIC",""},{"SUBSTRING",""},{"SUM",""},{"SYMMETRIC",""},
+                {"SYNONYM",""},{"SYSFUN",""},{"SYSIBM",""},{"SYSPROC",""},{"SYSTEM",""},{"SYSFUN",""},{"TABLE",""},
+                {"TABLESPACE",""},{"THEN",""},{"TIME",""},{"TIMESTAMP",""},{"TIMEZONE",""},{"TINYINT",""},{"TO",""},
+                {"TRAILING",""},{"TRANSACTION",""},{"TRIGGER",""},{"TRIM",""},{"TYPE",""},{"UNDO",""},{"UNDOCK",""},
+                {"UNION",""},{"UNIQUE",""},{"UNTIL",""},{"UPDATE",""},{"UPDATES",""},{"UPPER",""},{"USAGE",""},
+                {"USER",""},{"USING",""},{"VALUE",""},{"VALUES",""},{"VARCHAR",""},{"VARIABLE",""},{"VARIANT",""},
+                {"VERSION",""},{"VIEW",""},{"VOLATILE",""},{"WHEN",""},{"WHENEVER",""},{"WHERE",""},{"WHILE",""},
+                {"WITH",""},{"WITHIN",""},{"WITHOUT",""},{"WORK",""},{"WRITE",""},{"YEAR",""},{"YEARS",""},{"YES",""},
+                {"ZONE",""}
+        }).collect(Collectors.collectingAndThen(Collectors.toMap(data -> data[0], data -> data[1]),
+                Collections::<String, String>unmodifiableMap));
+        return db2Keywords.get(s.toUpperCase().replace("\"", "")) != null;
+    }
+
     /**
      * 获取名称（去掉schema)
      * @param name 名称
