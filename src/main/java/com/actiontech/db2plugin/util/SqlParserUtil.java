@@ -98,8 +98,7 @@ public class SqlParserUtil {
             token = lexer.token();
         }
         if (start < sql.length()) {
-            String lastSql = sql.substring(start);
-            lastSql = StringUtils.removeEnd(lastSql, RuleConstant.SEMICOLON);
+            String lastSql = StringUtils.removeEnd(sql.substring(start), RuleConstant.SEMICOLON);
             if (StringUtils.isNotEmpty(lastSql)) {
                 lastSql = StringUtils.removeEnd(lastSql, RuleConstant.SEMICOLON);
                 pieces.add(lastSql);
