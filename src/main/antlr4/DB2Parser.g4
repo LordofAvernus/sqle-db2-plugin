@@ -55,7 +55,7 @@ for savepoints to be recognized correctly the former
 must come before the latter.
 */
 sqlStatement
-	: EXEC_SQL?
+	: EXEC_SQL? BEGIN?
 	(
 	query
 	| allocateCursorStatement
@@ -151,6 +151,7 @@ sqlStatement
 	)
 	(NULL)?
 	(SQL_STATEMENT_TERMINATOR+ | SEMICOLON+ | (END_EXEC DOT?) | EOF)
+	END?
 	;
 
 query
@@ -950,7 +951,7 @@ dropStatement
 	;
 
 endDeclareSectionStatement
-	: (END DECLARE SECTION)
+	: END (DECLARE SECTION)?
 	;
 
 exchangeStatement
