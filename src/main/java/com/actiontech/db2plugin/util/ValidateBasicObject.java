@@ -241,6 +241,7 @@ public class ValidateBasicObject {
                         if (Boolean.FALSE.equals(existSchema)) {
                             contextResponse.setCode(0);
                             contextResponse.setMessage(String.format(RuleConstant.SCHEMA_NOT_EXIST, schemaName));
+                            return;
                         }
                     }
                 }
@@ -279,6 +280,7 @@ public class ValidateBasicObject {
                     if (Boolean.FALSE.equals(existSchema)) {
                         contextResponse.setCode(0);
                         contextResponse.setMessage(String.format(RuleConstant.SCHEMA_NOT_EXIST, schemaName));
+                        return;
                     }
                 }
             }
@@ -359,6 +361,7 @@ public class ValidateBasicObject {
                         if (Boolean.FALSE.equals(existSchema)) {
                             contextResponse.setCode(0);
                             contextResponse.setMessage(String.format(RuleConstant.SCHEMA_NOT_EXIST, schemaName));
+                            return;
                         }
                     }
                 }
@@ -378,6 +381,7 @@ public class ValidateBasicObject {
                         if (Boolean.FALSE.equals(existSchema)) {
                             contextResponse.setCode(0);
                             contextResponse.setMessage(String.format(RuleConstant.SCHEMA_NOT_EXIST, schemaName));
+                            return;
                         }
                     }
                 }
@@ -404,6 +408,7 @@ public class ValidateBasicObject {
                         if (Boolean.FALSE.equals(existSchema)) {
                             contextResponse.setCode(0);
                             contextResponse.setMessage(String.format(RuleConstant.SCHEMA_NOT_EXIST, schemaName));
+                            return;
                         }
                     }
                 }
@@ -428,6 +433,7 @@ public class ValidateBasicObject {
                         if (Boolean.FALSE.equals(existSchema)) {
                             contextResponse.setCode(0);
                             contextResponse.setMessage(String.format(RuleConstant.SCHEMA_NOT_EXIST, schemaName));
+                            return;
                         }
                     }
                 }
@@ -458,19 +464,20 @@ public class ValidateBasicObject {
                     if (Boolean.FALSE.equals(existSchema)) {
                         contextResponse.setCode(0);
                         contextResponse.setMessage(String.format(RuleConstant.SCHEMA_NOT_EXIST, schemaName));
+                        return;
                     }
                 }
             }
             indexName = CommonUtil.getNameWithoutSchema(indexNameContext.getText());
             if (this.context.getSchemas().get(schemaName) == null) {
-                this.context.getSchemas().put(schemaName, new SchemaInfo());
-                contextResponse.setCode(1);
+                contextResponse.setCode(0);
+                contextResponse.setMessage(String.format(RuleConstant.SCHEMA_NOT_EXIST, schemaName));
                 return;
             }
 
             if (Boolean.FALSE.equals(this.context.isExistIndex(schemaName, "", indexName))) {
                 contextResponse.setCode(0);
-                contextResponse.setMessage(String.format("Drop索引:%s不存在", indexNameContext.getText()));
+                contextResponse.setMessage(String.format("Drop索引:%s.%s不存在", schemaName, indexNameContext.getText()));
             }
         }
 
