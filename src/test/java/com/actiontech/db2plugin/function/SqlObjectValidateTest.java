@@ -1,24 +1,25 @@
 package com.actiontech.db2plugin.function;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.fail;
-import static org.mockito.Mockito.*;
-
 import com.actiontech.db2plugin.bean.PluginCache;
 import com.actiontech.db2plugin.context.Context;
 import com.actiontech.db2plugin.context.ContextResponse;
 import com.actiontech.db2plugin.server.Db2PluginGrpcServer;
 import com.actiontech.db2plugin.util.ValidateBasicObject;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.util.Arrays;
-import java.util.Collection;
 import org.apache.commons.lang.exception.ExceptionUtils;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
 import org.junit.runners.Parameterized.Parameters;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.util.Arrays;
+import java.util.Collection;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.fail;
+import static org.mockito.Mockito.*;
 
 /**
  * sql基本对象校验测试类
@@ -59,6 +60,7 @@ public class SqlObjectValidateTest {
           // insert,update,delete,select校验table是否存在
           {"insert into T1.table1(id) values(1);", "false"},
           {"update T1.table1 set id = 1 where id > 0;", "false"},
+          {"update T1.table1 set id = 1 where id1 > 0;", "false"},
           {"delete from T1.table1 where id > 0;", "false"},
           {"select t.id from T1.table1 t,T1.table2 x where t.id > 0;", "false"},
           // 列校验如下：
@@ -132,6 +134,7 @@ public class SqlObjectValidateTest {
                 case "select t.id from db3.table1 t,db3.table2 x where t.id > 0;":
                 case "insert into T1.table1(id) values(1);":
                 case "update T1.table1 set id = 1 where id > 0;":
+                case "update T1.table1 set id = 1 where id1 > 0;":
                 case "delete from T1.table1 where id > 0;":
                 case "select t.id from T1.table1 t,T1.table2 x where t.id > 0;":
                 case "insert into db1.table1(id1) values(1);":

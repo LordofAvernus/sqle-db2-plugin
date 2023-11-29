@@ -188,10 +188,11 @@ public class RuleUnitTest {
                 tableInfo = new TableInfo();
                 tableInfo.setTableName(tableName);
                 if ("TABLE2".equalsIgnoreCase(tableName) || "TABLE13".equalsIgnoreCase(tableName)
-                    || "TABLE20".equalsIgnoreCase(tableName) || "TABLE21_1".equalsIgnoreCase(tableName)
-                    || "TABLE24".equalsIgnoreCase(tableName) || "table24_1".equalsIgnoreCase(tableName)
-                    || "table24_2".equalsIgnoreCase(tableName) || "TABLE26".equalsIgnoreCase(tableName)
-                    || "TABLE40".equalsIgnoreCase(tableName) || "TABLE55".equalsIgnoreCase(tableName)) {
+                    || "TABLE19".equalsIgnoreCase(tableName) || "TABLE20".equalsIgnoreCase(tableName)
+                    || "TABLE21_1".equalsIgnoreCase(tableName) || "TABLE24".equalsIgnoreCase(tableName)
+                    || "table24_1".equalsIgnoreCase(tableName) || "table24_2".equalsIgnoreCase(tableName)
+                    || "TABLE26".equalsIgnoreCase(tableName) || "TABLE40".equalsIgnoreCase(tableName)
+                    || "TABLE55".equalsIgnoreCase(tableName)) {
                     ColumnInfo columnInfo = new ColumnInfo();
                     columnInfo.setColumnName("ID");
                     tableInfo.getColumnInfoList().add(columnInfo);
@@ -202,7 +203,7 @@ public class RuleUnitTest {
                     columnInfo.setColumnName("NAME");
                     tableInfo.getColumnInfoList().add(columnInfo);
                 }
-                if ("TABLE32".equalsIgnoreCase(tableName)) {
+                if ("TABLE2".equalsIgnoreCase(tableName) || "TABLE32".equalsIgnoreCase(tableName)) {
                     ColumnInfo columnInfo = new ColumnInfo();
                     columnInfo.setColumnName("AGE");
                     tableInfo.getColumnInfoList().add(columnInfo);

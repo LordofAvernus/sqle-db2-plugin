@@ -477,7 +477,7 @@ public class ValidateBasicObject {
         /**
          * 1.基础对象校验增加对schema和table的insert、update、delete，select校验
          * 2.对于列的修改要求如下：
-         * update：只检查set后的列是否存在，列后面条件中的列不校验，where条件中的列不校验
+         * update：只检查set后的列是否存在，列后面条件中的列不校验，where条件中的列只校验列是否存在，列关联子查询中列不校验
          * delete：校验where后面的列，列关联子查询中列不校验
          * insert：校验insert into test(column1,...),中的column1...，where条件后的列不校验
          * select：列不校验
@@ -516,6 +516,13 @@ public class ValidateBasicObject {
             List<String> columnNameList = ctx.searchedUpdate().assignmentClause().columnName().stream()
                     .map(RuleContext::getText).collect(Collectors.toList());
             validateColumnExist(columnNameList, schemaName, tableName);
+            // 校验update：校验where后面的列，列关联子查询中列不校验
+            List<DB2Parser.PredicateContext> predicateContextList = ctx.searchedUpdate().searchCondition().predicate();
+            if (CollectionUtils.isNotEmpty(predicateContextList)) {
+                List<String> columnList = predicateContextList.stream()
+                        .map(q->q.getChild(0).getChild(0).getText()).collect(Collectors.toList());
+                validateColumnExist(columnList, schemaName, tableName);
+            }
         }
 
         @Override
