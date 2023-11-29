@@ -115,13 +115,8 @@ public class Db2PluginGrpcServer {
                     .getLogger(ch.qos.logback.classic.Logger.ROOT_LOGGER_NAME);
             rootLog.setLevel(Level.OFF);
 
-            // 删除socket文件
+            // socket文件
             socketPath = "/tmp/sqle-db2-plugin.socket";
-            File file = new File(socketPath);
-            if (file.exists()) {
-                file.delete();
-            }
-
             EpollEventLoopGroup group = new EpollEventLoopGroup();
             server = NettyServerBuilder.forAddress(new DomainSocketAddress(socketPath))
                     .channelType(EpollServerDomainSocketChannel.class)
