@@ -2,7 +2,10 @@ package com.actiontech.db2plugin.rule;
 
 import com.actiontech.db2plugin.bean.PluginCache;
 import com.actiontech.db2plugin.constants.RuleConstant;
+import com.actiontech.db2plugin.context.ColumnInfo;
 import com.actiontech.db2plugin.context.Context;
+import com.actiontech.db2plugin.context.SchemaInfo;
+import com.actiontech.db2plugin.context.TableInfo;
 import com.actiontech.db2plugin.grpc.*;
 import com.actiontech.db2plugin.rule.bean.Case;
 import com.actiontech.db2plugin.rule.bean.Rule;
@@ -74,6 +77,16 @@ public class RuleUnitTest {
      * 单元测试->输出参数
      */
     private String ruleDesc;
+
+    // 单元测试xml中dml操作涉及的表
+    private List<String> tableNameList = Arrays.asList("TABLE1", "TABLE1_1", "TABLE2", "TABLE3", "TABLE3_1", "TABLE9",
+            "TABLE10", "TABLE13", "TABLE14", "TABLE17", "TABLE19", "TABLE19", "TABLE19", "TABLE19_1", "TABLE19_2",
+            "TABLE19_3", "TABLE20", "TABLE21", "TABLE21_1", "TABLE22", "TABLE23", "TABLE23_1", "TABLE23_2", "TABLE23_3",
+            "TABLE23_4", "TABLE24", "TABLE24_1", "TABLE24_2", "TABLE25", "TABLE25_1", "TABLE26", "TABLE29",
+            "TABLE31", "TABLE32", "TABLE32_1", "TABLE33", "TABLE34", "TABLE35", "TABLE35_1", "TABLE40", "OTHER_TABLE",
+            "MY_TABLE", "TABLE42", "TABLE42_1", "ORDERS", "table43", "table43_1", "table43_2", "table43_3", "table43_4",
+            "table43_5", "ORDER_ITEMS", "CUSTOMERS", "PRODUCTS", "TABLE52", "TABLE52_1", "TABLE52_2", "EMPLOYEES",
+            "DEPARTMENTS", "TABLE55", "TABLE_NAME", "TABLE57");
 
     public RuleUnitTest(String ruleName, Case ruleCase, String ruleDesc) {
         this.ruleName = ruleName;
@@ -149,10 +162,10 @@ public class RuleUnitTest {
             Connection mockConnection;
             if (Vo.isMockDb2) {
                 mockConnection = ruleMockDb2();
+                when(mockConnection.getSchema()).thenReturn("DB2INST1");
             } else {
-                mockConnection = mock(Connection.class);
+                mockConnection = null;
             }
-            when(mockConnection.getSchema()).thenReturn("DB2INST1");
 
             // init方法
             initResponse = driverBlockingStub.init(InitRequest.newBuilder().addAllRules(Vo.ruleList).build());
@@ -166,6 +179,66 @@ public class RuleUnitTest {
             pluginCache.setConn(mockConnection);
             Context context = Context.init(mockConnection);
             context.getCurrentSchema().set("DB2INST1");
+            SchemaInfo schemaInfo = new SchemaInfo();
+            schemaInfo.setSchemaName("DB2INST1");
+            schemaInfo.setIsLoadFromDb(true);
+            List<TableInfo> tableInfoList = new ArrayList<>(100);
+            TableInfo tableInfo;
+            for (String tableName : tableNameList) {
+                tableInfo = new TableInfo();
+                tableInfo.setTableName(tableName);
+                if ("TABLE2".equalsIgnoreCase(tableName) || "TABLE13".equalsIgnoreCase(tableName)
+                    || "TABLE19".equalsIgnoreCase(tableName) || "TABLE20".equalsIgnoreCase(tableName)
+                    || "TABLE21_1".equalsIgnoreCase(tableName) || "TABLE24".equalsIgnoreCase(tableName)
+                    || "table24_1".equalsIgnoreCase(tableName) || "table24_2".equalsIgnoreCase(tableName)
+                    || "TABLE26".equalsIgnoreCase(tableName) || "TABLE40".equalsIgnoreCase(tableName)
+                    || "TABLE55".equalsIgnoreCase(tableName)) {
+                    ColumnInfo columnInfo = new ColumnInfo();
+                    columnInfo.setColumnName("ID");
+                    tableInfo.getColumnInfoList().add(columnInfo);
+                }
+                if ("TABLE25".equalsIgnoreCase(tableName) || "TABLE25_1".equalsIgnoreCase(tableName)
+                    || "TABLE29".equalsIgnoreCase(tableName) || "TABLE35".equalsIgnoreCase(tableName)) {
+                    ColumnInfo columnInfo = new ColumnInfo();
+                    columnInfo.setColumnName("NAME");
+                    tableInfo.getColumnInfoList().add(columnInfo);
+                }
+                if ("TABLE2".equalsIgnoreCase(tableName) || "TABLE32".equalsIgnoreCase(tableName)) {
+                    ColumnInfo columnInfo = new ColumnInfo();
+                    columnInfo.setColumnName("AGE");
+                    tableInfo.getColumnInfoList().add(columnInfo);
+                }
+                if ("TABLE17".equalsIgnoreCase(tableName)) {
+                    ColumnInfo columnInfo = new ColumnInfo();
+                    columnInfo.setColumnName("ID");
+                    tableInfo.getColumnInfoList().add(columnInfo);
+                    columnInfo = new ColumnInfo();
+                    columnInfo.setColumnName("NAME");
+                    tableInfo.getColumnInfoList().add(columnInfo);
+                }
+                if ("TABLE19".equalsIgnoreCase(tableName) || "TABLE21".equalsIgnoreCase(tableName)
+                    || "TABLE23".equalsIgnoreCase(tableName)) {
+                    ColumnInfo columnInfo = new ColumnInfo();
+                    columnInfo.setColumnName("COL1");
+                    tableInfo.getColumnInfoList().add(columnInfo);
+                }
+                tableInfoList.add(tableInfo);
+            }
+            schemaInfo.getTableInfoList().addAll(tableInfoList);
+            context.getSchemas().put("DB2INST1", schemaInfo);
+
+            // schema:SYSCAT及对应的表
+            schemaInfo = new SchemaInfo();
+            schemaInfo.setSchemaName("SYSCAT");
+            schemaInfo.setIsLoadFromDb(true);
+            tableInfoList = new ArrayList<>(100);
+            tableInfo = new TableInfo();
+            tableInfo.setTableName("COLUMNS");
+            tableInfoList.add(tableInfo);
+            schemaInfo.getTableInfoList().addAll(tableInfoList);
+            context.getSchemas().put("SYSCAT", schemaInfo);
+
+            context.getConnection().set(mockConnection);
             pluginCache.getContext().set(context);
             Db2PluginGrpcServer.sessionMap.putIfAbsent(session.getId(), pluginCache);
             // parse方法
@@ -232,6 +305,22 @@ public class RuleUnitTest {
         when(rs.next()).thenReturn(true, false);
         // 模拟循环遍历 rs 的逻辑
         when(rs.getString("TABLE_NAME")).thenReturn("TABLE1");
+
+        // mock获取schema
+        sql = "SELECT NAME FROM SYSIBM.SYSSCHEMATA WHERE NAME NOT LIKE ? AND NAME NOT LIKE ? "
+                + "AND NAME NOT IN(?, ?)";
+        PreparedStatement st = mock(PreparedStatement.class);
+        rs = mock(ResultSet.class);
+        when(connection.prepareStatement(sql)).thenReturn(st);
+        doNothing().when(st).setString(1, "SYS%");
+        doNothing().when(st).setString(2, "SYSC%");
+        doNothing().when(st).setString(3, "NULLID");
+        doNothing().when(st).setString(4, "SQLJ");
+        when(st.executeQuery()).thenReturn(rs);
+        when(rs.next()).thenReturn(true, true, false);
+        when(rs.getString(1)).thenReturn("DB2INST1", "SYSCAT");
+        doNothing().when(st).close();
+        doNothing().when(rs).close();
 
         switch (this.ruleName) {
             case "Db2_033":

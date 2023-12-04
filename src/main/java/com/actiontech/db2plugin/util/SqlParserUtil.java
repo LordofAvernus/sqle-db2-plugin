@@ -188,10 +188,7 @@ public class SqlParserUtil {
             Db2ErrorListener errorListener = new Db2ErrorListener();
             parser.addErrorListener(errorListener);
             parser.sqlStatement();
-            if (errorListener.hasSyntaxError) {
-                return false;
-            }
-            return true;
+            return !errorListener.hasSyntaxError;
         } catch (Throwable e) {
             return false;
         } finally {
@@ -414,7 +411,7 @@ public class SqlParserUtil {
                 parameterizeSql.append(RuleConstant.SEMICOLON);
             } else {
                 if (!originalText.equals(RuleConstant.SEMICOLON)
-                        && !originalText.equalsIgnoreCase("<EOF>")) {
+                        && !"<EOF>".equalsIgnoreCase(originalText)) {
                     if (parameterizeSql.length() > 0 && parameterizeSql.charAt(parameterizeSql.length() - 1) == ' ') {
                         parameterizeSql.deleteCharAt(parameterizeSql.length() - 1);
                     }
@@ -1005,7 +1002,7 @@ public class SqlParserUtil {
             columnInfo.setOwnerName(schemaName);
             columnInfo.setIsNullable(ctx.NOT() == null);
             columnInfo.setIsLoadFromDb(false);
-            columnInfo.setIsPrimayColumn(ctx.PRIMARY() != null);
+            columnInfo.setIsPrimaryColumn(ctx.PRIMARY() != null);
             if (ctx.createTableColumnConstraint() != null && ctx.createTableColumnConstraint().UNIQUE() != null) {
                 columnInfo.setIsUnique(true);
             }

@@ -40,10 +40,7 @@ import plugin.GRPCStdioGrpc;
 import plugin.GrpcController;
 import plugin.GrpcStdio;
 
-import java.io.BufferedReader;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
+import java.io.*;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.sql.*;
@@ -118,6 +115,7 @@ public class Db2PluginGrpcServer {
                     .getLogger(ch.qos.logback.classic.Logger.ROOT_LOGGER_NAME);
             rootLog.setLevel(Level.OFF);
 
+            // socket文件
             socketPath = "/tmp/sqle-db2-plugin.socket";
             EpollEventLoopGroup group = new EpollEventLoopGroup();
             server = NettyServerBuilder.forAddress(new DomainSocketAddress(socketPath))
@@ -469,7 +467,7 @@ public class Db2PluginGrpcServer {
                     }
 
                     // 校验基础对象(schema、table、索引)
-                    ContextResponse contextResponse = SqlParserUtil.validateBasicObject(sessionId, sql);
+                    ContextResponse contextResponse = ValidateBasicObject.validateBasicObject(sessionId, sql);
                     if (contextResponse.getCode() == 0 && StringUtils.isNotEmpty(contextResponse.getMessage())) {
                         AuditResult auditResult = AuditResult.newBuilder().setLevel(RuleConstant.WARN)
                                 .setMessage(contextResponse.getMessage()).build();
@@ -503,7 +501,7 @@ public class Db2PluginGrpcServer {
                     }
                     auditResponse.addAuditResults(auditResults);
                     // 处理上下文
-                    SqlParserUtil.handleSqlContext(sessionId, sql);
+                    SqlContext.handleSqlContext(sessionId, sql);
                 }
             } catch (Throwable e) {
                 System.err.println("audit method error:" + ExceptionUtils.getFullStackTrace(e));
@@ -526,7 +524,7 @@ public class Db2PluginGrpcServer {
                 resp.setSql(RollbackSQL.newBuilder()
                         .setQuery(new GenRollbackSql(connection,sessionId).getRollbackSql(sql)));
                 // 处理上下文
-                SqlParserUtil.handleSqlContext(sessionId, sql);
+                SqlContext.handleSqlContext(sessionId, sql);
             } catch (SqlNotSupportException e) {
                 System.err.println("genRollbackSql method SqlNotSupportException:"
                         + ExceptionUtils.getFullStackTrace(e));
@@ -646,17 +644,19 @@ public class Db2PluginGrpcServer {
             }
             try {
                 PluginCache ruleCache = sessionMap.get(sessionId);
-                if (ruleCache == null || ruleCache.getDsn() == null) {
+                if (ruleCache == null) {
+                    throw new RuntimeException("ruleCache is null");
+                }
+                if (ruleCache.getDsn() == null) {
                     throw new RuntimeException("dsn is null");
                 }
-                if (ruleCache == null || ruleCache.getConn() == null) {
-                    throw new RuntimeException("failed to ping");
+                if (ruleCache.getConn() == null) {
+                    throw new RuntimeException("connection is null");
                 }
                 boolean isConnClosed = ruleCache.getConn().isClosed();
                 if (isConnClosed) {
                     throw new RuntimeException("failed to ping");
                 }
-
             } catch (Throwable e) {
                 System.err.println("ping method exception:" + ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.INTERNAL.withDescription(ExceptionUtils.getFullStackTrace(e))
