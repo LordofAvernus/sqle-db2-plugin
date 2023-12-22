@@ -395,6 +395,9 @@ public class Db2PluginGrpcServer {
             try {
                 List<String> sqlList = SqlParserUtil.splitStatementToPieces(sql);
                 for (String sqlStr : sqlList) {
+                    if (StringUtils.isEmpty(sqlStr)) {
+                        continue;
+                    }
                     Node.Builder node = Node.newBuilder();
                     node.setText(sqlStr);
                     node.setType(SqlParserUtil.classifySql(sql));
