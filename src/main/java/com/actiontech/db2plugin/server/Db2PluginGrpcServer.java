@@ -77,6 +77,8 @@ public class Db2PluginGrpcServer {
      */
     public static Db2ParserPool pool = Db2ParserPool.getInstance(20);
 
+    private static EpollEventLoopGroup group = null;
+
     public static void main(String[] args) {
         try {
             start();
@@ -115,9 +117,13 @@ public class Db2PluginGrpcServer {
                     .getLogger(ch.qos.logback.classic.Logger.ROOT_LOGGER_NAME);
             rootLog.setLevel(Level.OFF);
 
-            // socket文件
+            // 删除socket文件
             socketPath = "/tmp/sqle-db2-plugin.socket";
-            EpollEventLoopGroup group = new EpollEventLoopGroup();
+            File file = new File(socketPath);
+            if (file.exists()) {
+                file.delete();
+            }
+            group = new EpollEventLoopGroup();
             server = NettyServerBuilder.forAddress(new DomainSocketAddress(socketPath))
                     .channelType(EpollServerDomainSocketChannel.class)
                     .workerEventLoopGroup(group)
@@ -159,6 +165,9 @@ public class Db2PluginGrpcServer {
                         + ExceptionUtils.getFullStackTrace(e));
             }
             log.info("The grpc Server Db2PluginGrpcServer has been stopped.");
+        }
+        if (group != null) {
+            group.shutdownGracefully();
         }
     }
 
