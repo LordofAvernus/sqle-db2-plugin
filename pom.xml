@@ -231,6 +231,38 @@
 					</execution>
 				</executions>
 			</plugin>
+
+
+            <!-- 将版本号写入version-template.properties，以便通过命令行输出-->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>3.3.0</version>
+                <executions>
+                    <execution>
+                    <id>generate-version-file</id>
+                    <phase>process-resources</phase>
+                    <goals>
+                        <goal>resources</goal>
+                    </goals>
+                    <configuration>
+                        <outputDirectory>${project.build.outputDirectory}</outputDirectory>
+                        <useDefaultDelimiters>true</useDefaultDelimiters>
+                        <resources>
+                            <resource>
+                                <!-- TODO 这里的路径写死了，makefile变更时路径会受影响。使用${project.basedir}没有成功，待后续处理 -->
+                                <directory>/sqle-plugin/src/main/resources</directory>
+                                <filtering>true</filtering>
+                                <includes>
+                                    <include>version-template.properties</include>
+                                </includes>
+                            </resource>
+                        </resources>
+                    </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
 		</plugins>
 	</build>
 

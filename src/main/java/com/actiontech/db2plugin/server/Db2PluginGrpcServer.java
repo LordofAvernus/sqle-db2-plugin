@@ -80,6 +80,27 @@ public class Db2PluginGrpcServer {
     private static EpollEventLoopGroup group = null;
 
     public static void main(String[] args) {
+        if (args.length > 0 && "--version".equals(args[0])) {
+            Properties properties = new Properties();
+            try {
+                // 从 classpath 加载 version-template.properties 文件，以读取插件的版本号
+                InputStream input = Db2PluginGrpcServer.class.getClassLoader()
+                        .getResourceAsStream("version-template.properties");
+                if (null == input) {
+                    System.err.println("找不到 version-template.properties 文件！");
+                    System.exit(1);
+                }
+                properties.load(input);
+            } catch (IOException e) {
+                e.printStackTrace();
+                System.exit(1);
+            }
+
+            String version = properties.getProperty("appVersion", "unknown");
+            System.out.println(version);
+            return;
+        }
+
         try {
             start();
 
