@@ -658,11 +658,18 @@ public class Db2PluginGrpcServer {
                     auditResults.addResults(auditResult);
                 }
             } catch (Throwable e) {
-                String errMsg = String.format("Audit规则异常：[%s][%s]解析错误;%s",
+                String errMsg = String.format("Audit规则异常：[%s][%s]执行错误;%s",
                         rule.getName(),
                         rule.getDesc(),
                         ExceptionUtils.getFullStackTrace(e));
                 System.err.println(errMsg);
+                auditResult = AuditResult.newBuilder().setLevel(rule.getLevel())
+                        .setMessage(rule.getDesc())
+                        .setRuleName(rule.getName())
+                        .setExecutionFailed(true)
+                        .setErrorInfo(errMsg).build();
+                auditResults.addResults(auditResult);
+
             }
             log.info(String.format("Audit规则：[%s][%s]结束;", rule.getName(), rule.getDesc()));
         }
