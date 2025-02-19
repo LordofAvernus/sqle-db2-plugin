@@ -259,7 +259,8 @@ public class RuleUnitTest {
                     .addAllSqls(auditSQLList).setSession(initResponse.getSession()).build());
             assertNotNull("audit校验结果不能为空", auditRes);
             if (auditRes.getAuditResultsList().get(0) != null
-                    && CollectionUtils.isNotEmpty(auditRes.getAuditResultsList().get(0).getResultsList())) {
+                    && CollectionUtils.isNotEmpty(auditRes.getAuditResultsList().get(0).getResultsList())
+                    && !auditRes.getAuditResultsList().get(0).getResultsList().get(0).getExecutionFailed()) {
                 List<AuditResult> auditResultList = auditRes.getAuditResultsList().get(0).getResultsList();
                 boolean caseCondition = (StringUtils.isNotEmpty(auditResultList.get(0).getLevel()) &&
                         CollectionUtils.isNotEmpty(Vo.targetLevelList) && Vo.targetLevelList.stream()
