@@ -41,6 +41,23 @@
 		</dependencies>
 	</dependencyManagement>
 
+    <!--使用阿里镜像下载-->
+    <repositories>
+        <!-- 配置阿里云的镜像源 -->
+        <repository>
+            <id>alimaven</id>
+            <url>https://maven.aliyun.com/repository/public</url>
+        </repository>
+    </repositories>
+
+    <pluginRepositories>
+        <!-- 配置阿里云的插件镜像源 -->
+        <pluginRepository>
+            <id>alimaven</id>
+            <url>https://maven.aliyun.com/repository/public</url>
+        </pluginRepository>
+    </pluginRepositories>
+
 	<dependencies>
 		<dependency>
 			<groupId>commons-lang</groupId>
