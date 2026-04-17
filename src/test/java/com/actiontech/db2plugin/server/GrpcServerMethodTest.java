@@ -3,6 +3,7 @@ package com.actiontech.db2plugin.server;
 import com.actiontech.db2plugin.constants.RuleConstant;
 import com.actiontech.db2plugin.grpc.*;
 import com.actiontech.db2plugin.rulehandler.AbstractRuleHandler;
+import io.grpc.StatusRuntimeException;
 import io.grpc.testing.GrpcServerRule;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -20,6 +21,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 /***
@@ -256,6 +258,58 @@ public class GrpcServerMethodTest {
         } catch (Throwable e) {
             fail(ExceptionUtils.getFullStackTrace(e));
         }
+    }
+
+    @Test
+    public void killProcess_sessionNotFound() {
+        grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
+        DriverGrpc.DriverBlockingStub stub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
+        try {
+            stub.killProcess(KillProcessRequest.newBuilder()
+                .setSession(Session.newBuilder().setId("non_existent_session_id").build())
+                .build());
+            fail("Expected StatusRuntimeException for non-existent session");
+        } catch (StatusRuntimeException e) {
+            assertEquals("INTERNAL", e.getStatus().getCode().name());
+            assertTrue(e.getStatus().getDescription().contains("session not found"));
+        }
+    }
+
+    @Test
+    public void killProcess_connectionClosed() {
+        grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
+        DriverGrpc.DriverBlockingStub stub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
+
+        // Put a PluginCache with DSN but null connection into sessionMap
+        String testSessionId = "test_kill_session";
+        com.actiontech.db2plugin.bean.PluginCache pluginCache = new com.actiontech.db2plugin.bean.PluginCache();
+        pluginCache.setDsn(DSN.newBuilder().setHost("localhost").setPort("50000")
+            .setUser("user").setPassword("pass").setDatabase("db").build());
+        // conn is null, which simulates a closed/unavailable connection
+        pluginCache.setConn(null);
+        Db2PluginGrpcServer.sessionMap.put(testSessionId, pluginCache);
+
+        try {
+            stub.killProcess(KillProcessRequest.newBuilder()
+                .setSession(Session.newBuilder().setId(testSessionId).build())
+                .build());
+            fail("Expected StatusRuntimeException for closed connection");
+        } catch (StatusRuntimeException e) {
+            assertEquals("INTERNAL", e.getStatus().getCode().name());
+            assertTrue(e.getStatus().getDescription().contains("connection is closed"));
+        } finally {
+            Db2PluginGrpcServer.sessionMap.remove(testSessionId);
+        }
+    }
+
+    @Test
+    public void metas_includesKillProcess() {
+        grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
+        DriverGrpc.DriverBlockingStub stub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
+        MetasResponse response = stub.metas(Empty.newBuilder().build());
+        List<OptionalModule> modules = response.getEnabledOptionalModuleList();
+        assertTrue("metas should include KillProcess module",
+            modules.contains(OptionalModule.KillProcess));
     }
 
     /***

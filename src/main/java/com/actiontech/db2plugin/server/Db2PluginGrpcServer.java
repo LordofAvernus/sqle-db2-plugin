@@ -252,7 +252,8 @@ public class Db2PluginGrpcServer {
                         OptionalModule.Explain,
                         OptionalModule.GetTableMeta,
                         OptionalModule.ExtractTableFromSQL,
-                        OptionalModule.EstimateSQLAffectRows
+                        OptionalModule.EstimateSQLAffectRows,
+                        OptionalModule.KillProcess
                 ));
                 // 数据库的特殊参数，例如Db2需要database name，则可使用该参数定义
                 resp.addDatabaseAdditionalParams(additionalParam.build());
@@ -1213,6 +1214,64 @@ public class Db2PluginGrpcServer {
                 responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asException());
                 return;
             }
+        }
+
+        @Override
+        public void killProcess(KillProcessRequest request, StreamObserver<KillProcessResponse> responseObserver) {
+            KillProcessResponse.Builder resp = KillProcessResponse.newBuilder();
+            String sessionId = request.getSession().getId();
+            Connection killConn = null;
+            PreparedStatement queryStmt = null;
+            PreparedStatement killStmt = null;
+            ResultSet rs = null;
+
+            try {
+                PluginCache pluginCache = sessionMap.get(sessionId);
+                if (pluginCache == null || pluginCache.getDsn() == null) {
+                    responseObserver.onError(Status.INTERNAL
+                        .withDescription("session not found or DSN is null").asException());
+                    return;
+                }
+
+                // 1. 用当前会话连接查询自身的 application handle
+                Connection currentConn = pluginCache.getConn();
+                if (currentConn == null || currentConn.isClosed()) {
+                    responseObserver.onError(Status.INTERNAL
+                        .withDescription("current connection is closed").asException());
+                    return;
+                }
+
+                queryStmt = currentConn.prepareStatement(
+                    "SELECT APPLICATION_HANDLE() AS APP_HANDLE FROM SYSIBM.SYSDUMMY1");
+                rs = queryStmt.executeQuery();
+                if (!rs.next()) {
+                    responseObserver.onError(Status.INTERNAL
+                        .withDescription("failed to get application handle").asException());
+                    return;
+                }
+                long appHandle = rs.getLong("APP_HANDLE");
+
+                // 2. 创建新连接执行 FORCE APPLICATION
+                killConn = Db2Util.newConn(pluginCache.getDsn());
+                killStmt = killConn.prepareStatement(
+                    "CALL SYSPROC.ADMIN_CMD('FORCE APPLICATION (" + appHandle + ")')");
+                killStmt.execute();
+
+            } catch (Throwable e) {
+                System.err.println("killProcess method exception:" + ExceptionUtils.getFullStackTrace(e));
+                responseObserver.onError(Status.UNAVAILABLE.withDescription(e.getMessage()).asException());
+                return;
+            } finally {
+                // 关闭资源（注意不关闭 currentConn，它由会话管理）
+                closeResultSet(rs);
+                closeStatement(queryStmt);
+                closeStatement(killStmt);
+                if (killConn != null) {
+                    try { killConn.close(); } catch (SQLException ignored) {}
+                }
+            }
+            responseObserver.onNext(resp.build());
+            responseObserver.onCompleted();
         }
 
         static class Dsn {
