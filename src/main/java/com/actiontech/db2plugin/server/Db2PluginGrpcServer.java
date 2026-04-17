@@ -344,6 +344,25 @@ public class Db2PluginGrpcServer {
                 pluginCache.setSchemaTablePkIdxMap(new ConcurrentHashMap<>());
                 pluginCache.setSchemaTableDDLMap(new ConcurrentHashMap<>());
                 pluginCache.setSchemaIndexDDLMap(new ConcurrentHashMap<>());
+                // 查询并缓存当前连接的 application handle，供 killProcess 使用
+                if (conn != null) {
+                    PreparedStatement handleStmt = null;
+                    ResultSet handleRs = null;
+                    try {
+                        handleStmt = conn.prepareStatement(
+                            "SELECT APPLICATION_HANDLE() AS APP_HANDLE FROM SYSIBM.SYSDUMMY1");
+                        handleRs = handleStmt.executeQuery();
+                        if (handleRs.next()) {
+                            pluginCache.setApplicationHandle(handleRs.getLong("APP_HANDLE"));
+                        }
+                    } catch (Throwable e) {
+                        System.err.println("init: failed to get application handle: "
+                            + ExceptionUtils.getFullStackTrace(e));
+                    } finally {
+                        if (handleRs != null) { try { handleRs.close(); } catch (SQLException ignored) {} }
+                        if (handleStmt != null) { try { handleStmt.close(); } catch (SQLException ignored) {} }
+                    }
+                }
                 // 初始化context数据
                 pluginCache.setContext(new AtomicReference<>(Context.init(conn)));
                 sessionMap.putIfAbsent(sessionId, pluginCache);
@@ -1221,9 +1240,7 @@ public class Db2PluginGrpcServer {
             KillProcessResponse.Builder resp = KillProcessResponse.newBuilder();
             String sessionId = request.getSession().getId();
             Connection killConn = null;
-            PreparedStatement queryStmt = null;
             PreparedStatement killStmt = null;
-            ResultSet rs = null;
 
             try {
                 PluginCache pluginCache = sessionMap.get(sessionId);
@@ -1233,38 +1250,32 @@ public class Db2PluginGrpcServer {
                     return;
                 }
 
-                // 1. 用当前会话连接查询自身的 application handle
-                Connection currentConn = pluginCache.getConn();
-                if (currentConn == null || currentConn.isClosed()) {
+                // 1. 使用 init 阶段缓存的 application handle（避免查询被阻塞的连接）
+                long appHandle = pluginCache.getApplicationHandle();
+                if (appHandle <= 0) {
                     responseObserver.onError(Status.INTERNAL
-                        .withDescription("current connection is closed").asException());
+                        .withDescription("application handle not available (not cached during init)")
+                        .asException());
                     return;
                 }
 
-                queryStmt = currentConn.prepareStatement(
-                    "SELECT APPLICATION_HANDLE() AS APP_HANDLE FROM SYSIBM.SYSDUMMY1");
-                rs = queryStmt.executeQuery();
-                if (!rs.next()) {
-                    responseObserver.onError(Status.INTERNAL
-                        .withDescription("failed to get application handle").asException());
-                    return;
-                }
-                long appHandle = rs.getLong("APP_HANDLE");
+                System.err.println("killProcess: forcing application handle " + appHandle
+                    + " for session " + sessionId);
 
-                // 2. 创建新连接执行 FORCE APPLICATION
+                // 2. 创建新的独立连接执行 FORCE APPLICATION
                 killConn = Db2Util.newConn(pluginCache.getDsn());
                 killStmt = killConn.prepareStatement(
                     "CALL SYSPROC.ADMIN_CMD('FORCE APPLICATION (" + appHandle + ")')");
                 killStmt.execute();
+
+                System.err.println("killProcess: FORCE APPLICATION completed successfully"
+                    + " for handle " + appHandle);
 
             } catch (Throwable e) {
                 System.err.println("killProcess method exception:" + ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.UNAVAILABLE.withDescription(e.getMessage()).asException());
                 return;
             } finally {
-                // 关闭资源（注意不关闭 currentConn，它由会话管理）
-                closeResultSet(rs);
-                closeStatement(queryStmt);
                 closeStatement(killStmt);
                 if (killConn != null) {
                     try { killConn.close(); } catch (SQLException ignored) {}

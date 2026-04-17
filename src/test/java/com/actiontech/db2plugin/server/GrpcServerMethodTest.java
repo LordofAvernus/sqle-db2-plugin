@@ -276,27 +276,26 @@ public class GrpcServerMethodTest {
     }
 
     @Test
-    public void killProcess_connectionClosed() {
+    public void killProcess_handleNotCached() {
         grpcServerRule.getServiceRegistry().addService(new Db2PluginGrpcServer.DriverImpl());
         DriverGrpc.DriverBlockingStub stub = DriverGrpc.newBlockingStub(grpcServerRule.getChannel());
 
-        // Put a PluginCache with DSN but null connection into sessionMap
+        // Put a PluginCache with DSN but no cached application handle
         String testSessionId = "test_kill_session";
         com.actiontech.db2plugin.bean.PluginCache pluginCache = new com.actiontech.db2plugin.bean.PluginCache();
         pluginCache.setDsn(DSN.newBuilder().setHost("localhost").setPort("50000")
             .setUser("user").setPassword("pass").setDatabase("db").build());
-        // conn is null, which simulates a closed/unavailable connection
-        pluginCache.setConn(null);
+        // applicationHandle defaults to -1 (not cached)
         Db2PluginGrpcServer.sessionMap.put(testSessionId, pluginCache);
 
         try {
             stub.killProcess(KillProcessRequest.newBuilder()
                 .setSession(Session.newBuilder().setId(testSessionId).build())
                 .build());
-            fail("Expected StatusRuntimeException for closed connection");
+            fail("Expected StatusRuntimeException for missing application handle");
         } catch (StatusRuntimeException e) {
             assertEquals("INTERNAL", e.getStatus().getCode().name());
-            assertTrue(e.getStatus().getDescription().contains("connection is closed"));
+            assertTrue(e.getStatus().getDescription().contains("application handle not available"));
         } finally {
             Db2PluginGrpcServer.sessionMap.remove(testSessionId);
         }
