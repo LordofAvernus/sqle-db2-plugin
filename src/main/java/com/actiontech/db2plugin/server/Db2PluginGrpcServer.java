@@ -346,22 +346,10 @@ public class Db2PluginGrpcServer {
                 pluginCache.setSchemaIndexDDLMap(new ConcurrentHashMap<>());
                 // 查询并缓存当前连接的 application handle，供 killProcess 使用
                 if (conn != null) {
-                    PreparedStatement handleStmt = null;
-                    ResultSet handleRs = null;
-                    try {
-                        handleStmt = conn.prepareStatement(
-                            "SELECT APPLICATION_HANDLE() AS APP_HANDLE FROM SYSIBM.SYSDUMMY1");
-                        handleRs = handleStmt.executeQuery();
-                        if (handleRs.next()) {
-                            pluginCache.setApplicationHandle(handleRs.getLong("APP_HANDLE"));
-                        }
-                    } catch (Throwable e) {
-                        System.err.println("init: failed to get application handle: "
-                            + ExceptionUtils.getFullStackTrace(e));
-                    } finally {
-                        if (handleRs != null) { try { handleRs.close(); } catch (SQLException ignored) {} }
-                        if (handleStmt != null) { try { handleStmt.close(); } catch (SQLException ignored) {} }
-                    }
+                    cacheApplicationHandle(pluginCache, conn, "init");
+                } else {
+                    System.err.println("[DB2-PLUGIN] init: conn is null, skipping application handle caching"
+                        + " (DSN empty=" + Db2Util.isEmpty(dsn) + ")");
                 }
                 // 初始化context数据
                 pluginCache.setContext(new AtomicReference<>(Context.init(conn)));
@@ -737,6 +725,14 @@ public class Db2PluginGrpcServer {
             try {
                 ExecResult.Builder execResult = ExecResult.newBuilder();
                 Connection connection = getConnection(sessionId);
+                // 兜底：如果 init 阶段未成功缓存 application handle，在 exec 执行前再次尝试
+                PluginCache pluginCache = sessionMap.get(sessionId);
+                if (pluginCache != null && connection != null
+                        && pluginCache.getApplicationHandle() <= 0) {
+                    System.err.println("[DB2-PLUGIN] exec: application handle not cached during init,"
+                        + " attempting fallback caching before SQL execution");
+                    cacheApplicationHandle(pluginCache, connection, "exec-fallback");
+                }
                 String sql = request.getSql().getQuery().trim();
                 // sql末尾分号要去掉，否则connection.prepareStatement()方法报错
                 if (sql.charAt(sql.length() - 1) == RuleConstant.SINGLE_SEMICOLON) {
@@ -1235,6 +1231,51 @@ public class Db2PluginGrpcServer {
             }
         }
 
+        /**
+         * 查询并缓存当前连接的 APPLICATION_HANDLE，供 killProcess 使用。
+         * 优先使用 MON_GET_APPLICATION_HANDLE()（DB2 9.7+），
+         * 回退到 APPLICATION_HANDLE()（DB2 11.5 FP5+）。
+         * 使用列索引 getLong(1) 避免 DB2 JDBC 驱动列别名大小写问题。
+         *
+         * @param pluginCache 要写入 handle 的缓存对象
+         * @param conn        当前活跃的 JDBC 连接
+         * @param caller      调用来源标识（"init" 或 "exec"），用于日志区分
+         */
+        private static void cacheApplicationHandle(PluginCache pluginCache, Connection conn, String caller) {
+            // 按兼容性从高到低尝试两种获取方式
+            String[] queries = {
+                "VALUES MON_GET_APPLICATION_HANDLE()",
+                "SELECT APPLICATION_HANDLE() FROM SYSIBM.SYSDUMMY1"
+            };
+            for (String query : queries) {
+                PreparedStatement handleStmt = null;
+                ResultSet handleRs = null;
+                try {
+                    handleStmt = conn.prepareStatement(query);
+                    handleRs = handleStmt.executeQuery();
+                    if (handleRs.next()) {
+                        long handle = handleRs.getLong(1);
+                        pluginCache.setApplicationHandle(handle);
+                        System.err.println("[DB2-PLUGIN] " + caller
+                            + ": cached application handle = " + handle
+                            + " (via: " + query + ")");
+                        return; // 成功，直接返回
+                    } else {
+                        System.err.println("[DB2-PLUGIN] " + caller
+                            + ": query returned no rows: " + query);
+                    }
+                } catch (Throwable e) {
+                    System.err.println("[DB2-PLUGIN] " + caller
+                        + ": query failed (" + query + "): " + e.getMessage());
+                } finally {
+                    if (handleRs != null) { try { handleRs.close(); } catch (SQLException ignored) {} }
+                    if (handleStmt != null) { try { handleStmt.close(); } catch (SQLException ignored) {} }
+                }
+            }
+            System.err.println("[DB2-PLUGIN] " + caller
+                + ": all methods to get application handle failed");
+        }
+
         @Override
         public void killProcess(KillProcessRequest request, StreamObserver<KillProcessResponse> responseObserver) {
             KillProcessResponse.Builder resp = KillProcessResponse.newBuilder();
@@ -1250,16 +1291,20 @@ public class Db2PluginGrpcServer {
                     return;
                 }
 
-                // 1. 使用 init 阶段缓存的 application handle（避免查询被阻塞的连接）
+                // 1. 使用 init/exec 阶段缓存的 application handle（避免查询被阻塞的连接）
                 long appHandle = pluginCache.getApplicationHandle();
                 if (appHandle <= 0) {
+                    System.err.println("[DB2-PLUGIN] killProcess: handle not cached (value="
+                        + appHandle + "), session=" + sessionId
+                        + ", sessionMap keys=" + sessionMap.keySet());
                     responseObserver.onError(Status.INTERNAL
-                        .withDescription("application handle not available (not cached during init)")
+                        .withDescription("application handle not available (value="
+                            + appHandle + "). Check plugin stderr logs for caching diagnostics.")
                         .asException());
                     return;
                 }
 
-                System.err.println("killProcess: forcing application handle " + appHandle
+                System.err.println("[DB2-PLUGIN] killProcess: forcing application handle " + appHandle
                     + " for session " + sessionId);
 
                 // 2. 创建新的独立连接执行 FORCE APPLICATION
@@ -1268,11 +1313,11 @@ public class Db2PluginGrpcServer {
                     "CALL SYSPROC.ADMIN_CMD('FORCE APPLICATION (" + appHandle + ")')");
                 killStmt.execute();
 
-                System.err.println("killProcess: FORCE APPLICATION completed successfully"
+                System.err.println("[DB2-PLUGIN] killProcess: FORCE APPLICATION completed successfully"
                     + " for handle " + appHandle);
 
             } catch (Throwable e) {
-                System.err.println("killProcess method exception:" + ExceptionUtils.getFullStackTrace(e));
+                System.err.println("[DB2-PLUGIN] killProcess method exception:" + ExceptionUtils.getFullStackTrace(e));
                 responseObserver.onError(Status.UNAVAILABLE.withDescription(e.getMessage()).asException());
                 return;
             } finally {
