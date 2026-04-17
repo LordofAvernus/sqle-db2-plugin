@@ -36,6 +36,11 @@ public class PluginCache {
      */
     private int maxRollbackRowNum = 1000;
     /**
+     * 当前连接的 DB2 application handle，在 init 时查询并缓存，
+     * 供 killProcess 使用（避免在连接被阻塞时再查询）
+     */
+    private long applicationHandle = -1;
+    /**
      * Map<schema,Map<tableName,columnList>
      */
     private Map<String, Map<String, List<String>>> schemaTableColumnMap;

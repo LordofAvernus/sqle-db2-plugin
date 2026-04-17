@@ -16,6 +16,7 @@ service Driver {
   // We put all communication on gRPC for unification in the end.
   rpc Init(InitRequest) returns (InitResponse);
   rpc Close(CloseRequest) returns (Empty);
+  rpc KillProcess(KillProcessRequest) returns (KillProcessResponse);
 
   // db audit
   rpc Parse(ParseRequest) returns (ParseResponse);
@@ -50,6 +51,7 @@ enum OptionalModule {
   GetTableMeta = 3;
   ExtractTableFromSQL = 4;
   EstimateSQLAffectRows = 5;
+  KillProcess = 6;
 }
 
 message Param {
@@ -100,6 +102,15 @@ message InitResponse {
 // Close
 message CloseRequest {
   Session session = 1;
+}
+
+// Kill
+message KillProcessRequest {
+  Session session = 1;
+}
+
+message KillProcessResponse {
+  string errMessage = 1;
 }
 
 // Parse
