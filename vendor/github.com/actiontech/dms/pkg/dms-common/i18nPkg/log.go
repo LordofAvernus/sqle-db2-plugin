@@ -12,5 +12,5 @@ type Log interface {
 type StdLogger struct{}
 
 func (l *StdLogger) Errorf(s string, args ...any) {
-	fmt.Fprintf(os.Stdout, "[Error] "+s, args...)
+	fmt.Fprintf(os.Stderr, "[Error] "+s, args...)
 }

@@ -241,6 +241,7 @@ func (p *DriverImpl) Audit(ctx context.Context, sqls []string) ([]*driverV2.Audi
 	results := make([]*driverV2.AuditResults, 0, len(sqls))
 	for i, sql := range sqls {
 		ruleResults := driverV2.NewAuditResults()
+		ruleResults.Results = make([]*driverV2.AuditResult, len(p.Config.Rules))
 		for j, rule := range p.Config.Rules {
 			result, err := p.Ah.Audit(ctx, rule, sql, sqls[i+1:])
 			if err != nil {
