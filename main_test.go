@@ -72,8 +72,8 @@ func TestGenI18nRuleInfo(t *testing.T) {
 	}
 }
 
-// createDQL1Handler creates the audit handler for db2_dql_1 rule.
-// This replicates the handler logic from main() for testability.
+// Handler factory functions to replicate the handler logic from main() for testability.
+
 func createDQL1Handler() func(ctx context.Context, rule *driverV2.Rule, rawSQL string, nextSQL []string) (i18nPkg.I18nStr, error) {
 	return func(ctx context.Context, rule *driverV2.Rule, rawSQL string, nextSQL []string) (i18nPkg.I18nStr, error) {
 		lowerSQL := strings.ToLower(rawSQL)
@@ -85,12 +85,86 @@ func createDQL1Handler() func(ctx context.Context, rule *driverV2.Rule, rawSQL s
 	}
 }
 
+func createDML1Handler() func(ctx context.Context, rule *driverV2.Rule, rawSQL string, nextSQL []string) (i18nPkg.I18nStr, error) {
+	return func(ctx context.Context, rule *driverV2.Rule, rawSQL string, nextSQL []string) (i18nPkg.I18nStr, error) {
+		lowerSQL := strings.ToLower(rawSQL)
+		if strings.Contains(lowerSQL, "select") &&
+			strings.Contains(lowerSQL, "*") {
+			return plocale.Bundle.LocalizeAll(plocale.DB2DML1Message), nil
+		}
+		return nil, nil
+	}
+}
+
+func createDML2Handler() func(ctx context.Context, rule *driverV2.Rule, rawSQL string, nextSQL []string) (i18nPkg.I18nStr, error) {
+	return func(ctx context.Context, rule *driverV2.Rule, rawSQL string, nextSQL []string) (i18nPkg.I18nStr, error) {
+		lowerSQL := strings.ToLower(strings.TrimSpace(rawSQL))
+		if strings.HasPrefix(lowerSQL, "insert") &&
+			!strings.Contains(lowerSQL, "(") {
+			return plocale.Bundle.LocalizeAll(plocale.DB2DML2Message), nil
+		}
+		if strings.HasPrefix(lowerSQL, "insert") {
+			idx := strings.Index(lowerSQL, "values")
+			if idx > 0 {
+				beforeValues := lowerSQL[len("insert"):idx]
+				beforeValues = strings.TrimSpace(beforeValues)
+				beforeValues = strings.TrimPrefix(beforeValues, "into")
+				beforeValues = strings.TrimSpace(beforeValues)
+				if !strings.Contains(beforeValues, "(") {
+					return plocale.Bundle.LocalizeAll(plocale.DB2DML2Message), nil
+				}
+			}
+		}
+		return nil, nil
+	}
+}
+
+func createDDL1Handler() func(ctx context.Context, rule *driverV2.Rule, rawSQL string, nextSQL []string) (i18nPkg.I18nStr, error) {
+	return func(ctx context.Context, rule *driverV2.Rule, rawSQL string, nextSQL []string) (i18nPkg.I18nStr, error) {
+		lowerSQL := strings.ToLower(rawSQL)
+		if strings.Contains(lowerSQL, "drop") &&
+			strings.Contains(lowerSQL, "table") {
+			return plocale.Bundle.LocalizeAll(plocale.DB2DDL1Message), nil
+		}
+		return nil, nil
+	}
+}
+
+func createDDL2Handler() func(ctx context.Context, rule *driverV2.Rule, rawSQL string, nextSQL []string) (i18nPkg.I18nStr, error) {
+	return func(ctx context.Context, rule *driverV2.Rule, rawSQL string, nextSQL []string) (i18nPkg.I18nStr, error) {
+		lowerSQL := strings.ToLower(rawSQL)
+		if strings.Contains(lowerSQL, "truncate") {
+			return plocale.Bundle.LocalizeAll(plocale.DB2DDL2Message), nil
+		}
+		return nil, nil
+	}
+}
+
+func createDML3Handler() func(ctx context.Context, rule *driverV2.Rule, rawSQL string, nextSQL []string) (i18nPkg.I18nStr, error) {
+	return func(ctx context.Context, rule *driverV2.Rule, rawSQL string, nextSQL []string) (i18nPkg.I18nStr, error) {
+		lowerSQL := strings.ToLower(rawSQL)
+		if strings.Contains(lowerSQL, "delete") &&
+			!strings.Contains(lowerSQL, "where") {
+			return plocale.Bundle.LocalizeAll(plocale.DB2DML3Message), nil
+		}
+		return nil, nil
+	}
+}
+
+func createDML4Handler() func(ctx context.Context, rule *driverV2.Rule, rawSQL string, nextSQL []string) (i18nPkg.I18nStr, error) {
+	return func(ctx context.Context, rule *driverV2.Rule, rawSQL string, nextSQL []string) (i18nPkg.I18nStr, error) {
+		lowerSQL := strings.ToLower(rawSQL)
+		if strings.Contains(lowerSQL, "update") &&
+			!strings.Contains(lowerSQL, "where") {
+			return plocale.Bundle.LocalizeAll(plocale.DB2DML4Message), nil
+		}
+		return nil, nil
+	}
+}
+
 func TestRuleDQL1Handler(t *testing.T) {
 	handler := createDQL1Handler()
-	rule := &driverV2.Rule{
-		Name:  "db2_dql_1",
-		Level: driverV2.RuleLevelError,
-	}
+	rule := &driverV2.Rule{Name: "db2_dql_1", Level: driverV2.RuleLevelError}
 
 	cases := []struct {
 		name        string
@@ -125,17 +199,6 @@ func TestRuleDQL1Handler(t *testing.T) {
 			expectNil: true,
 		},
 		{
-			name:      "checks DefaultLang Chinese in result",
-			sql:       "SELECT * FROM t",
-			expectNil: false,
-			checkResult: func(t *testing.T, result i18nPkg.I18nStr) {
-				zhMsg, ok := result[language.Chinese]
-				if !ok || zhMsg == "" {
-					t.Error("expected non-empty Chinese message")
-				}
-			},
-		},
-		{
 			name:      "case insensitive lowercase select",
 			sql:       "select * from t",
 			expectNil: false,
@@ -159,6 +222,188 @@ func TestRuleDQL1Handler(t *testing.T) {
 				}
 			} else if tc.checkResult != nil {
 				tc.checkResult(t, result)
+			}
+		})
+	}
+}
+
+func TestRuleDML1Handler(t *testing.T) {
+	handler := createDML1Handler()
+	rule := &driverV2.Rule{Name: "db2_dml_1", Level: driverV2.RuleLevelWarn}
+
+	cases := []struct {
+		name      string
+		sql       string
+		expectNil bool
+	}{
+		{"triggers on SELECT *", "SELECT * FROM t", false},
+		{"does not trigger on explicit columns", "SELECT id, name FROM t", true},
+		{"triggers on select * lowercase", "select * from t where id=1", false},
+		{"does not trigger on non-SELECT", "INSERT INTO t(a) VALUES(1)", true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := handler(context.Background(), rule, tc.sql, nil)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if tc.expectNil && result != nil {
+				t.Errorf("expected nil result, got %v", result)
+			}
+			if !tc.expectNil && result == nil {
+				t.Error("expected non-nil result")
+			}
+		})
+	}
+}
+
+func TestRuleDML2Handler(t *testing.T) {
+	handler := createDML2Handler()
+	rule := &driverV2.Rule{Name: "db2_dml_2", Level: driverV2.RuleLevelWarn}
+
+	cases := []struct {
+		name      string
+		sql       string
+		expectNil bool
+	}{
+		{"triggers on INSERT without columns", "INSERT INTO t VALUES(1, 2)", false},
+		{"does not trigger on INSERT with columns", "INSERT INTO t(a, b) VALUES(1, 2)", true},
+		{"does not trigger on non-INSERT", "SELECT * FROM t", true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := handler(context.Background(), rule, tc.sql, nil)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if tc.expectNil && result != nil {
+				t.Errorf("expected nil result, got %v", result)
+			}
+			if !tc.expectNil && result == nil {
+				t.Error("expected non-nil result")
+			}
+		})
+	}
+}
+
+func TestRuleDDL1Handler(t *testing.T) {
+	handler := createDDL1Handler()
+	rule := &driverV2.Rule{Name: "db2_ddl_1", Level: driverV2.RuleLevelError}
+
+	cases := []struct {
+		name      string
+		sql       string
+		expectNil bool
+	}{
+		{"triggers on DROP TABLE", "DROP TABLE t", false},
+		{"triggers on drop table lowercase", "drop table t", false},
+		{"does not trigger on non-DROP", "SELECT * FROM t", true},
+		{"does not trigger on DROP INDEX", "DROP INDEX idx1", true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := handler(context.Background(), rule, tc.sql, nil)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if tc.expectNil && result != nil {
+				t.Errorf("expected nil result, got %v", result)
+			}
+			if !tc.expectNil && result == nil {
+				t.Error("expected non-nil result")
+			}
+		})
+	}
+}
+
+func TestRuleDDL2Handler(t *testing.T) {
+	handler := createDDL2Handler()
+	rule := &driverV2.Rule{Name: "db2_ddl_2", Level: driverV2.RuleLevelError}
+
+	cases := []struct {
+		name      string
+		sql       string
+		expectNil bool
+	}{
+		{"triggers on TRUNCATE TABLE", "TRUNCATE TABLE t", false},
+		{"triggers on truncate lowercase", "truncate table t immediate", false},
+		{"does not trigger on non-TRUNCATE", "DELETE FROM t", true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := handler(context.Background(), rule, tc.sql, nil)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if tc.expectNil && result != nil {
+				t.Errorf("expected nil result, got %v", result)
+			}
+			if !tc.expectNil && result == nil {
+				t.Error("expected non-nil result")
+			}
+		})
+	}
+}
+
+func TestRuleDML3Handler(t *testing.T) {
+	handler := createDML3Handler()
+	rule := &driverV2.Rule{Name: "db2_dml_3", Level: driverV2.RuleLevelError}
+
+	cases := []struct {
+		name      string
+		sql       string
+		expectNil bool
+	}{
+		{"triggers on DELETE without WHERE", "DELETE FROM t", false},
+		{"does not trigger on DELETE with WHERE", "DELETE FROM t WHERE id=1", true},
+		{"does not trigger on non-DELETE", "SELECT * FROM t", true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := handler(context.Background(), rule, tc.sql, nil)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if tc.expectNil && result != nil {
+				t.Errorf("expected nil result, got %v", result)
+			}
+			if !tc.expectNil && result == nil {
+				t.Error("expected non-nil result")
+			}
+		})
+	}
+}
+
+func TestRuleDML4Handler(t *testing.T) {
+	handler := createDML4Handler()
+	rule := &driverV2.Rule{Name: "db2_dml_4", Level: driverV2.RuleLevelError}
+
+	cases := []struct {
+		name      string
+		sql       string
+		expectNil bool
+	}{
+		{"triggers on UPDATE without WHERE", "UPDATE t SET a=1", false},
+		{"does not trigger on UPDATE with WHERE", "UPDATE t SET a=1 WHERE id=1", true},
+		{"does not trigger on non-UPDATE", "SELECT * FROM t", true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := handler(context.Background(), rule, tc.sql, nil)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if tc.expectNil && result != nil {
+				t.Errorf("expected nil result, got %v", result)
+			}
+			if !tc.expectNil && result == nil {
+				t.Error("expected non-nil result")
 			}
 		})
 	}

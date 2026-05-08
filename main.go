@@ -75,14 +75,12 @@ func main() {
 
 	b := driver.NewDriverBuilder(&DB2Dialector{})
 
-	// Define rule with i18n support
+	// Rule db2_dql_1: Prohibit queries without WHERE clause
 	ruleDQL1 := &driverV2.Rule{
 		Name:         "db2_dql_1",
 		Level:        driverV2.RuleLevelError,
 		I18nRuleInfo: genI18nRuleInfo(plocale.Bundle, plocale.DB2DQL1Desc, nil, plocale.DB2RuleCategorySQLConvention),
 	}
-
-	// Define audit handler returning I18nStr
 	ruleDQL1Handler := func(ctx context.Context, rule *driverV2.Rule, rawSQL string, nextSQL []string) (i18nPkg.I18nStr, error) {
 		lowerSQL := strings.ToLower(rawSQL)
 		if strings.Contains(lowerSQL, "select") &&
@@ -91,8 +89,118 @@ func main() {
 		}
 		return nil, nil
 	}
-
 	b.AddRule(ruleDQL1, ruleDQL1Handler)
+
+	// Rule db2_dml_1: Prohibit SELECT *
+	ruleDML1 := &driverV2.Rule{
+		Name:         "db2_dml_1",
+		Level:        driverV2.RuleLevelWarn,
+		I18nRuleInfo: genI18nRuleInfo(plocale.Bundle, plocale.DB2DML1Desc, nil, plocale.DB2RuleCategoryDMLConvention),
+	}
+	ruleDML1Handler := func(ctx context.Context, rule *driverV2.Rule, rawSQL string, nextSQL []string) (i18nPkg.I18nStr, error) {
+		lowerSQL := strings.ToLower(rawSQL)
+		if strings.Contains(lowerSQL, "select") &&
+			strings.Contains(lowerSQL, "*") {
+			return plocale.Bundle.LocalizeAll(plocale.DB2DML1Message), nil
+		}
+		return nil, nil
+	}
+	b.AddRule(ruleDML1, ruleDML1Handler)
+
+	// Rule db2_dml_2: INSERT statements must specify column names
+	ruleDML2 := &driverV2.Rule{
+		Name:         "db2_dml_2",
+		Level:        driverV2.RuleLevelWarn,
+		I18nRuleInfo: genI18nRuleInfo(plocale.Bundle, plocale.DB2DML2Desc, nil, plocale.DB2RuleCategoryDMLConvention),
+	}
+	ruleDML2Handler := func(ctx context.Context, rule *driverV2.Rule, rawSQL string, nextSQL []string) (i18nPkg.I18nStr, error) {
+		lowerSQL := strings.ToLower(strings.TrimSpace(rawSQL))
+		if strings.HasPrefix(lowerSQL, "insert") &&
+			!strings.Contains(lowerSQL, "(") {
+			return plocale.Bundle.LocalizeAll(plocale.DB2DML2Message), nil
+		}
+		// Check for INSERT INTO table VALUES pattern (no column list between table name and VALUES)
+		if strings.HasPrefix(lowerSQL, "insert") {
+			idx := strings.Index(lowerSQL, "values")
+			if idx > 0 {
+				beforeValues := lowerSQL[len("insert"):idx]
+				beforeValues = strings.TrimSpace(beforeValues)
+				// Remove "into" keyword
+				beforeValues = strings.TrimPrefix(beforeValues, "into")
+				beforeValues = strings.TrimSpace(beforeValues)
+				// If there's no "(" between table name and VALUES, columns are not specified
+				if !strings.Contains(beforeValues, "(") {
+					return plocale.Bundle.LocalizeAll(plocale.DB2DML2Message), nil
+				}
+			}
+		}
+		return nil, nil
+	}
+	b.AddRule(ruleDML2, ruleDML2Handler)
+
+	// Rule db2_ddl_1: Prohibit DROP TABLE statements
+	ruleDDL1 := &driverV2.Rule{
+		Name:         "db2_ddl_1",
+		Level:        driverV2.RuleLevelError,
+		I18nRuleInfo: genI18nRuleInfo(plocale.Bundle, plocale.DB2DDL1Desc, nil, plocale.DB2RuleCategoryDDLConvention),
+	}
+	ruleDDL1Handler := func(ctx context.Context, rule *driverV2.Rule, rawSQL string, nextSQL []string) (i18nPkg.I18nStr, error) {
+		lowerSQL := strings.ToLower(rawSQL)
+		if strings.Contains(lowerSQL, "drop") &&
+			strings.Contains(lowerSQL, "table") {
+			return plocale.Bundle.LocalizeAll(plocale.DB2DDL1Message), nil
+		}
+		return nil, nil
+	}
+	b.AddRule(ruleDDL1, ruleDDL1Handler)
+
+	// Rule db2_ddl_2: Prohibit TRUNCATE TABLE statements
+	ruleDDL2 := &driverV2.Rule{
+		Name:         "db2_ddl_2",
+		Level:        driverV2.RuleLevelError,
+		I18nRuleInfo: genI18nRuleInfo(plocale.Bundle, plocale.DB2DDL2Desc, nil, plocale.DB2RuleCategoryDDLConvention),
+	}
+	ruleDDL2Handler := func(ctx context.Context, rule *driverV2.Rule, rawSQL string, nextSQL []string) (i18nPkg.I18nStr, error) {
+		lowerSQL := strings.ToLower(rawSQL)
+		if strings.Contains(lowerSQL, "truncate") {
+			return plocale.Bundle.LocalizeAll(plocale.DB2DDL2Message), nil
+		}
+		return nil, nil
+	}
+	b.AddRule(ruleDDL2, ruleDDL2Handler)
+
+	// Rule db2_dml_3: Prohibit DELETE without WHERE clause
+	ruleDML3 := &driverV2.Rule{
+		Name:         "db2_dml_3",
+		Level:        driverV2.RuleLevelError,
+		I18nRuleInfo: genI18nRuleInfo(plocale.Bundle, plocale.DB2DML3Desc, nil, plocale.DB2RuleCategoryDMLConvention),
+	}
+	ruleDML3Handler := func(ctx context.Context, rule *driverV2.Rule, rawSQL string, nextSQL []string) (i18nPkg.I18nStr, error) {
+		lowerSQL := strings.ToLower(rawSQL)
+		if strings.Contains(lowerSQL, "delete") &&
+			!strings.Contains(lowerSQL, "where") {
+			return plocale.Bundle.LocalizeAll(plocale.DB2DML3Message), nil
+		}
+		return nil, nil
+	}
+	b.AddRule(ruleDML3, ruleDML3Handler)
+
+	// Rule db2_dml_4: Prohibit UPDATE without WHERE clause
+	ruleDML4 := &driverV2.Rule{
+		Name:         "db2_dml_4",
+		Level:        driverV2.RuleLevelError,
+		I18nRuleInfo: genI18nRuleInfo(plocale.Bundle, plocale.DB2DML4Desc, nil, plocale.DB2RuleCategoryDMLConvention),
+	}
+	ruleDML4Handler := func(ctx context.Context, rule *driverV2.Rule, rawSQL string, nextSQL []string) (i18nPkg.I18nStr, error) {
+		lowerSQL := strings.ToLower(rawSQL)
+		if strings.Contains(lowerSQL, "update") &&
+			!strings.Contains(lowerSQL, "where") {
+			return plocale.Bundle.LocalizeAll(plocale.DB2DML4Message), nil
+		}
+		return nil, nil
+	}
+	b.AddRule(ruleDML4, ruleDML4Handler)
+
 	b.SetEnableOptionalModule(
 		driverV2.OptionalModuleQuery,
 		driverV2.OptionalModuleI18n,
